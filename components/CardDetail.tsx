@@ -12,7 +12,7 @@ import TablerUser from "@/components/Icons/TablerUser";
 import TablerDeviceMobile from "@/components/Icons/TablerDeviceMobile";
 import TablerMailPin from "@/components/Icons/TablerMailPin";
 import TablerMailFast from "@/components/Icons/TablerMailFast";
-import { CardDesign } from "@/app/actions/types";
+import { CardDesignWithImageUrl } from "@/app/actions/types";
 import dayjs from "@/app/dayjs";
 
 const ExchangeField = ({
@@ -42,7 +42,7 @@ export const CardDetail = ({
   isOpen,
   onClose,
 }: {
-  card: CardDesign;
+  card: CardDesignWithImageUrl;
   isOpen: boolean;
   onClose: () => void;
 }) => {
@@ -70,7 +70,7 @@ export const CardDetail = ({
                       alt={card.name || "Empty"}
                       className="aspect-[14/9] w-full rounded-lg object-cover shadow-md"
                       height={360}
-                      src={card.image}
+                      src={card.image_url}
                       unoptimized
                       width={560}
                     />

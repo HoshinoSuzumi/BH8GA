@@ -24,6 +24,14 @@ export const fetchCardDesigns = async () => {
     .execute();
 };
 
+export const fetchCardDesign = async (id: CardDesign["id"]) => {
+  return await getDatabase()
+    .selectFrom("ga_card_designs")
+    .selectAll()
+    .where("id", "=", id)
+    .executeTakeFirst();
+};
+
 export const updateCardDesign = async (id: CardDesign["id"], design: CardDesignUpdate) => {
   console.log("updateCardDesign", id, design);
   return await getDatabase()

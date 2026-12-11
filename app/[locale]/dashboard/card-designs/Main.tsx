@@ -1,8 +1,8 @@
 "use client";
 
 import Image from "next/image";
-import type { FormEvent, Key, ReactNode } from "react";
-import { useCallback, useMemo, useState } from "react";
+import type { ChangeEvent, FormEvent, Key, ReactNode } from "react";
+import { useCallback, useMemo, useRef, useState } from "react";
 import type { SortDescriptor } from "@heroui/react";
 import {
   Button,
@@ -19,9 +19,18 @@ import {
   TextField,
   useOverlayState,
 } from "@heroui/react";
+import { upload } from "@vercel/blob/client";
 import TablerPlus from "@/components/Icons/TablerPlus";
 import TablerSearch from "@/components/Icons/TablerSearch";
-import { CardDesign, CardDesignUpdate, NewCardDesign } from "@/app/actions/types";
+import TablerUpload from "@/components/Icons/TablerUpload";
+import TablerDeviceFloppy from "@/components/Icons/TablerDeviceFloppy";
+import {
+  CardDesign,
+  CardDesignUpdate,
+  CardDesignWithImageUrl,
+  NewCardDesign,
+} from "@/app/actions/types";
+import { BLOB_ACCESS, CARD_IMAGE_PREFIX } from "@/lib/blob-config";
 import useSWR from "swr";
 import dayjs from "@/app/dayjs";
 import TablerDotsVertical from "@/components/Icons/TablerDotsVertical";
@@ -42,6 +51,11 @@ export default function Main() {
   const t = useTranslations("dash.cards");
   const modal = useOverlayState();
   const [formData, setFormData] = useState<Partial<NewCardDesign>>({});
+  const [imageFile, setImageFile] = useState<File | null>(null);
+  const [imagePreview, setImagePreview] = useState<string | null>(null);
+  const [uploadProgress, setUploadProgress] = useState<number | null>(null);
+  const imagePreviewRef = useRef<string | null>(null);
+  const fileInputRef = useRef<HTMLInputElement>(null);
   const [isEdit, setIsEdit] = useState(false);
   const [query, setQuery] = useState("");
   const [page, setPage] = useState(1);
@@ -60,7 +74,7 @@ export default function Main() {
     isLoading,
     mutate,
     error: loadError,
-  } = useSWR<CardDesign[]>("card-designs", async () => {
+  } = useSWR<CardDesignWithImageUrl[]>("card-designs", async () => {
     const response = await fetch("/api/card/design");
     if (!response.ok) throw new Error(`Failed to load cards: ${response.status}`);
     return response.json();
@@ -108,10 +122,29 @@ export default function Main() {
     return sortedItems.slice(start, start + rowsPerPage);
   }, [currentPage, rowsPerPage, sortedItems]);
 
+  const updateImagePreview = useCallback((value: string | null) => {
+    if (imagePreviewRef.current?.startsWith("blob:")) {
+      URL.revokeObjectURL(imagePreviewRef.current);
+    }
+    imagePreviewRef.current = value;
+    setImagePreview(value);
+  }, []);
+
   const resetForm = useCallback(() => {
     setFormData({});
     setIsEdit(false);
-  }, []);
+    setImageFile(null);
+    setUploadProgress(null);
+    updateImagePreview(null);
+  }, [updateImagePreview]);
+
+  const onSelectImage = (event: ChangeEvent<HTMLInputElement>) => {
+    const file = event.target.files?.[0];
+    if (!file) return;
+    setImageFile(file);
+    updateImagePreview(URL.createObjectURL(file));
+    event.target.value = "";
+  };
 
   const onChangeCardStatus = useCallback(
     async (id: CardDesign["id"], status: CardDesign["status"]) => {
@@ -139,7 +172,7 @@ export default function Main() {
   );
 
   const onAction = useCallback(
-    async (key: Key, item: CardDesign) => {
+    async (key: Key, item: CardDesignWithImageUrl) => {
       const action = String(key);
       setError(null);
       try {
@@ -157,6 +190,8 @@ export default function Main() {
             description: item.description,
             image: item.image,
           });
+          setImageFile(null);
+          updateImagePreview(item.image_url);
           setIsEdit(true);
           modal.open();
         }
@@ -164,7 +199,7 @@ export default function Main() {
         setError(cause instanceof Error ? cause.message : t("request_failed"));
       }
     },
-    [modal, onChangeCardStatus, onDelete, t],
+    [modal, onChangeCardStatus, onDelete, t, updateImagePreview],
   );
 
   const onSubmit = async (event: FormEvent<HTMLFormElement>) => {
@@ -172,6 +207,25 @@ export default function Main() {
     setIsSubmitting(true);
     setError(null);
     try {
+      let image = formData.image ?? "";
+      if (imageFile) {
+        const extension = imageFile.name.includes(".")
+          ? `.${imageFile.name.split(".").pop()!.toLowerCase()}`
+          : "";
+        setUploadProgress(0);
+        try {
+          const uploaded = await upload(`${CARD_IMAGE_PREFIX}${uuidv4()}${extension}`, imageFile, {
+            access: BLOB_ACCESS,
+            handleUploadUrl: "/api/card/design/upload",
+            onUploadProgress: ({ percentage }) => setUploadProgress(percentage),
+          });
+          image = uploaded.url;
+        } finally {
+          setUploadProgress(null);
+        }
+      }
+      if (!image) throw new Error(t("image_required"));
+
       const editingId = formData.id;
       const response = await fetch(
         isEdit
@@ -181,7 +235,9 @@ export default function Main() {
           method: isEdit ? "PUT" : "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify(
-            isEdit ? (formData as CardDesignUpdate) : { ...formData, id: uuidv4() },
+            isEdit
+              ? ({ ...formData, image } as CardDesignUpdate)
+              : { ...formData, image, id: uuidv4() },
           ),
         },
       );
@@ -206,19 +262,21 @@ export default function Main() {
       : String(status);
   };
 
-  const renderCell = (item: CardDesign, columnKey: ColumnKey): ReactNode => {
+  const renderCell = (item: CardDesignWithImageUrl, columnKey: ColumnKey): ReactNode => {
     const value = item[columnKey as keyof CardDesign];
     switch (columnKey) {
       case "image":
-        return (
+        return item.image_url ? (
           <Image
             alt={item.name || ""}
             className="h-20 max-w-32 rounded-lg object-cover"
             height={80}
-            src={String(item.image)}
+            src={item.image_url}
             unoptimized
             width={128}
           />
+        ) : (
+          <span className="text-xs text-muted">{t("no_image")}</span>
         );
       case "name":
         return (
@@ -283,11 +341,11 @@ export default function Main() {
                     textValue={t("disable")}
                     variant="danger"
                   >
-                    <TablerPlayerStop className="shrink-0 text-lg" />
+                    <TablerPlayerStop className="shrink-0 text-lg text-danger" />
                     <Label>{t("disable")}</Label>
                   </Dropdown.Item>
                   <Dropdown.Item id="delete" textValue={t("delete")} variant="danger">
-                    <TablerTrash className="shrink-0 text-lg" />
+                    <TablerTrash className="shrink-0 text-lg text-danger" />
                     <Label>{t("delete")}</Label>
                   </Dropdown.Item>
                 </Dropdown.Menu>
@@ -528,17 +586,52 @@ export default function Main() {
                     <Label>{t("description")}</Label>
                     <TextArea rows={4} />
                   </TextField>
-                  <TextField
-                    fullWidth
-                    isRequired
-                    name="image"
-                    type="url"
-                    value={String(formData.image ?? "")}
-                    onChange={(value) => updateField("image", value)}
-                  >
-                    <Label>{t("image_url")}</Label>
-                    <Input />
-                  </TextField>
+                  <div className="flex flex-col gap-2">
+                    <span className="text-sm font-medium">{t("image")}</span>
+                    <div className="flex items-center gap-4">
+                      <div className="relative h-24 w-40 shrink-0 overflow-hidden rounded-lg border border-default-200 bg-default-100">
+                        {imagePreview ? (
+                          <Image
+                            alt={String(formData.name ?? "")}
+                            className="object-cover"
+                            fill
+                            sizes="160px"
+                            src={imagePreview}
+                            unoptimized
+                          />
+                        ) : (
+                          <span className="flex h-full items-center justify-center text-xs text-muted">
+                            {t("no_image")}
+                          </span>
+                        )}
+                        {uploadProgress !== null && (
+                          <span className="absolute inset-0 flex flex-col items-center justify-center gap-1 bg-black/55 text-xs font-medium text-white">
+                            <Spinner size="sm" />
+                            {Math.round(uploadProgress)}%
+                          </span>
+                        )}
+                      </div>
+                      <div className="flex flex-col items-start gap-2">
+                        <Button
+                          isDisabled={isSubmitting}
+                          type="button"
+                          variant="secondary"
+                          onPress={() => fileInputRef.current?.click()}
+                        >
+                          <TablerUpload className="text-lg" />
+                          {imagePreview ? t("change_image") : t("select_image")}
+                        </Button>
+                        <span className="text-xs text-muted">{t("image_hint")}</span>
+                      </div>
+                    </div>
+                    <input
+                      ref={fileInputRef}
+                      accept="image/png,image/jpeg,image/webp,image/gif,image/avif"
+                      className="hidden"
+                      type="file"
+                      onChange={onSelectImage}
+                    />
+                  </div>
                 </form>
               </Modal.Body>
               <Modal.Footer>
@@ -546,8 +639,12 @@ export default function Main() {
                   {t("cancel")}
                 </Button>
                 <Button form="card-design-form" isPending={isSubmitting} type="submit">
-                  {isEdit ? <TablerEdit className="text-lg" /> : <TablerPlus className="text-lg" />}
-                  {isEdit ? t("edit") : t("create")}
+                  {isEdit ? (
+                    <TablerDeviceFloppy className="text-lg" />
+                  ) : (
+                    <TablerPlus className="text-lg" />
+                  )}
+                  {isEdit ? t("save") : t("create")}
                 </Button>
               </Modal.Footer>
             </Modal.Dialog>

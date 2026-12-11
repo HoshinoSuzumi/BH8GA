@@ -17,6 +17,7 @@
     "@heroui/styles": "^3.2.9",
     "@internationalized/date": "^3.12.4",
     "@uniiem/uuid": "^0.2.1",
+    "@vercel/blob": "^2.9.0",
     "@vercel/postgres-kysely": "^0.10.0",
     "dayjs": "^1.11.23",
     "framer-motion": "^15.0.2",

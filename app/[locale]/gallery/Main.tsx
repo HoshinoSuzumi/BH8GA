@@ -7,10 +7,10 @@ import { noto_sc, saira } from "@/app/[locale]/fonts";
 import { useTranslations } from "next-intl";
 import { useState } from "react";
 import useSWR from "swr";
-import { CardDesign } from "@/app/actions/types";
+import { CardDesignWithImageUrl } from "@/app/actions/types";
 import { CardDetail } from "@/components/CardDetail";
 
-const QSLDesign = ({ card }: { card: CardDesign }) => {
+const QSLDesign = ({ card }: { card: CardDesignWithImageUrl }) => {
   const [isOpen, setIsOpen] = useState(false);
 
   return (
@@ -34,7 +34,7 @@ const QSLDesign = ({ card }: { card: CardDesign }) => {
           fill
           sizes="(max-width: 1024px) 100vw, (max-width: 1280px) 50vw, 33vw"
           unoptimized
-          src={card.image}
+          src={card.image_url}
         />
       </button>
       <CardDetail card={card} isOpen={isOpen} onClose={() => setIsOpen(false)} />
@@ -46,8 +46,9 @@ import Image from "next/image";
 
 export const Main = () => {
   const t = useTranslations();
-  const { data: cards, error } = useSWR<CardDesign[]>("/api/card/design", (url: string) =>
-    fetch(url).then((res) => res.json()),
+  const { data: cards, error } = useSWR<CardDesignWithImageUrl[]>(
+    "/api/card/design",
+    (url: string) => fetch(url).then((res) => res.json()),
   );
 
   const visibleCards = cards?.filter((card) => card.status !== "disabled");
