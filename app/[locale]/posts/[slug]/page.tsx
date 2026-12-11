@@ -1,14 +1,17 @@
 import "./page.scss";
-import { getPostBySlug } from "@/app/actions/posts";
+import { getPublishedPostBySlug } from "@/app/actions/posts";
 import md2html from "@/lib/md2html";
 import { rubik } from "@/app/[locale]/fonts";
 import dayjs from "@/app/dayjs";
 import { estimateReadingTime } from "@/lib/estimateReadingTime";
 import { useTranslations } from "next-intl";
+import { getTranslations } from "next-intl/server";
 import { Metadata } from "next";
 import { Breads } from "@/components/Breads";
 import { Footer } from "@/components/Footer";
 import { MiniLink } from "@/components/MiniLink";
+
+export const dynamic = "force-dynamic";
 
 const Datetime = ({ date }: { date: string }) => {
   "use client";
@@ -42,12 +45,13 @@ const BreadCrumbs = () => {
 
 export default async function Post({ params }: Params) {
   const { slug } = await params;
-  const post = getPostBySlug(slug);
+  const post = await getPublishedPostBySlug(slug);
 
   if (!post) {
+    const t = await getTranslations("home.blog");
     return (
       <div className={"min-h-screen flex items-center justify-center"}>
-        <h1 className={"text-2xl font-bold"}>{Translate("post_not_found")}</h1>
+        <h1 className={"text-2xl font-bold"}>{t("post_not_found")}</h1>
       </div>
     );
   }
@@ -101,7 +105,7 @@ type Params = {
 
 export async function generateMetadata({ params }: Params): Promise<Metadata> {
   const { slug } = await params;
-  const post = getPostBySlug(slug);
+  const post = await getPublishedPostBySlug(slug);
 
   if (!post) {
     return {

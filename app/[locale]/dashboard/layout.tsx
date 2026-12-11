@@ -1,6 +1,7 @@
 import { ReactNode } from "react";
 import { redirect } from "next/navigation";
 import { auth } from "@/auth";
+import { DashboardShell } from "@/components/dashboard/DashboardShell";
 
 export default async function DashboardLayout({
   children,
@@ -16,5 +17,5 @@ export default async function DashboardLayout({
     redirect(`/${locale}`);
   }
 
-  return <div className={"pt-16 container xl:max-w-[1280px]"}>{children}</div>;
+  return <DashboardShell>{children}</DashboardShell>;
 }

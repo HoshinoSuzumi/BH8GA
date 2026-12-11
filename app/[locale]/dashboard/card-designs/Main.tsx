@@ -360,8 +360,8 @@ export default function Main() {
   };
 
   return (
-    <div className={`px-4 pb-8 ${noto_sc.className}`}>
-      <h1 className={`mt-8 mb-4 text-2xl font-semibold ${saira.className}`}>{t("page_title")}</h1>
+    <div className={noto_sc.className}>
+      <h1 className={`mb-4 text-2xl font-semibold ${saira.className}`}>{t("page_title")}</h1>
       <div className="mb-4 flex flex-col gap-4">
         <div className="flex items-end justify-between gap-3">
           <TextField

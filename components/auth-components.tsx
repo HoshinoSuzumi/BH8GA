@@ -9,9 +9,8 @@ import { noto_sc } from "@/app/[locale]/fonts";
 import { useTranslations } from "next-intl";
 import { signIn } from "next-auth/react";
 import TablerLogin2 from "@/components/Icons/TablerLogin2";
-import TablerCards from "@/components/Icons/TablerCards";
+import TablerLayoutDashboard from "@/components/Icons/TablerLayoutDashboard";
 import TablerLogout from "@/components/Icons/TablerLogout";
-import TablerArrowsExchange from "@/components/Icons/TablerArrowsExchange";
 import TablerMailFast from "@/components/Icons/TablerMailFast";
 
 export function SignIn() {
@@ -55,25 +54,10 @@ export function SignIn() {
             <TablerMailFast className="text-lg" />
             {t("menu.send-card")}
           </Dropdown.Item>
-          <Dropdown.Section>
-            <Header>{t("menu.management")}</Header>
-            <Dropdown.Item
-              id="card-designs"
-              href="/dashboard/card-designs"
-              textValue={t("menu.card-designs")}
-            >
-              <TablerCards className="text-lg" />
-              {t("menu.card-designs")}
-            </Dropdown.Item>
-            <Dropdown.Item
-              id="exchanges"
-              href="/dashboard/exchanges"
-              textValue={t("menu.exchanges")}
-            >
-              <TablerArrowsExchange className="text-lg" />
-              {t("menu.exchanges")}
-            </Dropdown.Item>
-          </Dropdown.Section>
+          <Dropdown.Item id="dashboard" href="/dashboard" textValue={t("menu.dashboard")}>
+            <TablerLayoutDashboard className="text-lg" />
+            {t("menu.dashboard")}
+          </Dropdown.Item>
           <Separator />
           <Dropdown.Section>
             <Header>{t("menu.account")}</Header>

@@ -1,0 +1,36 @@
+@reference "../app/[locale]/globals.css";
+
+.markdown-editor {
+  .cm-editor {
+    @apply h-full min-h-[320px] bg-transparent text-sm outline-none;
+  }
+
+  .cm-scroller {
+    @apply font-mono leading-6;
+  }
+
+  .cm-content {
+    @apply p-4;
+  }
+
+  .cm-gutters {
+    @apply border-r border-neutral-200 bg-neutral-50 text-neutral-400 dark:border-neutral-800 dark:bg-neutral-900;
+  }
+
+  .cm-activeLine {
+    @apply bg-neutral-100 dark:bg-neutral-800;
+  }
+
+  .cm-activeLineGutter {
+    @apply bg-neutral-100 dark:bg-neutral-800;
+  }
+
+  .cm-cursor {
+    @apply border-l-neutral-500;
+  }
+
+  .cm-selectionBackground,
+  &.cm-focused .cm-selectionBackground {
+    @apply bg-neutral-300 dark:bg-neutral-700;
+  }
+}

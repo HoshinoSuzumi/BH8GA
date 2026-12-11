@@ -4,12 +4,51 @@
     "account": "账户",
     "signed_in_as": "已登录为",
     "send-card": "发送卡片",
+    "dashboard": "管理后台",
     "card-designs": "卡面管理",
     "card-stock": "卡片库存",
     "exchanges": "换卡记录",
     "sign_out": "退出登录"
   },
   "dash": {
+    "nav": {
+      "title": "管理后台",
+      "menu": "菜单",
+      "groups": {
+        "overview": "概览",
+        "cards": "卡片",
+        "content": "内容",
+        "system": "系统"
+      },
+      "items": {
+        "overview": "概览",
+        "send_card": "发送卡片",
+        "card_designs": "卡面管理",
+        "exchanges": "换卡记录",
+        "posts": "文章管理",
+        "home": "返回前台"
+      }
+    },
+    "overview": {
+      "page_title": "管理后台",
+      "subtitle": "选择要管理的功能模块",
+      "send_card": {
+        "title": "发送卡片",
+        "description": "向其他 HAM 发送 QSL 卡片"
+      },
+      "card_designs": {
+        "title": "卡面管理",
+        "description": "上传并维护 QSL 卡面"
+      },
+      "exchanges": {
+        "title": "换卡记录",
+        "description": "查看换卡记录"
+      },
+      "posts": {
+        "title": "文章管理",
+        "description": "新建、编辑与发布博客文章"
+      }
+    },
     "send": {
       "page_title": "发送卡片"
     },
@@ -52,7 +91,68 @@
       "row_actions": "{name} 的操作",
       "request_failed": "请求失败，请稍后重试"
     },
-    "exchange": {}
+    "exchange": {
+      "page_title": "换卡记录",
+      "empty": "暂无换卡记录"
+    },
+    "posts": {
+      "page_title": "文章管理",
+      "new_post": "新建文章",
+      "edit_post": "编辑文章",
+      "title": "标题",
+      "slug": "Slug",
+      "excerpt": "摘要",
+      "tags": "标签",
+      "tags_hint": "使用逗号分隔多个标签",
+      "status": "状态",
+      "draft": "草稿",
+      "published": "已发布",
+      "published_at": "发布时间",
+      "updated_at": "更新时间",
+      "actions": "操作",
+      "search_placeholder": "搜索文章",
+      "status_filter": "状态筛选",
+      "no_rows": "没有文章",
+      "create": "创建",
+      "save": "保存",
+      "save_draft": "保存草稿",
+      "publish": "发布",
+      "unpublish": "转为草稿",
+      "edit": "编辑",
+      "delete": "删除",
+      "cancel": "取消",
+      "close": "关闭",
+      "back": "返回列表",
+      "loading": "正在加载文章",
+      "content": "正文",
+      "content_placeholder": "开始撰写 Markdown 正文…",
+      "edit_mode": "编辑",
+      "split_mode": "分栏",
+      "preview_mode": "预览",
+      "word_count": "{count} 字",
+      "title_required": "请输入标题",
+      "slug_required": "请输入 slug",
+      "slug_invalid": "slug 只能包含字母、数字和连字符",
+      "request_failed": "请求失败，请稍后重试",
+      "delete_confirm": "确定要删除这篇文章吗？",
+      "row_actions": "{name} 的操作",
+      "toolbar": {
+        "heading1": "一级标题",
+        "heading2": "二级标题",
+        "heading3": "三级标题",
+        "bold": "粗体",
+        "italic": "斜体",
+        "strikethrough": "删除线",
+        "inline_code": "行内代码",
+        "link": "链接",
+        "bullet_list": "无序列表",
+        "ordered_list": "有序列表",
+        "quote": "引用",
+        "code_block": "代码块",
+        "table": "表格",
+        "divider": "分割线"
+      }
+    }
   },
   "home": {
     "my_internet_oasis": "我的互联网自留地",

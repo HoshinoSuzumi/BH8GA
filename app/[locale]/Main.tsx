@@ -40,7 +40,7 @@ const FloatCard = ({
     >
       <div
         className={
-          "absolute -inset-0.5 group-hover:inset-[1px] transition-all bg-neutral-100 dark:bg-neutral-800 opacity-80 group-hover:opacity-75 backdrop-blur-md rounded-lg group-hover:rounded-[7px]"
+          "absolute inset-0 group-hover:inset-[1px] transition-all bg-neutral-100 dark:bg-neutral-800 opacity-80 group-hover:opacity-75 backdrop-blur-md rounded-lg group-hover:rounded-[7px]"
         }
       ></div>
       <div className={"flex flex-col justify-between gap-3 pr-16 relative"}>

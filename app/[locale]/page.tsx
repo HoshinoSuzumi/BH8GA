@@ -1,9 +1,11 @@
 import Main from "./Main";
-import { getAllPosts } from "@/app/actions/posts";
+import { getPublishedPosts } from "@/app/actions/posts";
+
+export const dynamic = "force-dynamic";
 
 export default async function Home({ params }: { params: Promise<{ locale: string }> }) {
   const { locale } = await params;
-  const posts = getAllPosts();
+  const posts = await getPublishedPosts();
 
   return (
     <>

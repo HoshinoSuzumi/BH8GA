@@ -4,6 +4,7 @@
     "account": "Account",
     "signed_in_as": "Signed in as",
     "send-card": "Send Card",
+    "dashboard": "Dashboard",
     "card-designs": "Card Designs",
     "card-stock": "Card Stock",
     "exchanges": "Exchanges",
@@ -15,6 +16,44 @@
     "sign_out": "Sign out"
   },
   "dash": {
+    "nav": {
+      "title": "Dashboard",
+      "menu": "Menu",
+      "groups": {
+        "overview": "Overview",
+        "cards": "Cards",
+        "content": "Content",
+        "system": "System"
+      },
+      "items": {
+        "overview": "Overview",
+        "send_card": "Send Card",
+        "card_designs": "Card Designs",
+        "exchanges": "Exchanges",
+        "posts": "Posts",
+        "home": "Back to Site"
+      }
+    },
+    "overview": {
+      "page_title": "Dashboard",
+      "subtitle": "Choose a module to manage",
+      "send_card": {
+        "title": "Send Card",
+        "description": "Send QSL cards to other HAMs"
+      },
+      "card_designs": {
+        "title": "Card Designs",
+        "description": "Upload and maintain QSL card designs"
+      },
+      "exchanges": {
+        "title": "Exchanges",
+        "description": "Review card exchange records"
+      },
+      "posts": {
+        "title": "Posts",
+        "description": "Create, edit and publish blog posts"
+      }
+    },
     "send": {
       "page_title": "Send QSL Card"
     },
@@ -57,7 +96,68 @@
       "row_actions": "Actions for {name}",
       "request_failed": "The request failed. Please try again."
     },
-    "exchange": {}
+    "exchange": {
+      "page_title": "Exchanges",
+      "empty": "No exchange records yet"
+    },
+    "posts": {
+      "page_title": "Posts",
+      "new_post": "New Post",
+      "edit_post": "Edit Post",
+      "title": "Title",
+      "slug": "Slug",
+      "excerpt": "Excerpt",
+      "tags": "Tags",
+      "tags_hint": "Separate multiple tags with commas",
+      "status": "Status",
+      "draft": "Draft",
+      "published": "Published",
+      "published_at": "Published At",
+      "updated_at": "Updated At",
+      "actions": "Actions",
+      "search_placeholder": "Search posts",
+      "status_filter": "Status",
+      "no_rows": "No posts",
+      "create": "Create",
+      "save": "Save",
+      "save_draft": "Save Draft",
+      "publish": "Publish",
+      "unpublish": "Unpublish",
+      "edit": "Edit",
+      "delete": "Delete",
+      "cancel": "Cancel",
+      "close": "Close",
+      "back": "Back to list",
+      "loading": "Loading posts",
+      "content": "Content",
+      "content_placeholder": "Start writing Markdown…",
+      "edit_mode": "Edit",
+      "split_mode": "Split",
+      "preview_mode": "Preview",
+      "word_count": "{count} characters",
+      "title_required": "Please enter a title",
+      "slug_required": "Please enter a slug",
+      "slug_invalid": "Slug may only contain letters, numbers and hyphens",
+      "request_failed": "The request failed. Please try again.",
+      "delete_confirm": "Delete this post?",
+      "row_actions": "Actions for {name}",
+      "toolbar": {
+        "heading1": "Heading 1",
+        "heading2": "Heading 2",
+        "heading3": "Heading 3",
+        "bold": "Bold",
+        "italic": "Italic",
+        "strikethrough": "Strikethrough",
+        "inline_code": "Inline code",
+        "link": "Link",
+        "bullet_list": "Bullet list",
+        "ordered_list": "Ordered list",
+        "quote": "Quote",
+        "code_block": "Code block",
+        "table": "Table",
+        "divider": "Divider"
+      }
+    }
   },
   "home": {
     "my_internet_oasis": "My Internet Oasis",

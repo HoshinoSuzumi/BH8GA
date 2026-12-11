@@ -16,6 +16,20 @@ export interface GaCardDesigns {
   create_at: Generated<Date>;
 }
 
+export interface GaPosts {
+  id: Generated<string>;
+  slug: string;
+  title: string;
+  excerpt: Generated<string>;
+  content: Generated<string>;
+  tags: Generated<string[]>;
+  status: Generated<string>;
+  published_at: Date | null;
+  create_at: Generated<Date>;
+  update_at: Generated<Date>;
+}
+
 export interface DB {
   ga_card_designs: GaCardDesigns;
+  ga_posts: GaPosts;
 }

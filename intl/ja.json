@@ -4,6 +4,7 @@
     "account": "アカウント",
     "signed_in_as": "ログイン中のユーザー",
     "send-card": "カード送信",
+    "dashboard": "管理画面",
     "card-designs": "カードデザイン",
     "card-stock": "カード在庫",
     "exchanges": "交換記録",
@@ -15,6 +16,44 @@
     "sign_out": "ログアウト"
   },
   "dash": {
+    "nav": {
+      "title": "管理画面",
+      "menu": "メニュー",
+      "groups": {
+        "overview": "概要",
+        "cards": "カード",
+        "content": "コンテンツ",
+        "system": "システム"
+      },
+      "items": {
+        "overview": "概要",
+        "send_card": "カード送信",
+        "card_designs": "カードデザイン",
+        "exchanges": "交換記録",
+        "posts": "記事管理",
+        "home": "サイトに戻る"
+      }
+    },
+    "overview": {
+      "page_title": "管理画面",
+      "subtitle": "管理する機能を選択してください",
+      "send_card": {
+        "title": "カード送信",
+        "description": "他の HAM に QSL カードを送信します"
+      },
+      "card_designs": {
+        "title": "カードデザイン",
+        "description": "QSL カードデザインをアップロードして管理します"
+      },
+      "exchanges": {
+        "title": "交換記録",
+        "description": "カード交換の記録を確認します"
+      },
+      "posts": {
+        "title": "記事管理",
+        "description": "ブログ記事の作成・編集・公開を行います"
+      }
+    },
     "send": {
       "page_title": "送信"
     },
@@ -57,7 +96,68 @@
       "row_actions": "{name} の操作",
       "request_failed": "リクエストに失敗しました。もう一度お試しください。"
     },
-    "exchange": {}
+    "exchange": {
+      "page_title": "交換記録",
+      "empty": "交換記録はまだありません"
+    },
+    "posts": {
+      "page_title": "記事管理",
+      "new_post": "新規記事",
+      "edit_post": "記事を編集",
+      "title": "タイトル",
+      "slug": "スラッグ",
+      "excerpt": "抜粋",
+      "tags": "タグ",
+      "tags_hint": "複数のタグはカンマで区切ってください",
+      "status": "状態",
+      "draft": "下書き",
+      "published": "公開済み",
+      "published_at": "公開日",
+      "updated_at": "更新日",
+      "actions": "操作",
+      "search_placeholder": "記事を検索",
+      "status_filter": "状態フィルター",
+      "no_rows": "記事がありません",
+      "create": "作成",
+      "save": "保存",
+      "save_draft": "下書きを保存",
+      "publish": "公開",
+      "unpublish": "下書きに戻す",
+      "edit": "編集",
+      "delete": "削除",
+      "cancel": "キャンセル",
+      "close": "閉じる",
+      "back": "一覧に戻る",
+      "loading": "記事を読み込み中",
+      "content": "本文",
+      "content_placeholder": "Markdown 本文を書き始める…",
+      "edit_mode": "編集",
+      "split_mode": "分割",
+      "preview_mode": "プレビュー",
+      "word_count": "{count} 文字",
+      "title_required": "タイトルを入力してください",
+      "slug_required": "スラッグを入力してください",
+      "slug_invalid": "スラッグは文字・数字・ハイフンのみ使用できます",
+      "request_failed": "リクエストに失敗しました。もう一度お試しください。",
+      "delete_confirm": "この記事を削除しますか？",
+      "row_actions": "{name} の操作",
+      "toolbar": {
+        "heading1": "見出し1",
+        "heading2": "見出し2",
+        "heading3": "見出し3",
+        "bold": "太字",
+        "italic": "斜体",
+        "strikethrough": "取り消し線",
+        "inline_code": "インラインコード",
+        "link": "リンク",
+        "bullet_list": "箇条書き",
+        "ordered_list": "番号付きリスト",
+        "quote": "引用",
+        "code_block": "コードブロック",
+        "table": "表",
+        "divider": "区切り線"
+      }
+    }
   },
   "home": {
     "my_internet_oasis": "私のインターネットオアシス",

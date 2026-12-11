@@ -6,8 +6,8 @@ export default function Main() {
 
   return (
     <>
-      <div className={"px-4 pb-8"}>
-        <h1 className={`text-2xl font-semibold mt-8 mb-4 ${saira.className}`}>{t("page_title")}</h1>
+      <div className={""}>
+        <h1 className={`text-2xl font-semibold mb-4 ${saira.className}`}>{t("page_title")}</h1>
       </div>
     </>
   );
