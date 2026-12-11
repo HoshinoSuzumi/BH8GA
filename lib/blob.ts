@@ -13,6 +13,9 @@ async function getSigningToken() {
   cachedToken = await issueSignedToken({
     operations: ["get"],
     validUntil: Date.now() + SIGNED_URL_TTL_MS,
+    // Keep signing on the same store as uploads. On Vercel, OIDC would otherwise
+    // take precedence over BLOB_READ_WRITE_TOKEN and point at a different store.
+    token: process.env.BLOB_READ_WRITE_TOKEN,
   });
   return cachedToken;
 }
