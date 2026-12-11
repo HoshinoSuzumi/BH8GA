@@ -14,7 +14,6 @@ export default async function md2html(markdown: string) {
     .use(remarkParse)
     .use(remarkHtml)
     .use(remarkRehype)
-    // @ts-ignore
     .use(rehypeShiki, {
       themes: {
         light: "light-plus",

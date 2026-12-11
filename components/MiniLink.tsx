@@ -2,13 +2,7 @@
 
 import { Link } from "@/navigation";
 
-export const MiniLink = ({
-  href,
-  children,
-}: {
-  href: string;
-  children: React.ReactNode;
-}) => {
+export const MiniLink = ({ href, children }: { href: string; children: React.ReactNode }) => {
   return (
     <span
       className={
@@ -17,16 +11,8 @@ export const MiniLink = ({
     >
       <Link href={href} className={"w-fit flex items-start gap-1"}>
         <div>
-          <h1
-            className={
-              "flex flex-col sm:flex-row sm:items-center sm:gap-2 border-b-2"
-            }
-          >
-            <span
-              className={
-                "flex items-center gap-0.5 font-sans font-bold text-sm"
-              }
-            >
+          <h1 className={"flex flex-col sm:flex-row sm:items-center sm:gap-2 border-b-2"}>
+            <span className={"flex items-center gap-0.5 font-sans font-bold text-sm"}>
               {children}
             </span>
           </h1>

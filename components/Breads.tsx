@@ -1,35 +1,20 @@
-'use client'
+"use client";
 
-import { BreadcrumbItem, Breadcrumbs } from '@nextui-org/react'
+import { Breadcrumbs } from "@heroui/react";
 
-export const Breads = ({
-  breadcrumbs,
-}: {
-  breadcrumbs: {
-    name: string
-    href?: string
-  }[]
-}) => {
+type Breadcrumb = {
+  name: string;
+  href?: string;
+};
+
+export const Breads = ({ breadcrumbs }: { breadcrumbs: Breadcrumb[] }) => {
   return (
     <Breadcrumbs>
-      { breadcrumbs.map((breadcrumb, index) => (
-        breadcrumb.href
-          ? (
-            <BreadcrumbItem
-              key={ index }
-              href={ breadcrumb.href }
-            >
-              { breadcrumb.name }
-            </BreadcrumbItem>
-          )
-          : (
-            <BreadcrumbItem
-              key={ index }
-            >
-              { breadcrumb.name }
-            </BreadcrumbItem>
-          )
-      )) }
+      {breadcrumbs.map((breadcrumb, index) => (
+        <Breadcrumbs.Item key={`${breadcrumb.href || "current"}-${index}`} href={breadcrumb.href}>
+          {breadcrumb.name}
+        </Breadcrumbs.Item>
+      ))}
     </Breadcrumbs>
-  )
-}
+  );
+};

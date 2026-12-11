@@ -1,9 +1,10 @@
-import { Spinner } from '@nextui-org/react'
+import { Spinner } from "@heroui/react";
 
 export default function Loading() {
   return (
-    <div className={ 'w-full h-screen flex flex-col gap-4 justify-center items-center bg-white dark:bg-neutral-900' }>
-      <Spinner size={ 'lg' } label={ 'Loading' }/>
+    <div className="flex h-screen w-full flex-col items-center justify-center gap-4 bg-white dark:bg-neutral-900">
+      <Spinner aria-label="Loading" size="lg" />
+      <span>Loading</span>
     </div>
-  )
+  );
 }

@@ -48,7 +48,7 @@ touch /etc/udev/rules.d/99-serial.rules
 编辑文件，写入如下规则
 
 ```js
-KERNEL=="ttyS[0-9]*", MODE="0666"
+(KERNEL == "ttyS[0-9]*", (MODE = "0666"));
 ```
 
 重新加载并触发 udev 规则，这样当前用户就有权限直接访问 `/dev/ttyS*` 设备了。

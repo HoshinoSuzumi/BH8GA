@@ -44,7 +44,12 @@
       "create_card": "カードデザインを作成",
       "edit_card": "カードデザインを編集",
       "create": "作成",
-      "cancel": "キャンセル"
+      "cancel": "キャンセル",
+      "close": "閉じる",
+      "loading": "カードデザインを読み込み中",
+      "page_count": "該当するカードデザイン {count} 件",
+      "row_actions": "{name} の操作",
+      "request_failed": "リクエストに失敗しました。もう一度お試しください。"
     },
     "exchange": {}
   },

@@ -1,203 +1,370 @@
-'use client'
+"use client";
 
-import { noto_sc, saira } from '@/app/[locale]/fonts'
+import Image from "next/image";
+import type { FormEvent, Key, ReactNode } from "react";
+import { useCallback, useMemo, useState } from "react";
+import type { Selection, SortDescriptor } from "@heroui/react";
 import {
   Button,
   Chip,
-  ChipProps,
   Dropdown,
-  DropdownItem,
-  DropdownMenu,
-  DropdownSection,
-  DropdownTrigger,
   Input,
+  Label,
   Modal,
-  ModalBody,
-  ModalContent,
-  ModalFooter,
-  ModalHeader,
-  Popover,
-  PopoverTrigger,
-  SelectedItems,
-  Selection,
-  SortDescriptor,
   Spinner,
   Table,
-  TableBody,
-  TableCell,
-  TableColumn,
-  TableHeader,
-  TableRow,
-  Textarea,
-  useDisclosure,
-} from '@nextui-org/react'
-import TablerPlus from '@/components/Icons/TablerPlus'
-import { ChangeEvent, FormEvent, Key, useCallback, useMemo, useState } from 'react'
-import TablerSearch from '@/components/Icons/TablerSearch'
-import { ChevronDownIcon } from '@nextui-org/shared-icons'
-import { CardDesign, CardDesignUpdate, NewCardDesign } from '@/app/actions/types'
-import useSWR from 'swr'
-import dayjs from '@/app/dayjs'
-import TablerDotsVertical from '@/components/Icons/TablerDotsVertical'
-import { Image } from '@nextui-org/image'
-import TablerPlay from '@/components/Icons/TablerPlay'
-import TablerPause from '@/components/Icons/TablerPause'
-import TablerReload from '@/components/Icons/TablerReload'
-import TablerEdit from '@/components/Icons/TablerEdit'
-import TablerTrash from '@/components/Icons/TablerTrash'
-import { uuidv4 } from '@uniiem/uuid'
-import TablerPlayerStop from '@/components/Icons/TablerPlayerStop'
-import { useTranslations } from 'next-intl'
+  TextArea,
+  TextField,
+  useOverlayState,
+} from "@heroui/react";
+import TablerPlus from "@/components/Icons/TablerPlus";
+import TablerSearch from "@/components/Icons/TablerSearch";
+import { CardDesign, CardDesignUpdate, NewCardDesign } from "@/app/actions/types";
+import useSWR from "swr";
+import dayjs from "@/app/dayjs";
+import TablerDotsVertical from "@/components/Icons/TablerDotsVertical";
+import TablerPlay from "@/components/Icons/TablerPlay";
+import TablerPause from "@/components/Icons/TablerPause";
+import TablerReload from "@/components/Icons/TablerReload";
+import TablerEdit from "@/components/Icons/TablerEdit";
+import TablerTrash from "@/components/Icons/TablerTrash";
+import { uuidv4 } from "@uniiem/uuid";
+import TablerPlayerStop from "@/components/Icons/TablerPlayerStop";
+import { useTranslations } from "next-intl";
+import { noto_sc, saira } from "@/app/[locale]/fonts";
+
+type ColumnKey = keyof CardDesign | "actions";
+type Column = { key: ColumnKey; title: string; sortable?: boolean };
 
 export default function Main() {
-  const t = useTranslations('dash.cards')
-  const { isOpen, onOpen, onOpenChange, onClose } = useDisclosure()
-  const [formData, setFormData] = useState({} as NewCardDesign)
-  const [isEdit, setIsEdit] = useState(false)
+  const t = useTranslations("dash.cards");
+  const modal = useOverlayState();
+  const [formData, setFormData] = useState<Partial<NewCardDesign>>({});
+  const [isEdit, setIsEdit] = useState(false);
+  const [query, setQuery] = useState("");
+  const [page, setPage] = useState(1);
+  const [rowsPerPage, setRowsPerPage] = useState(10);
+  const [statusFilter, setStatusFilter] = useState<Selection>("all");
+  const [sortDescriptor, setSortDescriptor] = useState<SortDescriptor>({
+    column: "no",
+    direction: "ascending",
+  });
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  const [error, setError] = useState<string | null>(null);
 
-  const onChange = (event: ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => {
-    const { name, value } = event.target
-    setFormData({
-      ...formData,
-      [name]: value,
-    })
-  }
-
+  const statusOptions = ["disabled", "enabled", "paused"];
   const {
     data,
     isLoading,
     mutate,
-  } = useSWR<CardDesign[]>('card-designs', async () => {
-    const res = await fetch('/api/card/design')
-    return await res.json()
-  })
+    error: loadError,
+  } = useSWR<CardDesign[]>("card-designs", async () => {
+    const response = await fetch("/api/card/design");
+    if (!response.ok) throw new Error(`Failed to load cards: ${response.status}`);
+    return response.json();
+  });
 
-  const headerColumns = useMemo(() => {
-    return [
-      { key: 'image', title: '' },
-      { key: 'no', title: 'No.', sortable: true },
-      { key: 'name', title: t('title'), sortable: true },
-      { key: 'status', title: t('status'), sortable: true },
-      { key: 'create_at', title: t('created_at'), sortable: true },
-      { key: 'actions', title: t('actions') },
-    ]
-  }, [])
-
-  const statusOptions = useMemo(() => {
-    return [
-      { name: 'disabled', uid: 'disabled' },
-      { name: 'enabled', uid: 'enabled' },
-      { name: 'paused', uid: 'paused' },
-    ]
-  }, [])
-
-  const statusColorMap: Record<string, ChipProps['color']> = {
-    enabled: 'success',
-    disabled: 'default',
-    paused: 'warning',
-  }
-
-  const statusTipMap: Record<string, string> = {
-    enabled: t('enabled'),
-    disabled: t('disabled'),
-    paused: t('paused'),
-  }
-
-  const [sortDescriptor, setSortDescriptor] = useState<SortDescriptor>({
-    column: 'no',
-    direction: 'ascending',
-  })
-
-  const [page, setPage] = useState(1)
-  const [rowsPerPage, setRowsPerPage] = useState(10)
-  const [statusFilter, setStatusFilter] = useState<Selection>('all')
-
-  const onRowsPerPageChange = useCallback((e: ChangeEvent<HTMLSelectElement>) => {
-    setRowsPerPage(Number(e.target.value))
-    setPage(1)
-  }, [])
+  const columns = useMemo<Column[]>(
+    () => [
+      { key: "image", title: "" },
+      { key: "no", title: "No.", sortable: true },
+      { key: "name", title: t("title"), sortable: true },
+      { key: "status", title: t("status"), sortable: true },
+      { key: "create_at", title: t("created_at"), sortable: true },
+      { key: "actions", title: t("actions") },
+    ],
+    [t],
+  );
 
   const filteredItems = useMemo(() => {
-    let filteredData = [...data || []]
+    const normalizedQuery = query.trim().toLocaleLowerCase();
+    return (data || []).filter((card) => {
+      const matchesStatus =
+        statusFilter === "all" || Array.from(statusFilter).includes(String(card.status));
+      const matchesQuery =
+        !normalizedQuery ||
+        `${card.name} ${card.description} ${card.no}`.toLocaleLowerCase().includes(normalizedQuery);
+      return matchesStatus && matchesQuery;
+    });
+  }, [data, query, statusFilter]);
 
-    if (statusFilter !== 'all' && Array.from(statusFilter).length !== statusOptions.length) {
-      filteredData = filteredData.filter((card) =>
-        Array.from(statusFilter).includes(`${ card.status }`),
-      )
-    }
-
-    return filteredData
-  }, [data, statusFilter, statusOptions])
-
-  const pages = Math.ceil(filteredItems.length / rowsPerPage)
-
+  const pages = Math.max(1, Math.ceil(filteredItems.length / rowsPerPage));
+  const currentPage = Math.min(page, pages);
+  const sortedItems = useMemo(
+    () =>
+      [...filteredItems].sort((a, b) => {
+        const first = a[sortDescriptor.column as keyof CardDesign];
+        const second = b[sortDescriptor.column as keyof CardDesign];
+        const comparison = String(first ?? "").localeCompare(String(second ?? ""), undefined, {
+          numeric: true,
+        });
+        return sortDescriptor.direction === "descending" ? -comparison : comparison;
+      }),
+    [filteredItems, sortDescriptor],
+  );
   const items = useMemo(() => {
-    const start = (page - 1) * rowsPerPage
-    const end = start + rowsPerPage
+    const start = (currentPage - 1) * rowsPerPage;
+    return sortedItems.slice(start, start + rowsPerPage);
+  }, [currentPage, rowsPerPage, sortedItems]);
 
-    return filteredItems.slice(start, end)
-  }, [page, rowsPerPage, filteredItems])
+  const resetForm = useCallback(() => {
+    setFormData({});
+    setIsEdit(false);
+  }, []);
 
-  const sortedItems = useMemo(() => {
-    return [...items].sort((a: CardDesign, b: CardDesign) => {
-      const first = a[sortDescriptor.column as keyof CardDesign] as number
-      const second = b[sortDescriptor.column as keyof CardDesign] as number
-      const cmp = first < second ? -1 : first > second ? 1 : 0
+  const onChangeCardStatus = useCallback(
+    async (id: CardDesign["id"], status: CardDesign["status"]) => {
+      const response = await fetch(
+        `/api/card/design?id=${encodeURIComponent(id)}&status=${encodeURIComponent(status)}`,
+        {
+          method: "PATCH",
+        },
+      );
+      if (!response.ok) throw new Error(`Failed to update status: ${response.status}`);
+      await mutate();
+    },
+    [mutate],
+  );
 
-      return sortDescriptor.direction === 'descending' ? -cmp : cmp
-    })
-  }, [sortDescriptor, items])
+  const onDelete = useCallback(
+    async (id: CardDesign["id"]) => {
+      const response = await fetch(`/api/card/design?id=${encodeURIComponent(id)}`, {
+        method: "DELETE",
+      });
+      if (!response.ok) throw new Error(`Failed to delete card: ${response.status}`);
+      await mutate();
+    },
+    [mutate],
+  );
 
-  const topContent = useMemo(() => {
-    return (
-      <div className="flex flex-col gap-4">
-        <div className="flex justify-between gap-3 items-end">
-          <Input
-            isClearable
-            className="w-full sm:max-w-[44%]"
-            placeholder={ t('search_placeholder') }
-            startContent={ <TablerSearch className={ 'text-xl' }/> }
+  const onAction = useCallback(
+    async (key: Key, item: CardDesign) => {
+      const action = String(key);
+      setError(null);
+      try {
+        if (action === "toggle") {
+          await onChangeCardStatus(item.id, item.status === "enabled" ? "paused" : "enabled");
+        } else if (action === "disable") {
+          await onChangeCardStatus(item.id, "disabled");
+        } else if (action === "delete") {
+          await onDelete(item.id);
+        } else if (action === "edit") {
+          setFormData({
+            id: item.id,
+            no: item.no,
+            name: item.name,
+            description: item.description,
+            image: item.image,
+          });
+          setIsEdit(true);
+          modal.open();
+        }
+      } catch (cause) {
+        setError(cause instanceof Error ? cause.message : t("request_failed"));
+      }
+    },
+    [modal, onChangeCardStatus, onDelete, t],
+  );
+
+  const onSubmit = async (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    setIsSubmitting(true);
+    setError(null);
+    try {
+      const editingId = formData.id;
+      const response = await fetch(
+        isEdit
+          ? `/api/card/design?id=${encodeURIComponent(String(editingId))}`
+          : "/api/card/design",
+        {
+          method: isEdit ? "PUT" : "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(
+            isEdit ? (formData as CardDesignUpdate) : { ...formData, id: uuidv4() },
+          ),
+        },
+      );
+      if (!response.ok) throw new Error(`Failed to save card: ${response.status}`);
+      resetForm();
+      modal.close();
+      await mutate();
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : t("request_failed"));
+    } finally {
+      setIsSubmitting(false);
+    }
+  };
+
+  const updateField = (name: keyof NewCardDesign, value: string) => {
+    setFormData((previous) => ({ ...previous, [name]: value }));
+  };
+
+  const statusLabel = (status: CardDesign["status"]) => {
+    return ["disabled", "enabled", "paused"].includes(String(status))
+      ? t(String(status))
+      : String(status);
+  };
+
+  const renderCell = (item: CardDesign, columnKey: ColumnKey): ReactNode => {
+    const value = item[columnKey as keyof CardDesign];
+    switch (columnKey) {
+      case "image":
+        return (
+          <Image
+            alt={item.name || ""}
+            className="h-20 max-w-32 rounded-lg object-cover"
+            height={80}
+            src={String(item.image)}
+            unoptimized
+            width={128}
           />
+        );
+      case "name":
+        return (
+          <div className="flex max-w-28 flex-col md:max-w-none">
+            <p className="text-sm font-semibold capitalize">{item.name}</p>
+            <p className="truncate text-xs capitalize text-muted">{item.description}</p>
+          </div>
+        );
+      case "status": {
+        const color =
+          item.status === "enabled" ? "success" : item.status === "paused" ? "warning" : "default";
+        return (
+          <Chip color={color} size="sm" variant="soft">
+            <Chip.Label>{statusLabel(item.status)}</Chip.Label>
+          </Chip>
+        );
+      }
+      case "create_at":
+        return dayjs(item.create_at).format("YYYY-MM-DD HH:mm:ss");
+      case "actions": {
+        const toggleLabel =
+          item.status === "disabled"
+            ? t("enable")
+            : item.status === "enabled"
+              ? t("pause")
+              : t("resume");
+        const ToggleIcon =
+          item.status === "disabled"
+            ? TablerPlay
+            : item.status === "enabled"
+              ? TablerPause
+              : TablerReload;
+        return (
+          <div className="relative flex items-center justify-end gap-2">
+            <Dropdown>
+              <Button
+                aria-label={t("row_actions", { name: item.name })}
+                isIconOnly
+                size="sm"
+                variant="ghost"
+              >
+                <TablerDotsVertical className="text-xl text-muted" />
+              </Button>
+              <Dropdown.Popover className="min-w-[200px]">
+                <Dropdown.Menu
+                  aria-label={t("row_actions", { name: item.name })}
+                  onAction={(key) => void onAction(key, item)}
+                >
+                  <Dropdown.Section>
+                    <Dropdown.Item id="toggle" textValue={toggleLabel}>
+                      <ToggleIcon className="shrink-0 text-lg" />
+                      <Label>{toggleLabel}</Label>
+                    </Dropdown.Item>
+                  </Dropdown.Section>
+                  <Dropdown.Item id="edit" textValue={t("edit")}>
+                    <TablerEdit className="shrink-0 text-lg" />
+                    <Label>{t("edit")}</Label>
+                  </Dropdown.Item>
+                  <Dropdown.Item
+                    id="disable"
+                    isDisabled={item.status === "disabled"}
+                    textValue={t("disable")}
+                    variant="danger"
+                  >
+                    <TablerPlayerStop className="shrink-0 text-lg" />
+                    <Label>{t("disable")}</Label>
+                  </Dropdown.Item>
+                  <Dropdown.Item id="delete" textValue={t("delete")} variant="danger">
+                    <TablerTrash className="shrink-0 text-lg" />
+                    <Label>{t("delete")}</Label>
+                  </Dropdown.Item>
+                </Dropdown.Menu>
+              </Dropdown.Popover>
+            </Dropdown>
+          </div>
+        );
+      }
+      default:
+        return String(value ?? "");
+    }
+  };
+
+  return (
+    <div className={`px-4 pb-8 ${noto_sc.className}`}>
+      <h1 className={`mt-8 mb-4 text-2xl font-semibold ${saira.className}`}>{t("page_title")}</h1>
+      <div className="mb-4 flex flex-col gap-4">
+        <div className="flex items-end justify-between gap-3">
+          <TextField
+            className="w-full sm:max-w-[44%]"
+            name="search"
+            value={query}
+            onChange={(value) => {
+              setQuery(value);
+              setPage(1);
+            }}
+          >
+            <Label className="sr-only">{t("search_placeholder")}</Label>
+            <span className="relative block">
+              <Input className="pl-9" placeholder={t("search_placeholder")} />
+              <TablerSearch className="pointer-events-none absolute top-1/2 left-3 -translate-y-1/2 text-xl text-muted" />
+            </span>
+          </TextField>
           <div className="flex gap-3">
             <Dropdown>
-              <DropdownTrigger className="hidden sm:flex">
-                <Button endContent={ <ChevronDownIcon className="text-small"/> } variant="flat">
-                  { t('status_filter') }
-                </Button>
-              </DropdownTrigger>
-              <DropdownMenu
-                disallowEmptySelection
-                aria-label="Table Columns"
-                closeOnSelect={ false }
-                selectedKeys={ statusFilter }
-                selectionMode="multiple"
-                onSelectionChange={ setStatusFilter }
-              >
-                { statusOptions.map((status) => (
-                  <DropdownItem key={ status.uid } className="capitalize">
-                    { t(status.name) }
-                  </DropdownItem>
-                )) }
-              </DropdownMenu>
+              <Button className="hidden sm:inline-flex" variant="secondary">
+                {t("status_filter")}
+                <span aria-hidden>⌄</span>
+              </Button>
+              <Dropdown.Popover className="min-w-[200px]">
+                <Dropdown.Menu
+                  aria-label={t("status_filter")}
+                  disallowEmptySelection={false}
+                  selectedKeys={statusFilter}
+                  selectionMode="multiple"
+                  onSelectionChange={(keys) => {
+                    setStatusFilter(keys);
+                    setPage(1);
+                  }}
+                >
+                  {statusOptions.map((status) => (
+                    <Dropdown.Item id={status} key={status} textValue={t(status)}>
+                      <Dropdown.ItemIndicator />
+                      {t(status)}
+                    </Dropdown.Item>
+                  ))}
+                </Dropdown.Menu>
+              </Dropdown.Popover>
             </Dropdown>
-            <Button
-              color="primary"
-              endContent={ <TablerPlus className={ 'text-xl' }/> }
-              onClick={ onOpen }
-            >
-              { t('new_card_design') }
+            <Button onPress={modal.open}>
+              <TablerPlus className="text-xl" />
+              {t("new_card_design")}
             </Button>
           </div>
         </div>
-        <div className="flex justify-between items-center">
-          <span className="text-default-400 text-small">
-            { t('total_count', { count: data?.length || '-' }) }
+        <div className="flex items-center justify-between gap-3">
+          <span className="text-sm text-muted">
+            {t("total_count", { count: data?.length || 0 })}
           </span>
-          <label className="flex items-center text-default-400 text-small">
-            { t('per_page_count') }
+          <label className="flex items-center gap-2 text-sm text-muted">
+            {t("per_page_count")}
             <select
-              onChange={ onRowsPerPageChange }
-              className="bg-transparent outline-none text-default-400 text-small"
+              className="rounded-md border border-border bg-surface px-2 py-1 outline-none"
+              value={rowsPerPage}
+              onChange={(event) => {
+                setRowsPerPage(Number(event.target.value));
+                setPage(1);
+              }}
             >
               <option value="10">10</option>
               <option value="20">20</option>
@@ -206,316 +373,181 @@ export default function Main() {
           </label>
         </div>
       </div>
-    )
-  }, [data?.length, onOpen, onRowsPerPageChange, statusFilter, statusOptions, t])
-
-  const onAction = useCallback((key: Key) => {
-  }, [])
-
-  const onChangeCardStatus = useCallback((id: CardDesign['id'], status: 'enabled' | 'disabled' | 'paused') => {
-    fetch(`/api/card/design?id=${ id }&status=${ status }`, {
-      method: 'PATCH',
-    }).then(res => res.json()).then(async () => {
-      await mutate()
-    })
-  }, [mutate])
-
-  const onEdit = useCallback((id: CardDesign['id'], card: CardDesignUpdate) => {
-    fetch(`/api/card/design?id=${ id }`, {
-      method: 'PUT',
-      headers: {
-        'Content-Type': 'application/json',
-      },
-      body: JSON.stringify(card),
-    }).then(res => res.json()).then(async () => {
-      setFormData({} as NewCardDesign)
-      setIsEdit(false)
-      onClose()
-      await mutate()
-    })
-  }, [mutate, onClose])
-
-  const onSubmit = useCallback((e: FormEvent<HTMLDivElement>) => {
-    e.preventDefault()
-    fetch('/api/card/design', {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-      },
-      body: JSON.stringify({
-        ...formData,
-        id: uuidv4(),
-      }),
-    }).then(res => res.json()).then(async () => {
-      setFormData({} as NewCardDesign)
-      onClose()
-      await mutate()
-    })
-  }, [formData, mutate, onClose])
-
-  const onDelete = useCallback((id: CardDesign['id']) => {
-    fetch(`/api/card/design?id=${ id }`, {
-      method: 'DELETE',
-    }).then(res => res.json()).then(async () => {
-      await mutate()
-    })
-  }, [mutate])
-
-  const renderCell = useCallback((item: CardDesign, columnKey: Key) => {
-    const cellValue = item[columnKey as keyof CardDesign]
-    switch (columnKey) {
-      case 'image':
-        return (
-          <Image
-            alt={ item.name || '' }
-            radius={ 'sm' }
-            className={ 'h-20 hidden md:block' }
-            src={ cellValue as string }
-          />
-        )
-      case 'name':
-        return (
-          <div className="flex flex-col max-w-28 md:max-w-none">
-            <p className="text-bold text-small capitalize">{ cellValue as string }</p>
-            <p className="text-bold text-tiny capitalize text-default-400 overflow-hidden text-ellipsis">
-              { item.description }
-            </p>
-          </div>
-        )
-      case 'status':
-        return (
-          <Chip
-            size={ 'sm' }
-            variant={ 'flat' }
-            color={ statusColorMap[item.status] }
+      {(error || loadError) && (
+        <p aria-live="polite" className="mb-4 text-sm text-danger" role="alert">
+          {error || loadError?.message}
+        </p>
+      )}
+      <Table>
+        <Table.ScrollContainer>
+          <Table.Content
+            aria-label={t("page_title")}
+            className="min-w-[800px]"
+            sortDescriptor={sortDescriptor}
+            onSortChange={setSortDescriptor}
           >
-            { statusTipMap[item.status] }
-          </Chip>
-        )
-      case 'create_at':
-        return dayjs(item.create_at).format('YYYY-MM-DD HH:mm:ss')
-      case 'actions':
-        const iconClasses = 'text-lg flex-shrink-0'
-        return (
-          <div className="relative flex justify-end items-center gap-2">
-            <Dropdown>
-              <DropdownTrigger>
-                <Button isIconOnly size="sm" variant="light">
-                  <TablerDotsVertical className={ 'text-xl text-default-300' }/>
-                </Button>
-              </DropdownTrigger>
-              <DropdownMenu variant={ 'flat' } onAction={ onAction } disabledKeys={
-                item.status !== 'disabled' ? [] : ['disable']
-              }>
-                <DropdownSection>
-                  {
-                    item.status === 'disabled'
-                      ? (
-                        <DropdownItem
-                          key={ 'enable' }
-                          color={ 'success' }
-                          startContent={ <TablerPlay className={ iconClasses }/> }
-                          onPress={ onChangeCardStatus.bind(null, item.id, 'enabled') }
-                        >
-                          { t('enable') }
-                        </DropdownItem>
-                      )
-                      : item.status === 'enabled'
-                        ? (
-                          <DropdownItem
-                            key={ 'pause' }
-                            color={ 'warning' }
-                            startContent={ <TablerPause className={ iconClasses }/> }
-                            onPress={ onChangeCardStatus.bind(null, item.id, 'paused') }
-                          >
-                            { t('pause') }
-                          </DropdownItem>
-                        )
-                        : (
-                          <DropdownItem
-                            key={ 'resume' }
-                            color={ 'primary' }
-                            startContent={ <TablerReload className={ iconClasses }/> }
-                            onPress={ onChangeCardStatus.bind(null, item.id, 'enabled') }
-                          >
-                            { t('resume') }
-                          </DropdownItem>
-                        )
+            <Table.Header>
+              {columns.map((column) => (
+                <Table.Column
+                  id={column.key}
+                  isRowHeader={column.key === "name"}
+                  key={column.key}
+                  allowsSorting={column.sortable}
+                >
+                  {({ sortDirection }) =>
+                    column.sortable ? (
+                      <Table.SortableColumnHeader sortDirection={sortDirection}>
+                        {column.title}
+                      </Table.SortableColumnHeader>
+                    ) : (
+                      column.title
+                    )
                   }
-                </DropdownSection>
-                <DropdownItem
-                  startContent={ <TablerEdit className={ iconClasses }/> }
-                  onPress={ () => {
-                    setFormData({
-                      no: item.no,
-                      id: item.id,
-                      name: item.name,
-                      description: item.description,
-                      image: item.image,
-                    } as NewCardDesign)
-                    setIsEdit(true)
-                    onOpen()
-                  } }
-                >
-                  { t('edit') }
-                </DropdownItem>
-                <DropdownItem
-                  key={ 'disable' }
-                  color={ 'danger' }
-                  startContent={ <TablerPlayerStop className={ iconClasses }/> }
-                  onPress={ onChangeCardStatus.bind(null, item.id, 'disabled') }
-                >
-                  { t('disable') }
-                </DropdownItem>
-                <DropdownItem
-                  color={ 'danger' }
-                  startContent={ <TablerTrash className={ iconClasses }/> }
-                  onPress={ onDelete.bind(null, item.id) }
-                >
-                  { t('delete') }
-                </DropdownItem>
-              </DropdownMenu>
-            </Dropdown>
-          </div>
-        )
-      default:
-        return `${ cellValue }`
-    }
-  }, [onAction, onChangeCardStatus, onOpen, statusColorMap, statusTipMap, t])
-
-  return (
-    <>
-      <div className={ 'px-4 pb-8' }>
-        <h1 className={ `text-2xl font-semibold mt-8 mb-4 ${ saira.className }` }>
-          { t('page_title') }
-        </h1>
-        <div>
-          <Table
-            topContent={ topContent }
-            topContentPlacement="outside"
-            sortDescriptor={ sortDescriptor }
-            onSortChange={ setSortDescriptor }
-            className={ noto_sc.className }
-            aria-label="Card Designs"
-          >
-            <TableHeader columns={ headerColumns }>
-              { (column) => (
-                <TableColumn
-                  key={ column.key }
-                  align={ column.key === 'actions' ? 'center' : 'start' }
-                  allowsSorting={ column.sortable }
-                >
-                  { column.title }
-                </TableColumn>
-              ) }
-            </TableHeader>
-            <TableBody
-              items={ sortedItems }
-              isLoading={ isLoading }
-              loadingContent={ <Spinner/> }
-              emptyContent={ t('no_rows') }
-            >
-              { item => (
-                <TableRow key={ item.id }>
-                  { (columnKey) => (
-                    <TableCell className={ 'whitespace-nowrap' }>
-                      { renderCell(item, columnKey) }
-                    </TableCell>
-                  ) }
-                </TableRow>
-              ) }
-            </TableBody>
-          </Table>
-        </div>
-      </div>
-      <Modal
-        size={ 'xl' }
-        hideCloseButton
-        isOpen={ isOpen }
-        onOpenChange={ () => {
-          onOpenChange()
-          setIsEdit(false)
-          setFormData({} as NewCardDesign)
-        } }
-      >
-        <ModalContent
-          as={ 'form' }
-          onSubmit={
-            isEdit
-              ? (e) => {
-                e.preventDefault()
-                onEdit(
-                  formData.id as string,
-                  formData as CardDesignUpdate,
-                )
-              }
-              : onSubmit
-          }
-        >
-          { onClose => (
-            <>
-              <ModalHeader className="flex flex-col gap-1">
-                <h1>{ isEdit ? t('edit_card') : t('create_card') }</h1>
-                { isEdit && <p className="text-xs font-semibold text-primary-500">ID: { formData.id }</p> }
-              </ModalHeader>
-              <ModalBody>
-                <div className={ 'flex gap-3' }>
-                  { isEdit && (
-                    <Input
-                      isRequired
-                      label={ 'No.' }
-                      name={ 'no' }
-                      type={ 'number' }
-                      value={ formData.no?.toString() }
-                      onChange={ onChange }
-                    />
-                  ) }
-                  <Input
-                    isRequired
-                    label={ t('title') }
-                    name={ 'name' }
-                    value={ formData.name || '' }
-                    onChange={ onChange }
-                  />
+                </Table.Column>
+              ))}
+            </Table.Header>
+            <Table.Body
+              items={items}
+              renderEmptyState={() => (
+                <div className="flex h-32 items-center justify-center">
+                  {isLoading ? (
+                    <Spinner aria-label={t("loading")} />
+                  ) : (
+                    <span className="text-muted">{t("no_rows")}</span>
+                  )}
                 </div>
-                <Textarea
-                  label={ t('description') }
-                  name={ 'description' }
-                  value={ formData.description || '' }
-                  onChange={ onChange }
-                />
-                <Input
-                  isRequired
-                  label={ t('image_url') }
-                  name={ 'image' }
-                  value={ formData.image || '' }
-                  onChange={ onChange }
-                />
-              </ModalBody>
-              <ModalFooter className={ 'justify-between md:justify-start' }>
-                <Button
-                  className={ 'w-full' }
-                  variant="flat"
-                  size={ 'md' }
-                  onPress={ onClose }
-                >
-                  { t('cancel') }
+              )}
+            >
+              {(item) => (
+                <Table.Row id={item.id} key={item.id}>
+                  {columns.map((column) => (
+                    <Table.Cell key={column.key} className="whitespace-nowrap">
+                      {renderCell(item, column.key)}
+                    </Table.Cell>
+                  ))}
+                </Table.Row>
+              )}
+            </Table.Body>
+          </Table.Content>
+        </Table.ScrollContainer>
+        <Table.Footer className="flex items-center justify-between gap-3">
+          {isLoading ? (
+            <Spinner aria-label={t("loading")} size="sm" />
+          ) : (
+            <span className="text-sm text-muted">
+              {t("page_count", { count: filteredItems.length })}
+            </span>
+          )}
+          <div className="flex items-center gap-2">
+            <Button
+              aria-label="Previous page"
+              isDisabled={page <= 1}
+              isIconOnly
+              size="sm"
+              variant="ghost"
+              onPress={() => setPage((value) => value - 1)}
+            >
+              ‹
+            </Button>
+            <span className="min-w-12 text-center text-sm text-muted">
+              {currentPage} / {pages}
+            </span>
+            <Button
+              aria-label="Next page"
+              isDisabled={page >= pages}
+              isIconOnly
+              size="sm"
+              variant="ghost"
+              onPress={() => setPage((value) => value + 1)}
+            >
+              ›
+            </Button>
+          </div>
+        </Table.Footer>
+      </Table>
+      <Modal state={modal}>
+        <Modal.Backdrop
+          isOpen={modal.isOpen}
+          onOpenChange={(open) => {
+            modal.setOpen(open);
+            if (!open) resetForm();
+          }}
+        >
+          <Modal.Container>
+            <Modal.Dialog className="sm:max-w-2xl">
+              <Modal.CloseTrigger aria-label={t("close")} />
+              <Modal.Header className="flex flex-col gap-1">
+                <Modal.Heading>{isEdit ? t("edit_card") : t("create_card")}</Modal.Heading>
+                {isEdit && (
+                  <p className="text-xs font-semibold text-primary-500">ID: {formData.id}</p>
+                )}
+              </Modal.Header>
+              <form id="card-design-form" onSubmit={onSubmit}>
+                <Modal.Body className="flex flex-col gap-4">
+                  <div className="flex gap-3">
+                    {isEdit && (
+                      <TextField
+                        isRequired
+                        name="no"
+                        type="number"
+                        value={String(formData.no ?? "")}
+                        onChange={(value) => updateField("no", value)}
+                      >
+                        <Label>No.</Label>
+                        <Input />
+                      </TextField>
+                    )}
+                    <TextField
+                      fullWidth
+                      isRequired
+                      name="name"
+                      value={String(formData.name ?? "")}
+                      onChange={(value) => updateField("name", value)}
+                    >
+                      <Label>{t("title")}</Label>
+                      <Input />
+                    </TextField>
+                  </div>
+                  <TextField
+                    fullWidth
+                    name="description"
+                    value={String(formData.description ?? "")}
+                    onChange={(value) => updateField("description", value)}
+                  >
+                    <Label>{t("description")}</Label>
+                    <TextArea rows={4} />
+                  </TextField>
+                  <TextField
+                    fullWidth
+                    isRequired
+                    name="image"
+                    type="url"
+                    value={String(formData.image ?? "")}
+                    onChange={(value) => updateField("image", value)}
+                  >
+                    <Label>{t("image_url")}</Label>
+                    <Input />
+                  </TextField>
+                </Modal.Body>
+              </form>
+              <Modal.Footer className="justify-between gap-3 md:justify-start">
+                <Button className="w-full" slot="close" type="button" variant="secondary">
+                  {t("cancel")}
                 </Button>
                 <Button
-                  className={ 'w-full' }
-                  color="primary"
-                  size={ 'md' }
-                  startContent={ isEdit ? <TablerEdit className={ 'text-lg' }/> :
-                    <TablerPlus className={ 'text-lg' }/> }
-                  type={ 'submit' }
+                  className="w-full"
+                  form="card-design-form"
+                  isPending={isSubmitting}
+                  type="submit"
                 >
-                  { isEdit ? t('edit') : t('create') }
+                  {isEdit ? <TablerEdit className="text-lg" /> : <TablerPlus className="text-lg" />}
+                  {isEdit ? t("edit") : t("create")}
                 </Button>
-              </ModalFooter>
-            </>
-          ) }
-        </ModalContent>
+              </Modal.Footer>
+            </Modal.Dialog>
+          </Modal.Container>
+        </Modal.Backdrop>
       </Modal>
-    </>
-  )
+    </div>
+  );
 }

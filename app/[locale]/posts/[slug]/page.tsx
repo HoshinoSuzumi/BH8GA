@@ -1,77 +1,66 @@
-import './page.scss'
-import { getPostBySlug } from '@/app/actions/posts'
-import md2html from '@/lib/md2html'
-import { rubik } from '@/app/[locale]/fonts'
-import dayjs from '@/app/dayjs'
-import { estimateReadingTime } from '@/lib/estimateReadingTime'
-import { useTranslations } from 'next-intl'
-import { Metadata } from 'next'
-import { Breads } from '@/components/Breads'
-import { Footer } from '@/components/Footer'
-import { MiniLink } from '@/components/MiniLink'
+import "./page.scss";
+import { getPostBySlug } from "@/app/actions/posts";
+import md2html from "@/lib/md2html";
+import { rubik } from "@/app/[locale]/fonts";
+import dayjs from "@/app/dayjs";
+import { estimateReadingTime } from "@/lib/estimateReadingTime";
+import { useTranslations } from "next-intl";
+import { Metadata } from "next";
+import { Breads } from "@/components/Breads";
+import { Footer } from "@/components/Footer";
+import { MiniLink } from "@/components/MiniLink";
 
-const Datetime = ({
-  date,
-}: {
-  date: string,
-}) => {
-  'use client'
+const Datetime = ({ date }: { date: string }) => {
+  "use client";
 
   return (
-    <span title={ dayjs(date).locale('en').format('dddd, MMMM D, YYYY') }>
-      { dayjs(date).locale('en').format('MMM D') }
+    <span title={dayjs(date).locale("en").format("dddd, MMMM D, YYYY")}>
+      {dayjs(date).locale("en").format("MMM D")}
     </span>
-  )
-}
+  );
+};
 
 const Translate = (key: string) => {
-  'use client'
+  "use client";
 
-  const t = useTranslations('home.blog')
-  return t(key)
-}
+  const t = useTranslations("home.blog");
+  return t(key);
+};
 
-const BreadCrumbs = ({ title }: { title: string }) => {
-  'use client'
+const BreadCrumbs = () => {
+  "use client";
   return (
     <Breads
-      breadcrumbs={ [
-        { name: Translate('home'), href: '/' },
-        { name: Translate('title'), href: '/posts' },
-        { name: Translate('this_article') },
-      ] }
+      breadcrumbs={[
+        { name: Translate("home"), href: "/" },
+        { name: Translate("title"), href: "/posts" },
+        { name: Translate("this_article") },
+      ]}
     />
-  )
-}
+  );
+};
 
 export default async function Post({ params }: Params) {
-  const post = getPostBySlug(params.slug)
+  const { slug } = await params;
+  const post = getPostBySlug(slug);
 
   if (!post) {
     return (
-      <div className={
-        'min-h-screen flex items-center justify-center'
-      }>
-        <h1 className={ 'text-2xl font-bold' }>
-          { Translate('post_not_found') }
-        </h1>
+      <div className={"min-h-screen flex items-center justify-center"}>
+        <h1 className={"text-2xl font-bold"}>{Translate("post_not_found")}</h1>
       </div>
-    )
+    );
   }
 
-  const content = await md2html(post.content)
-  const readingTime = estimateReadingTime(post.content)
+  const content = await md2html(post.content);
+  const readingTime = estimateReadingTime(post.content);
 
   return (
     <div className={"min-h-screen py-16 relative"}>
-      <div
-        className={`container xl:max-w-[762px] p-4 md:p-0 md:pt-8 space-y-12`}
-      >
+      <div className={`container xl:max-w-[762px] p-4 md:p-0 md:pt-8 space-y-12`}>
         <div className={`pt-6 md:pt-12 ${rubik.className}`}>
-          <BreadCrumbs title={post.title} />
-          <h1 className={"pt-4 sm:max-w-[80%] opacity-90 font-bold text-4xl"}>
-            {post.title}
-          </h1>
+          <BreadCrumbs />
+          <h1 className={"pt-4 sm:max-w-[80%] opacity-90 font-bold text-4xl"}>{post.title}</h1>
           <p className={"mt-2 opacity-40"}>
             <Datetime date={post.date} />
             <span className={"px-2"}>·</span>
@@ -105,37 +94,38 @@ export default async function Post({ params }: Params) {
 }
 
 type Params = {
-  params: {
+  params: Promise<{
     slug: string;
-  };
+  }>;
 };
 
 export async function generateMetadata({ params }: Params): Promise<Metadata> {
-  const post = getPostBySlug(params.slug)
+  const { slug } = await params;
+  const post = getPostBySlug(slug);
 
   if (!post) {
     return {
-      title: '文章不存在 | BH8GA\'s blog',
-    }
+      title: "文章不存在 | BH8GA's blog",
+    };
   }
 
-  const content = await md2html(post.content)
+  const content = await md2html(post.content);
 
-  const title = `${ post?.title || '文章不存在' } | BH8GA's blog`
+  const title = `${post?.title || "文章不存在"} | BH8GA's blog`;
 
   return {
     title,
-    metadataBase: new URL('https://bh8.ga'),
+    metadataBase: new URL("https://bh8.ga"),
     openGraph: {
       title,
-      description: post?.excerpt || content.replace(/<[^>]*>/g, '').slice(0, 200),
-      type: 'article',
+      description: post?.excerpt || content.replace(/<[^>]*>/g, "").slice(0, 200),
+      type: "article",
       publishedTime: post?.date,
       modifiedTime: post?.date,
       tags: post?.tags,
     },
     other: {
-      'fediverse:creator': '@HoshinoSuzumi@uniiem.com',
+      "fediverse:creator": "@HoshinoSuzumi@uniiem.com",
     },
-  }
+  };
 }

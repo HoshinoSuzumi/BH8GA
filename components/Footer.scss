@@ -1,3 +1,5 @@
+@reference "../app/[locale]/globals.css";
+
 svg.signature {
   @apply h-8 aspect-[13/5];
 }
@@ -15,11 +17,12 @@ svg.signature {
   }
 
   30% {
-    @apply fill-transparent;
+    fill: transparent;
   }
 
   100% {
+    fill: var(--color-neutral-400);
+    stroke: var(--color-neutral-400);
     stroke-dashoffset: 0;
-    @apply fill-neutral-400 stroke-neutral-400;
   }
 }

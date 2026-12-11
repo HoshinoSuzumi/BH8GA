@@ -1,7 +1,7 @@
 ---
 title: CRC16 校验详解及在 Java 中的实现
 date: 2019-09-11 17:36:00
-excerpt: 'CRC (Cyclic Redundancy Check)，循环冗余校验，根据网络数据包或电脑文件等数据产生简短固定位数校验码的快速算法'
+excerpt: "CRC (Cyclic Redundancy Check)，循环冗余校验，根据网络数据包或电脑文件等数据产生简短固定位数校验码的快速算法"
 tags:
   - java
 ---
@@ -17,9 +17,8 @@ tags:
 7. 将该通讯信息帧所有字节按上述步骤计算完成后，得到的16位CRC寄存器的高、低字节进行交换；
 8. 最后得到的CRC寄存器内容即为：CRC码。
 
-* 以上计算步骤中的多项式 0xA001 是 0x8005 按位颠倒后的结果。
-* 0x8408 是 0x1021 按位颠倒后的结果。
-  
+- 以上计算步骤中的多项式 0xA001 是 0x8005 按位颠倒后的结果。
+- 0x8408 是 0x1021 按位颠倒后的结果。
 
 # Java 实现
 
@@ -29,7 +28,7 @@ tags:
  * Time:    2019/09/11 16:09
  */
 public class CRC16 {
- 
+
     /**
      * @param buffer
      * @return
@@ -49,9 +48,9 @@ public class CRC16 {
             }
         }
         return wCRCin ^= 0x0000;
- 
+
     }
- 
+
     /**
      * @param buffer
      * @return
@@ -71,7 +70,7 @@ public class CRC16 {
         wCRCin &= 0xffff;
         return wCRCin ^= 0x0000;
     }
- 
+
     /**
      * @param buffer
      * @return
@@ -91,8 +90,8 @@ public class CRC16 {
         wCRCin &= 0xffff;
         return wCRCin ^= 0x0000;
     }
- 
- 
+
+
     /**
      * @param buffer
      * @return
@@ -113,7 +112,7 @@ public class CRC16 {
         }
         return wCRCin ^= 0xffff;
     }
- 
+
     /**
      * @param buffer
      * @return
@@ -134,7 +133,7 @@ public class CRC16 {
         }
         return wCRCin ^= 0x0000;
     }
- 
+
     /**
      * @param buffer
      * @return
@@ -155,7 +154,7 @@ public class CRC16 {
         }
         return wCRCin ^= 0x0000;
     }
- 
+
     /**
      * @param buffer
      * @return
@@ -176,7 +175,7 @@ public class CRC16 {
         }
         return wCRCin ^= 0xffff;
     }
- 
+
     /**
      * @param buffer
      * @return
@@ -197,7 +196,7 @@ public class CRC16 {
         }
         return wCRCin ^= 0xffff;
     }
- 
+
     /**
      * @param buffer
      * @return

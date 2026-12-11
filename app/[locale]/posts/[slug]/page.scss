@@ -1,11 +1,11 @@
+@reference "../../globals.css";
+
 .shiki,
 .shiki span {
   background-color: #f7f7f7 !important;
 }
 
-
 @media (prefers-color-scheme: dark) {
-
   .shiki,
   .shiki span {
     color: var(--shiki-dark) !important;
@@ -23,14 +23,13 @@
 
 .post-prose {
   @apply prose prose-neutral dark:prose-invert max-w-none;
-  @apply prose-headings:font-medium prose-headings:text-default-700 dark:prose-headings:text-default-600;
-  @apply prose-p:text-default-500 prose-strong:text-default-600;
-  @apply prose-a:text-default-600 prose-a:no-underline prose-a:border-b-2 prose-a:border-neutral-300 hover:prose-a:border-neutral-500 prose-a:transition;
+  @apply prose-headings:font-medium prose-headings:text-foreground/85 dark:prose-headings:text-foreground;
+  @apply prose-p:text-muted prose-strong:text-foreground;
+  @apply prose-a:text-foreground prose-a:no-underline prose-a:border-b-2 prose-a:border-neutral-300 hover:prose-a:border-neutral-500 prose-a:transition;
   @apply prose-img:shadow-md prose-img:rounded-lg prose-img:border prose-img:border-neutral-300 dark:prose-img:border-neutral-700 prose-img:w-full;
 }
 
 .post-prose {
-
   h1,
   h2,
   h3,
@@ -38,7 +37,7 @@
     @apply relative;
 
     &:before {
-      content: '#';
+      content: "#";
       @apply md:absolute md:block hidden -left-6 text-neutral-200 transition-colors duration-150;
     }
 
@@ -59,7 +58,7 @@
     @apply border-b border-dashed border-neutral-300 dark:border-neutral-700 w-fit;
 
     &:before {
-      content: '·';
+      content: "·";
       @apply text-lg font-black -left-4;
     }
   }

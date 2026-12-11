@@ -44,7 +44,12 @@
       "create_card": "Create Card",
       "edit_card": "Edit Card",
       "create": "Create",
-      "cancel": "Cancel"
+      "cancel": "Cancel",
+      "close": "Close",
+      "loading": "Loading card designs",
+      "page_count": "{count} matching card designs",
+      "row_actions": "Actions for {name}",
+      "request_failed": "The request failed. Please try again."
     },
     "exchange": {}
   },

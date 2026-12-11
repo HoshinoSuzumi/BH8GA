@@ -1,14 +1,26 @@
+@reference "../app/[locale]/globals.css";
+
 .hero {
   animation: 10s linear infinite swipe;
-  background: linear-gradient(-90deg, #6d6d6d25 1px, transparent 0),
-  linear-gradient(#6d6d6d25 1px, transparent 0),
-  linear-gradient(-90deg, #6d6d6d25 1px, transparent 0),
-  linear-gradient(#6d6d6d25 1px, transparent 0),
-  linear-gradient(transparent 6px, transparent 0, transparent 156px, transparent 0),
-  linear-gradient(-90deg, #6d6d6d25 1px, transparent 0),
-  linear-gradient(-90deg, transparent 6px, transparent 0, transparent 156px, transparent 0),
-  linear-gradient(#6d6d6d25 1px, transparent 0), 0 0;
-  background-size: 32px 32px, 32px 32px, 256px 256px, 256px 256px, 256px 256px, 256px 256px, 256px 256px, 256px 256px;
+  background:
+    linear-gradient(-90deg, #6d6d6d25 1px, transparent 0),
+    linear-gradient(#6d6d6d25 1px, transparent 0),
+    linear-gradient(-90deg, #6d6d6d25 1px, transparent 0),
+    linear-gradient(#6d6d6d25 1px, transparent 0),
+    linear-gradient(transparent 6px, transparent 0, transparent 156px, transparent 0),
+    linear-gradient(-90deg, #6d6d6d25 1px, transparent 0),
+    linear-gradient(-90deg, transparent 6px, transparent 0, transparent 156px, transparent 0),
+    linear-gradient(#6d6d6d25 1px, transparent 0),
+    0 0;
+  background-size:
+    32px 32px,
+    32px 32px,
+    256px 256px,
+    256px 256px,
+    256px 256px,
+    256px 256px,
+    256px 256px,
+    256px 256px;
   @apply relative;
 }
 

@@ -1,6 +1,6 @@
-import { Insertable, Selectable, Updateable } from 'kysely'
-import { GaCardDesigns } from 'kysely-codegen'
+import { Insertable, Selectable, Updateable } from "kysely";
+import { GaCardDesigns } from "@/types/database";
 
-export type CardDesign = Selectable<GaCardDesigns>
-export type NewCardDesign = Insertable<GaCardDesigns>
-export type CardDesignUpdate = Updateable<GaCardDesigns>
+export type CardDesign = Selectable<GaCardDesigns>;
+export type NewCardDesign = Insertable<GaCardDesigns>;
+export type CardDesignUpdate = Updateable<GaCardDesigns>;

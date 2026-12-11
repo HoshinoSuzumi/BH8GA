@@ -39,7 +39,12 @@
       "create_card": "创建卡面",
       "edit_card": "编辑卡面",
       "create": "创建",
-      "cancel": "取消"
+      "cancel": "取消",
+      "close": "关闭",
+      "loading": "正在加载卡面",
+      "page_count": "筛选后共 {count} 张卡面",
+      "row_actions": "{name} 的操作",
+      "request_failed": "请求失败，请稍后重试"
     },
     "exchange": {}
   },
