@@ -109,12 +109,11 @@ export const CardDetail = ({
                   </Card>
                 </div>
               </Modal.Body>
-              <Modal.Footer className="justify-between gap-3 md:justify-start">
-                <Button className="w-full" slot="close" variant="secondary">
+              <Modal.Footer>
+                <Button slot="close" variant="secondary">
                   关闭
                 </Button>
                 <Button
-                  className="w-full"
                   isDisabled={card.status !== "enabled"}
                   onPress={() => setIsExchangeOpen(true)}
                 >
@@ -142,8 +141,8 @@ export const CardDetail = ({
                   卡面: {card.name}
                 </p>
               </Modal.Header>
-              <form onSubmit={submitExchange}>
-                <Modal.Body className="flex flex-col gap-4">
+              <Modal.Body className="flex flex-col gap-4">
+                <form className="contents" id="exchange-form" onSubmit={submitExchange}>
                   <div className="flex gap-3">
                     <ExchangeField
                       icon={<TablerId className="text-2xl" />}
@@ -173,17 +172,17 @@ export const CardDetail = ({
                     <Label>收件地址</Label>
                     <TextArea rows={3} />
                   </TextField>
-                </Modal.Body>
-                <Modal.Footer>
-                  <Button slot="close" type="button" variant="secondary">
-                    取消
-                  </Button>
-                  <Button type="submit">
-                    <TablerMailFast className="text-lg" />
-                    提交
-                  </Button>
-                </Modal.Footer>
-              </form>
+                </form>
+              </Modal.Body>
+              <Modal.Footer>
+                <Button slot="close" type="button" variant="secondary">
+                  取消
+                </Button>
+                <Button form="exchange-form" type="submit">
+                  <TablerMailFast className="text-lg" />
+                  提交
+                </Button>
+              </Modal.Footer>
             </Modal.Dialog>
           </Modal.Container>
         </Modal.Backdrop>

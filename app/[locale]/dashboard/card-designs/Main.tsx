@@ -3,14 +3,16 @@
 import Image from "next/image";
 import type { FormEvent, Key, ReactNode } from "react";
 import { useCallback, useMemo, useState } from "react";
-import type { Selection, SortDescriptor } from "@heroui/react";
+import type { SortDescriptor } from "@heroui/react";
 import {
   Button,
   Chip,
   Dropdown,
   Input,
   Label,
+  ListBox,
   Modal,
+  Select,
   Spinner,
   Table,
   TextArea,
@@ -44,7 +46,7 @@ export default function Main() {
   const [query, setQuery] = useState("");
   const [page, setPage] = useState(1);
   const [rowsPerPage, setRowsPerPage] = useState(10);
-  const [statusFilter, setStatusFilter] = useState<Selection>("all");
+  const [statusFilter, setStatusFilter] = useState<string[]>([]);
   const [sortDescriptor, setSortDescriptor] = useState<SortDescriptor>({
     column: "no",
     direction: "ascending",
@@ -79,8 +81,7 @@ export default function Main() {
   const filteredItems = useMemo(() => {
     const normalizedQuery = query.trim().toLocaleLowerCase();
     return (data || []).filter((card) => {
-      const matchesStatus =
-        statusFilter === "all" || Array.from(statusFilter).includes(String(card.status));
+      const matchesStatus = statusFilter.length === 0 || statusFilter.includes(String(card.status));
       const matchesQuery =
         !normalizedQuery ||
         `${card.name} ${card.description} ${card.no}`.toLocaleLowerCase().includes(normalizedQuery);
@@ -321,31 +322,31 @@ export default function Main() {
             </span>
           </TextField>
           <div className="flex gap-3">
-            <Dropdown>
-              <Button className="hidden sm:inline-flex" variant="secondary">
-                {t("status_filter")}
-                <span aria-hidden>⌄</span>
-              </Button>
-              <Dropdown.Popover className="min-w-[200px]">
-                <Dropdown.Menu
-                  aria-label={t("status_filter")}
-                  disallowEmptySelection={false}
-                  selectedKeys={statusFilter}
-                  selectionMode="multiple"
-                  onSelectionChange={(keys) => {
-                    setStatusFilter(keys);
-                    setPage(1);
-                  }}
-                >
+            <Select
+              className="hidden w-[168px] sm:inline-flex"
+              placeholder={t("status_filter")}
+              selectionMode="multiple"
+              value={statusFilter}
+              onChange={(value) => {
+                setStatusFilter((value as string[] | null) ?? []);
+                setPage(1);
+              }}
+            >
+              <Select.Trigger>
+                <Select.Value />
+                <Select.Indicator />
+              </Select.Trigger>
+              <Select.Popover>
+                <ListBox selectionMode="multiple">
                   {statusOptions.map((status) => (
-                    <Dropdown.Item id={status} key={status} textValue={t(status)}>
-                      <Dropdown.ItemIndicator />
+                    <ListBox.Item id={status} key={status} textValue={t(status)}>
                       {t(status)}
-                    </Dropdown.Item>
+                      <ListBox.ItemIndicator />
+                    </ListBox.Item>
                   ))}
-                </Dropdown.Menu>
-              </Dropdown.Popover>
-            </Dropdown>
+                </ListBox>
+              </Select.Popover>
+            </Select>
             <Button onPress={modal.open}>
               <TablerPlus className="text-xl" />
               {t("new_card_design")}
@@ -356,21 +357,31 @@ export default function Main() {
           <span className="text-sm text-muted">
             {t("total_count", { count: data?.length || 0 })}
           </span>
-          <label className="flex items-center gap-2 text-sm text-muted">
-            {t("per_page_count")}
-            <select
-              className="rounded-md border border-border bg-surface px-2 py-1 outline-none"
-              value={rowsPerPage}
-              onChange={(event) => {
-                setRowsPerPage(Number(event.target.value));
-                setPage(1);
-              }}
-            >
-              <option value="10">10</option>
-              <option value="20">20</option>
-              <option value="50">50</option>
-            </select>
-          </label>
+          <Select
+            className="w-[168px]"
+            placeholder={t("per_page_count")}
+            value={String(rowsPerPage)}
+            onChange={(value) => {
+              setRowsPerPage(Number(value));
+              setPage(1);
+            }}
+          >
+            <Label>{t("per_page_count")}</Label>
+            <Select.Trigger>
+              <Select.Value />
+              <Select.Indicator />
+            </Select.Trigger>
+            <Select.Popover>
+              <ListBox>
+                {[10, 20, 50].map((value) => (
+                  <ListBox.Item id={String(value)} key={value} textValue={String(value)}>
+                    {value}
+                    <ListBox.ItemIndicator />
+                  </ListBox.Item>
+                ))}
+              </ListBox>
+            </Select.Popover>
+          </Select>
         </div>
       </div>
       {(error || loadError) && (
@@ -482,8 +493,8 @@ export default function Main() {
                   <p className="text-xs font-semibold text-primary-500">ID: {formData.id}</p>
                 )}
               </Modal.Header>
-              <form id="card-design-form" onSubmit={onSubmit}>
-                <Modal.Body className="flex flex-col gap-4">
+              <Modal.Body className="flex flex-col gap-4">
+                <form className="contents" id="card-design-form" onSubmit={onSubmit}>
                   <div className="flex gap-3">
                     {isEdit && (
                       <TextField
@@ -528,18 +539,13 @@ export default function Main() {
                     <Label>{t("image_url")}</Label>
                     <Input />
                   </TextField>
-                </Modal.Body>
-              </form>
-              <Modal.Footer className="justify-between gap-3 md:justify-start">
-                <Button className="w-full" slot="close" type="button" variant="secondary">
+                </form>
+              </Modal.Body>
+              <Modal.Footer>
+                <Button slot="close" type="button" variant="secondary">
                   {t("cancel")}
                 </Button>
-                <Button
-                  className="w-full"
-                  form="card-design-form"
-                  isPending={isSubmitting}
-                  type="submit"
-                >
+                <Button form="card-design-form" isPending={isSubmitting} type="submit">
                   {isEdit ? <TablerEdit className="text-lg" /> : <TablerPlus className="text-lg" />}
                   {isEdit ? t("edit") : t("create")}
                 </Button>
