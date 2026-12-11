@@ -8,7 +8,6 @@ import { NextIntlClientProvider } from "next-intl";
 import { getMessages } from "next-intl/server";
 import { notFound } from "next/navigation";
 import { locales } from "@/navigation";
-import { SessionProvider } from "next-auth/react";
 
 export const metadata: Metadata = {
   title: `BH8GA`,
@@ -47,14 +46,12 @@ export default async function RootLayout({
         <a rel="me" href="https://mas.uniiem.com/@HoshinoSuzumi" style={{ display: "none" }}>
           Mastodon
         </a>
-        <SessionProvider>
-          <NextIntlClientProvider locale={locale} messages={messages}>
-            <Providers>
-              <ActionBar locale={locale} />
-              <div className={"px-0 sm:px-2"}>{children}</div>
-            </Providers>
-          </NextIntlClientProvider>
-        </SessionProvider>
+        <NextIntlClientProvider locale={locale} messages={messages}>
+          <Providers>
+            <ActionBar locale={locale} />
+            <div className={"px-0 sm:px-2"}>{children}</div>
+          </Providers>
+        </NextIntlClientProvider>
       </body>
     </html>
   );
