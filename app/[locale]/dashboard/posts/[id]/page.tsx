@@ -4,7 +4,7 @@ import { Editor } from "@/app/[locale]/dashboard/posts/Editor";
 import { Metadata } from "next";
 
 export const metadata: Metadata = {
-  title: "Edit Post - BH8GA",
+  title: "Edit Post",
 };
 
 export default async function Page({ params }: { params: Promise<{ id: string }> }) {

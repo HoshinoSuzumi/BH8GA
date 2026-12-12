@@ -6,11 +6,14 @@
 }
 
 .headline {
-  @apply grid overflow-hidden font-bold text-neutral-700;
-  font-size: min(10.3vw, 4rem);
-  line-height: 1.28;
-  letter-spacing: -0.035em;
-  text-shadow: 0 3px 10px rgb(0 0 0 / 7%);
+  @apply grid overflow-hidden font-bold;
+  font-size: min(8vw, 4.875rem);
+  line-height: 1.25;
+  letter-spacing: -0.05em;
+
+  @media (width < 48rem) {
+    font-size: min(11.5vw, 4rem);
+  }
 }
 
 .line {
@@ -27,20 +30,15 @@
   }
 }
 
-.roles {
-  @apply mt-1 font-medium text-neutral-500;
-  font-size: clamp(0.75rem, 3.3vw, 0.875rem);
-  letter-spacing: 0.075em;
-}
-
-.signature {
-  @apply mt-6;
-  font-size: clamp(1.25rem, 5vw, 1.5rem);
+.subtitle {
+  @apply mt-2 font-medium text-neutral-600;
+  font-size: clamp(0.875rem, 3.7vw, 1.0625rem);
+  letter-spacing: 0.025em;
 }
 
 .playback {
   @apply absolute flex size-10 cursor-pointer items-center justify-center rounded-full text-sm text-neutral-500;
-  top: calc(50% + 5.75rem);
+  bottom: 6%;
   transition:
     opacity 180ms ease,
     background-color 180ms ease;
@@ -59,13 +57,24 @@
 }
 
 :global(.dark) {
-  .headline {
-    @apply text-neutral-200;
-  }
-
-  .roles,
+  .subtitle,
   .playback {
     @apply text-neutral-400;
+  }
+}
+
+@media (min-width: 32rem) and (max-height: 36rem) {
+  .headline {
+    font-size: min(7vw, 14svh);
+  }
+
+  .subtitle {
+    margin-top: 0;
+    font-size: 0.875rem;
+  }
+
+  .playback {
+    bottom: 1%;
   }
 }
 
@@ -78,11 +87,6 @@
 @media (prefers-reduced-motion: no-preference) {
   .intro {
     --settle: cubic-bezier(0.22, 1, 0.36, 1);
-  }
-
-  // Keep the initial reveal sharp. Only soften the handoff between titles.
-  .headline:has([data-leaving="true"]) {
-    --arrival-blur: 0.13em;
   }
 
   .line[aria-hidden="false"] > span {
@@ -98,20 +102,15 @@
     animation: leave 270ms cubic-bezier(0.4, 0, 0.7, 0.35) forwards;
   }
 
-  .roles,
-  .signature {
+  .subtitle {
     animation: reveal 620ms var(--settle) 310ms backwards;
-  }
-
-  .signature {
-    animation-delay: 440ms;
   }
 }
 
 @keyframes rise {
   from {
     opacity: 0;
-    filter: blur(var(--arrival-blur, 0px));
+    filter: blur(0.13em);
     transform: translateY(80%);
   }
   65% {
@@ -138,6 +137,7 @@
 @keyframes reveal {
   from {
     opacity: 0;
+    filter: blur(5px);
     transform: translateY(0.75rem);
   }
 }

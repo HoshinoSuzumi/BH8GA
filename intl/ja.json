@@ -163,8 +163,8 @@
   },
   "home": {
     "my_internet_oasis": "私のインターネットオアシス",
-    "pause_titles": "見出しの切り替えを一時停止",
-    "resume_titles": "見出しの切り替えを再開",
+    "pause_titles": "見出しの切り替えとイラストのアニメーションを一時停止",
+    "resume_titles": "見出しの切り替えとイラストのアニメーションを再開",
     "about": "{callsign} について",
     "find_me": "私を見つける",
     "works": "私が作成しました",

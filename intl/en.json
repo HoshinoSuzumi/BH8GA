@@ -163,8 +163,8 @@
   },
   "home": {
     "my_internet_oasis": "My Internet Oasis",
-    "pause_titles": "Pause headline rotation",
-    "resume_titles": "Resume headline rotation",
+    "pause_titles": "Pause headline rotation and illustration animations",
+    "resume_titles": "Resume headline rotation and illustration animations",
     "about": "About {callsign}",
     "find_me": "Find Me",
     "works": "Created by me",

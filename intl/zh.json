@@ -158,8 +158,8 @@
   },
   "home": {
     "my_internet_oasis": "我的互联网自留地",
-    "pause_titles": "暂停标题轮换",
-    "resume_titles": "继续标题轮换",
+    "pause_titles": "暂停标题轮换和插图动画",
+    "resume_titles": "继续标题轮换和插图动画",
     "about": "关于 {callsign}",
     "find_me": "找到我",
     "works": "我创造的",

@@ -1,4 +1,5 @@
 import type { Metadata, Viewport } from "next";
+import "lenis/dist/lenis.css";
 import "./globals.css";
 import { ReactNode } from "react";
 import { noto_sc } from "@/app/[locale]/fonts";
@@ -10,7 +11,7 @@ import { notFound } from "next/navigation";
 import { locales } from "@/navigation";
 
 export const metadata: Metadata = {
-  title: `BH8GA`,
+  title: { default: "Timothy Yin", template: "%s · Timothy Yin" },
   description: `BH8GA's bio and QSOs.`,
 };
 

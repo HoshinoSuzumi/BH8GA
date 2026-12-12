@@ -1,45 +1,313 @@
 @reference "../app/[locale]/globals.css";
 
 .hero {
-  @apply relative isolate;
+  --hero-gold: #ef9f09;
+  @apply relative isolate flex w-full flex-col items-center justify-center text-center;
+  /* The page already reserves 4rem for the top bar. */
+  min-height: calc(var(--hero-fold) - 4rem);
+  padding-top: clamp(1rem, 4svh, 3rem);
 }
 
-.hero::before {
-  content: "";
+.dark .hero {
+  --hero-gold: #ffc13c;
+}
+
+.hero__accent {
+  color: var(--hero-gold);
+}
+
+.hero__title {
+  font-size: min(8vw, 4.5rem);
+  font-weight: 700;
+  letter-spacing: -0.045em;
+  line-height: 1.25;
+}
+
+.hero__signature {
+  position: relative;
+  width: fit-content;
+  margin: 2rem auto 0;
+  font-size: clamp(1.125rem, 4.8vw, 1.375rem);
+  rotate: -2.5deg;
+
+  svg {
+    position: absolute;
+    width: 90%;
+    top: 100%;
+    left: 6%;
+    color: var(--hero-gold);
+  }
+}
+
+.hero__art {
   position: absolute;
+  inset: 0;
   z-index: -1;
-  inset: -4rem 0 0;
-  mask-image: linear-gradient(to bottom, transparent, black 8rem, black 74%, transparent);
-  animation: 10s linear infinite swipe;
-  background:
-    linear-gradient(-90deg, #6d6d6d25 1px, transparent 0),
-    linear-gradient(#6d6d6d25 1px, transparent 0),
-    linear-gradient(-90deg, #6d6d6d25 1px, transparent 0),
-    linear-gradient(#6d6d6d25 1px, transparent 0),
-    linear-gradient(transparent 6px, transparent 0, transparent 156px, transparent 0),
-    linear-gradient(-90deg, #6d6d6d25 1px, transparent 0),
-    linear-gradient(-90deg, transparent 6px, transparent 0, transparent 156px, transparent 0),
-    linear-gradient(#6d6d6d25 1px, transparent 0),
-    0 0;
-  background-size:
-    32px 32px,
-    32px 32px,
-    256px 256px,
-    256px 256px,
-    256px 256px,
-    256px 256px,
-    256px 256px,
-    256px 256px;
-  @media (prefers-reduced-motion: reduce) {
-    animation: none;
+  margin-inline: auto;
+  max-width: 70rem;
+  overflow: clip;
+  pointer-events: none;
+  user-select: none;
+  color: #44464a;
+
+  > * {
+    position: absolute;
   }
 }
 
-@keyframes swipe {
-  0% {
-    background-position: 0 calc(32px * 8);
+.dark .hero__art {
+  color: #d4d4d4;
+}
+
+.hero__code {
+  --depth: -0.24;
+  --delay: 180ms;
+  top: 20%;
+  left: 20%;
+  width: 5%;
+  rotate: -13deg;
+}
+
+.hero__camera {
+  --depth: -0.12;
+  --delay: 360ms;
+  width: 12%;
+  aspect-ratio: 148 / 122;
+  left: 8%;
+  top: 55%;
+  background: url("/assets/hero-camera.svg") center / contain no-repeat;
+}
+
+.hero__flight {
+  --depth: 0.16;
+  --delay: 260ms;
+  width: 29%;
+  right: 4%;
+  // Match the title's center and offset by the artwork width, even on tall screens.
+  top: calc(50% - min(16vw, 11rem));
+
+  svg {
+    width: 100%;
+    opacity: 0.55;
   }
-  100% {
-    background-position: 0 0;
+}
+
+.hero__plane {
+  position: absolute;
+  width: 36%;
+  top: 0;
+  right: 0;
+  aspect-ratio: 120 / 102;
+  background: url("/assets/hero-plane.svg") center / contain no-repeat;
+}
+
+.hero__sparks {
+  --depth: 0.09;
+  --delay: 490ms;
+  width: 4.3%;
+  left: 27%;
+  bottom: 16%;
+  rotate: 9deg;
+}
+
+@media (48rem <= width < 68rem) {
+  .hero__flight {
+    width: 25%;
+    right: 2%;
+    top: calc(50% - 13vw);
+  }
+}
+
+@media (width < 48rem) {
+  .hero__title {
+    font-size: min(10vw, 3.5rem);
+  }
+
+  .hero__signature {
+    margin-top: 1.5rem;
+  }
+
+  .hero__code {
+    top: 19%;
+    left: 12%;
+    width: 2.4rem;
+  }
+
+  .hero__camera {
+    --depth: 0.06;
+    width: 5.25rem;
+    left: 7%;
+    top: auto;
+    bottom: clamp(6%, calc(24% - 5rem), 15%);
+  }
+
+  .hero__flight {
+    --depth: -0.1;
+    width: 10.5rem;
+    right: max(8%, 2rem);
+    top: clamp(2%, calc(24% - 6rem), 15%);
+    rotate: 23deg;
+    transform-origin: 70% 28%;
+  }
+
+  .hero__sparks {
+    width: 2rem;
+    left: auto;
+    right: 13%;
+    bottom: 17%;
+  }
+}
+
+@media (min-width: 32rem) and (max-height: 36rem) {
+  .hero {
+    padding-top: 0;
+  }
+
+  .hero__title {
+    font-size: min(7vw, 14svh);
+  }
+
+  .hero__signature {
+    margin-top: 0.75rem;
+    font-size: 1.125rem;
+  }
+
+  .hero__code {
+    top: 11%;
+    left: 13%;
+    width: min(6vw, 11svh);
+  }
+
+  .hero__camera {
+    --depth: -0.12;
+    top: auto;
+    bottom: 7%;
+    left: 4%;
+    width: min(13vw, 24svh);
+  }
+
+  .hero__flight {
+    --depth: 0.1;
+    top: calc(50% - min(11vw, 23svh));
+    right: 3%;
+    width: min(23%, 43svh);
+    rotate: 0deg;
+  }
+
+  .hero__sparks {
+    left: auto;
+    right: 18%;
+    bottom: 11%;
+    width: min(4vw, 9svh);
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .hero[data-paused="true"],
+  .hero__art[data-offscreen] {
+    --loop-state: paused;
+  }
+
+  .hero__title,
+  .hero__title + p {
+    animation: hero-reveal 650ms ease-out 120ms backwards;
+  }
+
+  .hero__title + p {
+    animation-delay: 310ms;
+  }
+
+  .hero__signature {
+    animation: hero-reveal 650ms cubic-bezier(0.22, 1, 0.36, 1) 440ms backwards;
+
+    svg {
+      animation: hero-underline 530ms ease-out 780ms backwards;
+    }
+  }
+
+  // Keep scroll translation independent from the local floating animation.
+  .hero__art > * {
+    translate: 0 calc(var(--hero-scroll, 0px) * var(--depth));
+    animation:
+      hero-arrive 850ms cubic-bezier(0.22, 1, 0.36, 1) var(--delay) backwards,
+      var(--float, none);
+  }
+
+  .hero__code,
+  .hero__camera {
+    --float: hero-float var(--period) ease-in-out infinite var(--loop-state, running);
+  }
+
+  .hero__code {
+    --period: 5.8s;
+    --sway: translate(4px, -9px) rotate(6deg);
+  }
+
+  .hero__camera {
+    --period: 7.6s;
+    --sway: translate(-4px, -12px) rotate(-5deg);
+  }
+
+  .hero__plane {
+    --sway: translate(7px, -8px) rotate(4deg);
+    animation: hero-float 6.8s ease-in-out infinite var(--loop-state, running);
+  }
+
+  .hero__flight path {
+    animation: hero-trail 2.6s linear infinite var(--loop-state, running);
+  }
+
+  .hero__sparks path {
+    transform-box: fill-box;
+    transform-origin: center;
+    animation: hero-twinkle 3.8s ease-in-out infinite var(--loop-state, running);
+
+    &:last-child {
+      animation-delay: -1.4s;
+    }
+  }
+}
+
+@keyframes hero-arrive {
+  from {
+    opacity: 0;
+    filter: blur(9px);
+    scale: 0.82;
+  }
+}
+
+@keyframes hero-reveal {
+  from {
+    opacity: 0;
+    filter: blur(5px);
+    transform: translateY(0.625rem);
+  }
+}
+
+@keyframes hero-underline {
+  from {
+    clip-path: inset(0 100% 0 0);
+  }
+  to {
+    clip-path: inset(0);
+  }
+}
+
+@keyframes hero-float {
+  50% {
+    transform: var(--sway);
+  }
+}
+
+@keyframes hero-trail {
+  to {
+    stroke-dashoffset: -13;
+  }
+}
+
+@keyframes hero-twinkle {
+  50% {
+    opacity: 0.68;
+    transform: scale(0.78) rotate(12deg);
   }
 }

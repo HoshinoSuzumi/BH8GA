@@ -2,10 +2,10 @@
 
 import { useEffect, useState } from "react";
 import { useTranslations } from "next-intl";
-import { HeroFrame } from "@/components/Hero";
+import { HeroFrame, HeroSignature } from "@/components/Hero";
 import TablerPause from "@/components/Icons/TablerPause";
 import TablerPlay from "@/components/Icons/TablerPlay";
-import { pacifico, saira } from "./fonts";
+import { saira } from "./fonts";
 import styles from "./HomeHero.module.scss";
 
 const headlines = [
@@ -43,7 +43,7 @@ export default function HomeHero() {
   }, [paused]);
 
   return (
-    <HeroFrame>
+    <HeroFrame paused={paused}>
       <div className={`${styles.intro} ${saira.className}`} lang="en">
         <h1 className={styles.headline} aria-live="off">
           {headlines.map(([lead, accent], index) => (
@@ -53,14 +53,12 @@ export default function HomeHero() {
               aria-hidden={index !== current}
               data-leaving={step > 0 && index === (step - 1) % headlines.length}
             >
-              <span>{lead}</span> <span className="text-amber-400">{accent}</span>
+              <span>{lead}</span> <span className="hero__accent">{accent}</span>
             </span>
           ))}
         </h1>
-        <p className={styles.roles}>Turning little ideas into real things.</p>
-        <p className={`${styles.signature} ${pacifico.className}`}>
-          Let&apos;s get our hands dirty.
-        </p>
+        <p className={styles.subtitle}>Turning little ideas into real things.</p>
+        <HeroSignature />
       </div>
       <button
         type="button"

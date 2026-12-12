@@ -57,15 +57,16 @@ export const Main = () => {
     <main className="relative min-h-screen py-16">
       <Hero
         title={
-          <h1 className={`text-4xl font-bold drop-shadow-lg md:text-6xl ${saira.className}`}>
-            <span className="text-amber-400">QSL</span>&nbsp;
-            <span className="text-neutral-600 dark:text-neutral-200">{t("gallery.title")}</span>
+          <h1 className={`hero__title ${saira.className}`}>
+            <span className="hero__accent">QSL</span>&nbsp;{t("gallery.title")}
           </h1>
         }
         subtitle={
-          <h2 className={`mt-1 text-sm font-bold ${saira.className}`}>
-            <span className="text-neutral-400">{t("gallery.subtitle", { callsign: "BH8GA" })}</span>
-          </h2>
+          <p
+            className={`mt-2 text-sm font-medium text-neutral-600 dark:text-neutral-400 ${saira.className}`}
+          >
+            {t("gallery.subtitle", { callsign: "BH8GA" })}
+          </p>
         }
       />
       <div

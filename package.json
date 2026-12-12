@@ -28,6 +28,7 @@
     "framer-motion": "^15.0.2",
     "gray-matter": "^4.0.3",
     "kysely": "^0.27.6",
+    "lenis": "^1.3.30",
     "mapbox-gl": "^3.37.0",
     "next": "16.5.1",
     "next-auth": "5.0.0-beta.32",

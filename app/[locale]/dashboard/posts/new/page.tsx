@@ -2,7 +2,7 @@ import { Editor } from "@/app/[locale]/dashboard/posts/Editor";
 import { Metadata } from "next";
 
 export const metadata: Metadata = {
-  title: "New Post - BH8GA",
+  title: "New Post",
 };
 
 export default function Page() {

@@ -109,19 +109,19 @@ export async function generateMetadata({ params }: Params): Promise<Metadata> {
 
   if (!post) {
     return {
-      title: "文章不存在 | BH8GA's blog",
+      title: "文章不存在",
     };
   }
 
   const content = await md2html(post.content);
 
-  const title = `${post?.title || "文章不存在"} | BH8GA's blog`;
+  const title = post.title || "文章不存在";
 
   return {
     title,
     metadataBase: new URL("https://bh8.ga"),
     openGraph: {
-      title,
+      title: `${title} · Timothy Yin`,
       description: post?.excerpt || content.replace(/<[^>]*>/g, "").slice(0, 200),
       type: "article",
       publishedTime: post?.date,

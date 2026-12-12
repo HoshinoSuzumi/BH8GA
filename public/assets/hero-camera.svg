@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 148 122" fill="none" stroke="#292929" stroke-width="2.7" stroke-linecap="round" stroke-linejoin="round">
+  <!-- Flash -->
+  <path d="M20 43 7 38m20-5L17 19m23 8-1-13" stroke="#f5a915" stroke-width="3.8"/>
+  <g transform="rotate(-12 75 67)">
+    <!-- Film advance, shutter and viewfinder housing -->
+    <path d="M29 45v-7q0-2 3-2h12q3 0 3 2v7m56 0v-6q0-2 2-2h8q3 0 3 2v6" fill="#676864"/>
+    <path d="M51 47 58 32q1-3 5-3l25 .4q4 0 5 3l6 14" fill="#fffaf0"/>
+    <path d="M64 34h22l2 6H62Z" fill="#393a3a" stroke-width="1.6"/>
+    <!-- Body -->
+    <path d="M22 57h-4q-3 0-3 4v6q0 4 3 4h4m101-15h4q4 0 4 4v5q0 4-4 4h-4" fill="#aaa9a6"/>
+    <path d="M22 52q0-8 8-8l85-.7q9 0 9 9l.5 42q0 8-8 8l-86 .6q-9 0-9-9Z" fill="#fffaf0"/>
+    <path d="M22 60q49-1 102-.8l.4 33.4-102.8.6Z" fill="#ffc039" stroke-width="2.2"/>
+    <path d="m117 60 .3 32h7l-.3-32Z" fill="#ec9618" stroke="none"/>
+    <path d="M29 66v21m5-21v21m5-21v21" stroke-width="1.7"/>
+    <rect x="100.5" y="48" width="14" height="6.5" rx="1.4" fill="#73746e" stroke-width="1.8"/>
+    <path d="M32 52h10m3.5 0h1" stroke-width="2.2"/>
+    <circle cx="111" cy="69" r="2.8" fill="#fffaf0" stroke-width="2"/>
+    <!-- Lens and reflections -->
+    <circle cx="76" cy="74" r="28.8" fill="#343535"/>
+    <circle cx="74" cy="72" r="27" fill="#fffaf0"/>
+    <circle cx="74" cy="72" r="21.5" fill="#424443" stroke-width="2.2"/>
+    <circle cx="74" cy="72" r="15.7" fill="#242629" stroke="#92938e" stroke-width="1.7"/>
+    <path d="M63 72q1-9 10-10" stroke="#fffaf0" stroke-width="3.7"/>
+    <path d="M84 74q-1 6-7 8" stroke="#aebfcb" stroke-width="2"/>
+    <circle cx="79" cy="66" r="1.9" fill="#fffaf0" stroke="none"/>
+  </g>
+</svg>

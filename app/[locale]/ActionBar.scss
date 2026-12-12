@@ -7,13 +7,14 @@
 
   &::before {
     content: "";
-    @apply absolute inset-0 -z-10 border-b border-black/5 bg-white/85 backdrop-blur-xl;
+    @apply absolute inset-0 -z-10 border-b border-black/5 backdrop-blur-xl;
+    background-color: color-mix(in srgb, var(--paper) 85%, transparent);
     opacity: 0;
     transition: opacity 240ms ease;
   }
 
   .dark &::before {
-    @apply border-white/10 bg-neutral-950/85;
+    @apply border-white/10;
   }
 
   &[data-scrolled="true"]::before {
