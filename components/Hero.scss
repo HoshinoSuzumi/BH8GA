@@ -64,11 +64,13 @@
 .hero__camera {
   --depth: -0.12;
   --delay: 360ms;
-  width: 12%;
-  aspect-ratio: 148 / 122;
+  width: 10%;
+  aspect-ratio: 183 / 166;
+  rotate: -8deg;
+  filter: drop-shadow(0 5px 4px #42351e14);
   left: 8%;
   top: 55%;
-  background: url("/assets/hero-camera.svg") center / contain no-repeat;
+  background: url("/works/chronoframe_icon.png") center / contain no-repeat;
 }
 
 .hero__flight {
@@ -124,7 +126,7 @@
 
   .hero__camera {
     --depth: 0.06;
-    width: 5.25rem;
+    width: 4.6rem;
     left: 7%;
     top: auto;
     bottom: clamp(6%, calc(24% - 5rem), 15%);

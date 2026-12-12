@@ -17,6 +17,7 @@ import TablerLayoutDashboard from "@/components/Icons/TablerLayoutDashboard";
 import TablerMailFast from "@/components/Icons/TablerMailFast";
 import TablerCards from "@/components/Icons/TablerCards";
 import TablerArrowsExchange from "@/components/Icons/TablerArrowsExchange";
+import TablerBoxSeam from "@/components/Icons/TablerBoxSeam";
 import TablerArticle from "@/components/Icons/TablerArticle";
 import TablerBuildingBroadcastTower from "@/components/Icons/TablerBuildingBroadcastTower";
 import TablerMenu2 from "@/components/Icons/TablerMenu2";
@@ -67,6 +68,11 @@ export function DashboardShell({ children }: { children: ReactNode }) {
       key: "content",
       title: t("groups.content"),
       items: [
+        {
+          key: "/dashboard/projects",
+          label: t("items.projects"),
+          icon: <TablerBoxSeam className="text-lg" />,
+        },
         {
           key: "/dashboard/posts",
           label: t("items.posts"),

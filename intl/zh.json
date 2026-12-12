@@ -28,7 +28,8 @@
         "card_designs": "卡面管理",
         "exchanges": "换卡记录",
         "posts": "文章管理",
-        "home": "返回前台"
+        "home": "返回前台",
+        "projects": "作品集管理"
       }
     },
     "overview": {
@@ -49,6 +50,10 @@
       "posts": {
         "title": "文章管理",
         "description": "新建、编辑与发布博客文章"
+      },
+      "projects": {
+        "title": "作品集管理",
+        "description": "管理首页作品、图标与展示状态"
       }
     },
     "send": {
@@ -154,6 +159,41 @@
         "table": "表格",
         "divider": "分割线"
       }
+    },
+    "projects": {
+      "title": "作品集管理",
+      "description": "管理首页作品、图标与展示状态",
+      "create": "新建作品",
+      "editTitle": "编辑作品",
+      "name": "作品名称",
+      "desc": "简短描述",
+      "href": "跳转链接",
+      "icon": "图标",
+      "keep": "当前图标",
+      "library": "图标库",
+      "upload": "上传图片",
+      "hint": "支持 PNG、JPG、WebP、GIF、AVIF，最大 10 MB",
+      "save": "保存",
+      "cancel": "取消",
+      "edit": "编辑",
+      "delete": "删除",
+      "hide": "隐藏",
+      "show": "显示",
+      "hidden": "已隐藏",
+      "hideHome": "在首页隐藏",
+      "confirm": "删除「{name}」？此操作无法撤销。",
+      "empty": "还没有作品，点击「新建作品」添加第一个项目。",
+      "fallback": "至少填写一种语言的完整标题和描述。其他语言留空时自动回退。",
+      "invalid": "请检查标题、描述和链接。链接应以 http:// 或 https:// 开头。",
+      "badImage": "请选择支持的图片，大小不超过 10 MB。",
+      "unauthorized": "登录已失效，请重新登录。",
+      "error": "操作失败，请稍后重试。",
+      "working": "处理中…",
+      "success": "已更新作品集",
+      "choose": "选择文件",
+      "search": "搜索作品",
+      "visible": "已显示",
+      "noResults": "没有匹配的作品"
     }
   },
   "home": {

@@ -30,6 +30,13 @@ export interface GaPosts {
 }
 
 export interface DB {
+  ga_projects: {
+    id: Generated<number>;
+    translations: Record<string, { name: string; desc: string }>;
+    icon: string;
+    href: string;
+    hidden: Generated<boolean>;
+  };
   ga_card_designs: GaCardDesigns;
   ga_posts: GaPosts;
 }

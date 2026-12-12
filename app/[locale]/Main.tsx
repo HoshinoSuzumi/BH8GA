@@ -2,7 +2,7 @@
 
 import Image from "next/image";
 import { useTranslations } from "next-intl";
-import { Suspense, use, useEffect, useRef, useState } from "react";
+import { type ReactNode, Suspense, use, useEffect, useRef, useState } from "react";
 import useSWR from "swr";
 import type { Post } from "@/app/actions/posts";
 import type { CardDesignWithImageUrl } from "@/app/actions/types";
@@ -13,13 +13,7 @@ import HomeHero from "./HomeHero";
 import { saira } from "./fonts";
 import styles from "./Home.module.scss";
 
-const projects = [
-  ["chronoframe", "https://chronoframe.bh8.ga/"],
-  ["ctfever", "https://c5r.app/"],
-  ["hamset", "https://ham-dev.c5r.app/"],
-] as const;
-
-function Arrow({ external = false }: { external?: boolean }) {
+export function Arrow({ external = false }: { external?: boolean }) {
   return (
     <svg
       aria-hidden="true"
@@ -173,7 +167,13 @@ function RecentArticles({ data }: { data: Promise<RecentPost[]> }) {
   );
 }
 
-export default function Main({ posts }: { posts: Promise<RecentPost[]> }) {
+export default function Main({
+  posts,
+  portfolio,
+}: {
+  posts: Promise<RecentPost[]>;
+  portfolio: ReactNode;
+}) {
   const t = useTranslations("home");
   const content = useRef<HTMLDivElement>(null);
   useEffect(() => {
@@ -220,27 +220,7 @@ export default function Main({ posts }: { posts: Promise<RecentPost[]> }) {
             <Playlist />
           </aside>
         </div>
-        <section>
-          <div className={styles.heading}>
-            <h2>{t("works")}</h2>
-            <a href="https://github.com/HoshinoSuzumi" target="_blank" rel="noreferrer">
-              GitHub <Arrow external />
-            </a>
-          </div>
-          <div className={styles.projects}>
-            {projects.map(([key, href]) => (
-              <a key={key} href={href} target="_blank" rel="noreferrer">
-                <div className={styles[key]}>
-                  <Image src={`/works/${key}.svg`} alt="" width={360} height={180} />
-                </div>
-                <h3 className={saira.className}>
-                  {t(`proj.${key}.name`)} <Arrow external />
-                </h3>
-                <p>{t(`proj.${key}.desc`)}</p>
-              </a>
-            ))}
-          </div>
-        </section>
+        <Suspense fallback={null}>{portfolio}</Suspense>
         <Footer />
       </div>
     </main>

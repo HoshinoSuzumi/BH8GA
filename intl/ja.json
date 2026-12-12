@@ -33,7 +33,8 @@
         "card_designs": "カードデザイン",
         "exchanges": "交換記録",
         "posts": "記事管理",
-        "home": "サイトに戻る"
+        "home": "サイトに戻る",
+        "projects": "作品集の管理"
       }
     },
     "overview": {
@@ -54,6 +55,10 @@
       "posts": {
         "title": "記事管理",
         "description": "ブログ記事の作成・編集・公開を行います"
+      },
+      "projects": {
+        "title": "作品集の管理",
+        "description": "ホームの作品、アイコン、公開状態を管理"
       }
     },
     "send": {
@@ -159,6 +164,41 @@
         "table": "表",
         "divider": "区切り線"
       }
+    },
+    "projects": {
+      "title": "作品集の管理",
+      "description": "ホームの作品、アイコン、公開状態を管理",
+      "create": "作品を追加",
+      "editTitle": "作品を編集",
+      "name": "作品名",
+      "desc": "短い説明",
+      "href": "リンク先",
+      "icon": "アイコン",
+      "keep": "現在",
+      "library": "一覧",
+      "upload": "画像選択",
+      "hint": "PNG・JPG・WebP・GIF・AVIF、最大 10 MB",
+      "save": "保存",
+      "cancel": "キャンセル",
+      "edit": "編集",
+      "delete": "削除",
+      "hide": "非表示にする",
+      "show": "表示する",
+      "hidden": "非表示",
+      "hideHome": "ホームに表示しない",
+      "confirm": "「{name}」を削除しますか？この操作は取り消せません。",
+      "empty": "作品がありません。最初の作品を追加してください。",
+      "fallback": "少なくとも1言語で作品名と説明を入力してください。空欄の言語は他の言語で表示されます。",
+      "invalid": "作品名、説明、URLを確認してください。http:// または https:// で始まるリンクを入力してください。",
+      "badImage": "対応形式の画像を 10 MB 以下で選択してください。",
+      "unauthorized": "もう一度ログインしてください。",
+      "error": "処理に失敗しました。もう一度お試しください。",
+      "working": "処理中…",
+      "success": "作品集を更新しました",
+      "choose": "ファイルを選択",
+      "search": "作品を検索",
+      "visible": "表示中",
+      "noResults": "一致する作品がありません"
     }
   },
   "home": {

@@ -5,6 +5,7 @@ import { saira } from "@/app/[locale]/fonts";
 import TablerMailFast from "@/components/Icons/TablerMailFast";
 import TablerCards from "@/components/Icons/TablerCards";
 import TablerArrowsExchange from "@/components/Icons/TablerArrowsExchange";
+import TablerBoxSeam from "@/components/Icons/TablerBoxSeam";
 import TablerArticle from "@/components/Icons/TablerArticle";
 
 export default async function Page() {
@@ -28,6 +29,12 @@ export default async function Page() {
       title: t("exchanges.title"),
       description: t("exchanges.description"),
       icon: <TablerArrowsExchange className="text-2xl" />,
+    },
+    {
+      href: "/dashboard/projects",
+      title: t("projects.title"),
+      description: t("projects.description"),
+      icon: <TablerBoxSeam className="text-2xl" />,
     },
     {
       href: "/dashboard/posts",

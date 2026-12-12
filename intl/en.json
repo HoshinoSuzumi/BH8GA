@@ -33,7 +33,8 @@
         "card_designs": "Card Designs",
         "exchanges": "Exchanges",
         "posts": "Posts",
-        "home": "Back to Site"
+        "home": "Back to Site",
+        "projects": "Portfolio"
       }
     },
     "overview": {
@@ -54,6 +55,10 @@
       "posts": {
         "title": "Posts",
         "description": "Create, edit and publish blog posts"
+      },
+      "projects": {
+        "title": "Portfolio",
+        "description": "Manage homepage projects, icons and visibility"
       }
     },
     "send": {
@@ -159,6 +164,41 @@
         "table": "Table",
         "divider": "Divider"
       }
+    },
+    "projects": {
+      "title": "Portfolio",
+      "description": "Manage homepage projects, icons and visibility",
+      "create": "New project",
+      "editTitle": "Edit project",
+      "name": "Project name",
+      "desc": "Short description",
+      "href": "Destination URL",
+      "icon": "Icon",
+      "keep": "Current",
+      "library": "Library",
+      "upload": "Upload",
+      "hint": "PNG, JPG, WebP, GIF or AVIF, up to 10 MB",
+      "save": "Save",
+      "cancel": "Cancel",
+      "edit": "Edit",
+      "delete": "Delete",
+      "hide": "Hide",
+      "show": "Show",
+      "hidden": "Hidden",
+      "hideHome": "Hide from homepage",
+      "confirm": "Delete “{name}”? This cannot be undone.",
+      "empty": "No projects yet. Add your first project to get started.",
+      "fallback": "Complete the name and description in at least one language. Blank languages use a fallback.",
+      "invalid": "Check the name, description and URL. Use an http:// or https:// link.",
+      "badImage": "Choose a supported image up to 10 MB.",
+      "unauthorized": "Your session expired. Sign in again.",
+      "error": "Something went wrong. Please try again.",
+      "working": "Working…",
+      "success": "Portfolio updated",
+      "choose": "Choose file",
+      "search": "Search projects",
+      "visible": "Visible",
+      "noResults": "No matching projects"
     }
   },
   "home": {
