@@ -1,11 +1,11 @@
 "use client";
 
 import Image from "next/image";
+import ThumbImage from "@/components/ThumbImage";
 import { useTranslations } from "next-intl";
-import { type ReactNode, Suspense, use, useEffect, useRef, useState } from "react";
-import useSWR from "swr";
+import { type ReactNode, useEffect, useRef, useState } from "react";
+import { useVisibleCards, type CardSnapshot } from "@/lib/useVisibleCards";
 import type { Post } from "@/app/actions/posts";
-import type { CardDesignWithImageUrl } from "@/app/actions/types";
 import { Footer } from "@/components/Footer";
 import TablerCards from "@/components/Icons/TablerCards";
 import { Link } from "@/navigation";
@@ -31,26 +31,21 @@ export function Arrow({ external = false }: { external?: boolean }) {
   );
 }
 
-function CardShelf() {
+function CardShelf({ snapshot }: { snapshot: CardSnapshot }) {
   const t = useTranslations();
-  const { data } = useSWR<CardDesignWithImageUrl[]>("/api/card/design", async (url: string) => {
-    const response = await fetch(url);
-    if (!response.ok) throw new Error(response.statusText);
-    return response.json();
-  });
-  const cards = data?.filter((card) => card.status !== "disabled");
-
+  const cards = useVisibleCards(snapshot);
   return (
     <Link href="/gallery" className={styles.shelf}>
       <div className={styles.heading}>
         <h2>{t("gallery.title")}</h2>
       </div>
       <div className={styles.stack}>
-        {cards?.length ? (
+        {cards.length ? (
           cards
             .slice(-2)
             .map((card) => (
-              <Image
+              <ThumbImage
+                thumbhash={card.thumbhash}
                 key={card.id}
                 className={styles.card}
                 src={card.image_url}
@@ -67,7 +62,7 @@ function CardShelf() {
       <div className={styles.cardInfo}>
         <span>
           <TablerCards aria-hidden="true" />
-          {cards && t("home.my_qsl_count", { count: cards.length })}
+          {t("home.my_qsl_count", { count: cards.length })}
         </span>
         <span>
           {t("gallery.viewAll")} <Arrow />
@@ -128,9 +123,8 @@ function Playlist() {
 
 type RecentPost = Pick<Post, "slug" | "title" | "date"> & { minutes: number };
 
-function RecentArticles({ data }: { data: Promise<RecentPost[]> }) {
+function RecentArticles({ posts }: { posts: RecentPost[] }) {
   const t = useTranslations("home");
-  const posts = use(data);
   return (
     <>
       <ul className={styles.articles}>
@@ -170,8 +164,10 @@ function RecentArticles({ data }: { data: Promise<RecentPost[]> }) {
 export default function Main({
   posts,
   portfolio,
+  cards,
 }: {
-  posts: Promise<RecentPost[]>;
+  posts: RecentPost[];
+  cards: CardSnapshot;
   portfolio: ReactNode;
 }) {
   const t = useTranslations("home");
@@ -182,10 +178,14 @@ export default function Main({
       for (const entry of entries) {
         if (!entry.isIntersecting) continue;
         observer.unobserve(entry.target);
-        if (motion.matches && !entry.target.matches(":focus-within")) {
+        if (
+          motion.matches &&
+          entry.boundingClientRect.top > window.innerHeight * 0.85 &&
+          !entry.target.matches(":focus-within")
+        ) {
           entry.target.animate(
             [
-              { opacity: 0, transform: "translateY(20px)" },
+              { opacity: 0.5, transform: "translateY(12px)" },
               { opacity: 1, transform: "none" },
             ],
             { duration: 560, easing: "cubic-bezier(0.22, 1, 0.36, 1)" },
@@ -211,16 +211,14 @@ export default function Main({
                 {t("all_posts")} <Arrow />
               </Link>
             </div>
-            <Suspense fallback={null}>
-              <RecentArticles data={posts} />
-            </Suspense>
+            <RecentArticles posts={posts} />
           </section>
           <aside>
-            <CardShelf />
+            <CardShelf snapshot={cards} />
             <Playlist />
           </aside>
         </div>
-        <Suspense fallback={null}>{portfolio}</Suspense>
+        {portfolio}
         <Footer />
       </div>
     </main>

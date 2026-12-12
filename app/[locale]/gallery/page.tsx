@@ -1,5 +1,4 @@
-import { fetchCardDesigns } from "@/app/actions/card";
-import { toSignedBlobUrl } from "@/lib/blob";
+import { getVisibleCards } from "@/lib/visible-cards";
 import { Main } from "@/app/[locale]/gallery/Main";
 import { getTranslations, setRequestLocale } from "next-intl/server";
 
@@ -15,11 +14,5 @@ export async function generateMetadata({ params }: Props) {
 
 export default async function Page({ params }: Props) {
   setRequestLocale((await params).locale);
-  const designs = await fetchCardDesigns();
-  const cards = await Promise.all(
-    designs
-      .filter((card) => card.status !== "disabled")
-      .map(async (card) => ({ ...card, image_url: await toSignedBlobUrl(card.image) })),
-  );
-  return <Main initialCards={cards} generatedAt={Date.now()} />;
+  return <Main snapshot={await getVisibleCards()} />;
 }

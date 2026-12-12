@@ -110,14 +110,14 @@
   width: 3.5rem;
   height: 3.5rem;
   margin-left: -0.35rem;
-  :is(img, svg) {
+  > :is(span, svg) {
     filter: drop-shadow(0 1px 1px #15192324) drop-shadow(0 4px 5px #1519231c);
     width: 100%;
     height: 100%;
     object-fit: contain;
   }
 }
-:global(.dark) .logo :is(img, svg) {
+:global(.dark) .logo > :is(span, svg) {
   filter: drop-shadow(0 2px 2px #0006) drop-shadow(0 5px 6px #0004);
 }
 .overview {
@@ -273,7 +273,7 @@
   display: grid;
   height: 10rem;
   place-items: center;
-  img {
+  > * {
     grid-area: 1/1;
   }
   .card {
@@ -287,7 +287,7 @@
     &:first-child:not(:last-child) {
       transform: translate(-18%, -5%) rotate(-10deg);
     }
-    & + img {
+    & + .card {
       transform: translate(16%, 5%) rotate(8deg);
     }
   }
@@ -346,13 +346,14 @@
     repeating-radial-gradient(#29292c 0 2px, #424246 2px 3px);
 }
 @media (prefers-reduced-motion: no-preference) {
-  .content :is(img, svg, .record) {
+  .content :is(.card, svg, .record),
+  .logo > span {
     transition: transform 420ms cubic-bezier(0.22, 1, 0.36, 1);
   }
   .projects a {
     transition: background-color 220ms ease;
   }
-  .projects a:is(:hover, :focus-visible) .logo :is(img, svg) {
+  .projects a:is(:hover, :focus-visible) .logo > :is(span, svg) {
     transform: scale(1.06) translateY(-2px);
   }
   .projects a:is(:hover, :focus-visible) > svg {
@@ -381,10 +382,10 @@
   .shelf:hover .cardInfo span:last-child svg {
     transform: translateX(3px);
   }
-  .shelf:hover .stack img:first-child:not(:last-child) {
+  .shelf:hover .stack .card:first-child:not(:last-child) {
     transform: translate(-25%, -8%) rotate(-14deg);
   }
-  .shelf:hover .stack img + img {
+  .shelf:hover .stack .card + .card {
     transform: translate(23%, 4%) rotate(12deg);
   }
   summary:hover .record {

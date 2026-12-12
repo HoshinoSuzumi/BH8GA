@@ -1,4 +1,4 @@
-import Image from "next/image";
+import ThumbImage from "./ThumbImage";
 import { library } from "@/lib/projects";
 import BoxSeam from "./Icons/TablerBoxSeam";
 import Album from "./Icons/TablerAlbum";
@@ -34,20 +34,22 @@ const icons = {
   Printer,
   LayoutDashboard,
 };
-export function ProjectIcon({ icon }: { icon: string }) {
+export function ProjectIcon({ icon, thumbhash }: { icon: string; thumbhash?: string | null }) {
   const Icon = library.find((key) => key === icon);
   if (Icon) {
     const Glyph = icons[Icon];
     return <Glyph aria-hidden="true" className="h-full w-full p-[10%]" />;
   }
   return (
-    <Image
+    <ThumbImage
+      thumbhash={thumbhash}
       src={icon}
       alt=""
       width={56}
       height={56}
       unoptimized
-      className="h-full w-full object-contain"
+      style={{ objectFit: "contain" }}
+      className="h-full w-full"
     />
   );
 }

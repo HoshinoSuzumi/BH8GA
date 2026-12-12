@@ -50,6 +50,7 @@
     "remark-rehype": "^11.1.2",
     "remark-toc": "^9.0.0",
     "swr": "^2.5.1",
+    "thumbhash": "^0.1.1",
     "unified": "^11.0.5"
   },
   "devDependencies": {
@@ -64,6 +65,7 @@
     "oxlint": "1.97.0",
     "postcss": "^8.5.34",
     "sass": "^1.109.0",
+    "sharp": "0.35.6",
     "tailwindcss": "^4.3.5",
     "typescript": "^6.0.3"
   },

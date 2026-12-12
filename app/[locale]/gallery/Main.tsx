@@ -1,12 +1,12 @@
 "use client";
 
 import { Chip } from "@heroui/react";
-import Image from "next/image";
+import ThumbImage from "@/components/ThumbImage";
 import { Footer } from "@/components/Footer";
 import { noto_sc, saira } from "@/app/[locale]/fonts";
 import { useTranslations } from "next-intl";
 import { useState } from "react";
-import useSWR from "swr";
+import { useVisibleCards, type CardSnapshot } from "@/lib/useVisibleCards";
 import { CardDesignWithImageUrl } from "@/app/actions/types";
 import { CardDetail } from "@/components/CardDetail";
 
@@ -28,11 +28,12 @@ const QSLDesign = ({ card }: { card: CardDesignWithImageUrl }) => {
             </Chip.Label>
           </Chip>
         </span>
-        <Image
+        <ThumbImage
+          thumbhash={card.thumbhash}
           alt={card.name || "QSL Image"}
           className="rounded-lg object-cover shadow-lg"
           fill
-          sizes="(max-width: 639px) 100vw, (max-width: 1024px) 50vw, 468px"
+          sizes="(min-width: 72rem) 22rem, (min-width: 64rem) 33vw, (min-width: 40rem) 50vw, 100vw"
           unoptimized
           src={card.image_url}
         />
@@ -76,33 +77,12 @@ function Postmark() {
   );
 }
 
-export const Main = ({
-  initialCards,
-  generatedAt,
-}: {
-  initialCards: CardDesignWithImageUrl[];
-  generatedAt: number;
-}) => {
+export const Main = ({ snapshot }: { snapshot: CardSnapshot }) => {
   const t = useTranslations();
-  const { data: cards = initialCards } = useSWR<CardDesignWithImageUrl[]>(
-    "/api/card/design",
-    async (url: string) => {
-      const res = await fetch(url);
-      if (!res.ok) throw new Error(res.statusText);
-      return res.json();
-    },
-    {
-      fallbackData: initialCards,
-      // Keep the original image requests in flight while the signed URLs are fresh.
-      revalidateOnMount: Date.now() - generatedAt > 15 * 60 * 1000,
-      refreshInterval: 30 * 60 * 1000,
-    },
-  );
-
-  const visibleCards = cards.filter((card) => card.status !== "disabled");
+  const visibleCards = useVisibleCards(snapshot);
 
   return (
-    <main className={`mx-auto min-h-screen max-w-5xl px-4 py-16 sm:px-8 ${noto_sc.className}`}>
+    <main className={`mx-auto min-h-screen max-w-6xl px-4 py-16 sm:px-8 ${noto_sc.className}`}>
       <header
         className={`flex items-center justify-between gap-3 py-5 sm:pt-10 sm:pb-7 ${saira.className}`}
       >
@@ -122,7 +102,7 @@ export const Main = ({
             <p className="text-xl font-semibold">{t("gallery.empty")}</p>
           </div>
         ) : (
-          <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 sm:gap-6">
+          <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 sm:gap-6 lg:grid-cols-3">
             {visibleCards.map((card) => (
               <QSLDesign card={card} key={card.id} />
             ))}

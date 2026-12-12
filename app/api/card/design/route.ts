@@ -10,7 +10,13 @@ import {
   updateCardDesign,
 } from "@/app/actions/card";
 import { auth } from "@/auth";
+import { decodeThumbhash } from "@/lib/thumbhash";
 import { deleteBlob, toSignedBlobUrl } from "@/lib/blob";
+
+function revalidateCardPages() {
+  revalidatePath("/[locale]", "page");
+  revalidatePath("/[locale]/gallery", "page");
+}
 
 export const GET = auth(async function GET() {
   const designs = await fetchCardDesigns();
@@ -26,8 +32,9 @@ export const GET = auth(async function GET() {
 export const POST = auth(async function POST(req: NextAuthRequest) {
   if (!req.auth) return NextResponse.json(null, { status: 401 });
   const card = await req.json();
+  if (!decodeThumbhash(card.thumbhash)) return NextResponse.json(null, { status: 400 });
   await newCardDesign(card);
-  revalidatePath("/[locale]/gallery", "page");
+  revalidateCardPages();
   return NextResponse.json(null, { status: 201 });
 });
 
@@ -37,9 +44,15 @@ export const PUT = auth(async function PUT(req: NextAuthRequest) {
   if (!id) return NextResponse.json(null, { status: 400 });
   const card = await req.json();
   const previous = await fetchCardDesign(id);
+  if (!previous) return NextResponse.json(null, { status: 404 });
+  if (card.image === undefined || card.image === previous.image) {
+    delete card.thumbhash;
+  } else if (!decodeThumbhash(card.thumbhash)) {
+    return NextResponse.json(null, { status: 400 });
+  }
   await updateCardDesign(id, card);
-  revalidatePath("/[locale]/gallery", "page");
-  if (previous && previous.image !== card.image) {
+  revalidateCardPages();
+  if (card.image && previous.image !== card.image) {
     await deleteBlob(previous.image);
   }
   return NextResponse.json(null, { status: 200 });
@@ -51,7 +64,7 @@ export const PATCH = auth(async function PATCH(req: NextAuthRequest) {
   const status = req.nextUrl.searchParams.get("status");
   if (!id || !status) return NextResponse.json(null, { status: 400 });
   await changeCardDesignStatus(id, status);
-  revalidatePath("/[locale]/gallery", "page");
+  revalidateCardPages();
   return NextResponse.json(null, { status: 200 });
 });
 
@@ -61,7 +74,7 @@ export const DELETE = auth(async function DELETE(req: NextAuthRequest) {
   if (!id) return NextResponse.json(null, { status: 400 });
   const previous = await fetchCardDesign(id);
   await deleteCardDesign(id);
-  revalidatePath("/[locale]/gallery", "page");
+  revalidateCardPages();
   if (previous) {
     await deleteBlob(previous.image);
   }

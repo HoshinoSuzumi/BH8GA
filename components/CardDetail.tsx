@@ -1,6 +1,6 @@
 "use client";
 
-import Image from "next/image";
+import ThumbImage from "@/components/ThumbImage";
 import type { FormEvent, ReactNode } from "react";
 import { useState } from "react";
 import { Button, Card, Input, Label, Modal, TextArea, TextField } from "@heroui/react";
@@ -66,7 +66,8 @@ export const CardDetail = ({
               <Modal.Body className="p-4 sm:p-6">
                 <div className="grid grid-cols-1 gap-6 sm:grid-cols-2">
                   <div className="flex items-start justify-center">
-                    <Image
+                    <ThumbImage
+                      thumbhash={card.thumbhash}
                       alt={card.name || "Empty"}
                       className="aspect-[14/9] w-full rounded-lg object-cover shadow-md"
                       height={360}

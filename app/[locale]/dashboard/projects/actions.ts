@@ -6,6 +6,7 @@ import { head } from "@vercel/blob";
 import { ALLOWED_IMAGE_TYPES, MAX_IMAGE_SIZE, PROJECT_ICON_PREFIX } from "@/lib/blob-config";
 import { deleteBlob, isBlobUrl } from "@/lib/blob";
 import { projectsDB } from "@/lib/project-store";
+import { decodeThumbhash } from "@/lib/thumbhash";
 import { library, type ProjectCopy } from "@/lib/projects";
 import { locales } from "@/navigation";
 
@@ -55,13 +56,16 @@ export async function changeProject(data: FormData) {
     const old = id
       ? await db
           .selectFrom("ga_projects")
-          .select("icon")
+          .select(["icon", "thumbhash"])
           .where("id", "=", id)
           .executeTakeFirstOrThrow()
       : null;
     let icon = field("icon");
+    let thumbhash: string | null = null;
     let uploaded = false;
     if (icon === "upload") {
+      thumbhash = field("thumbhash");
+      if (!decodeThumbhash(thumbhash)) return "badImage";
       const path = field("pathname");
       if (
         !path.startsWith(PROJECT_ICON_PREFIX) ||
@@ -85,8 +89,9 @@ export async function changeProject(data: FormData) {
       uploaded = true;
     } else if (icon === "keep" && old) {
       icon = old.icon;
+      thumbhash = old.thumbhash;
     } else if (!library.some((key) => key === icon)) return "badImage";
-    const values = { translations, href, icon, hidden: field("hidden") === "on" };
+    const values = { translations, href, icon, thumbhash, hidden: field("hidden") === "on" };
     try {
       if (id)
         await db

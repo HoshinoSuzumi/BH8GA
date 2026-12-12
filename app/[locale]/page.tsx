@@ -1,4 +1,5 @@
-import { getTranslations } from "next-intl/server";
+import { getVisibleCards } from "@/lib/visible-cards";
+import { getTranslations, setRequestLocale } from "next-intl/server";
 import { visibleProjects } from "@/lib/project-store";
 import { projectCopy } from "@/lib/projects";
 import { ProjectIcon } from "@/components/ProjectIcon";
@@ -8,7 +9,7 @@ import Main, { Arrow } from "./Main";
 import { getPublishedPosts } from "@/app/actions/posts";
 import { estimateReadingTime } from "@/lib/estimateReadingTime";
 
-export const revalidate = 3600;
+export const revalidate = 900;
 
 async function recentPosts() {
   const posts = await getPublishedPosts(5);
@@ -20,7 +21,7 @@ async function recentPosts() {
   }));
 }
 
-async function Portfolio({ locale }: { locale: string }) {
+async function renderPortfolio(locale: string) {
   const [projects, t] = await Promise.all([
     visibleProjects(),
     getTranslations({ locale, namespace: "home" }),
@@ -41,7 +42,7 @@ async function Portfolio({ locale }: { locale: string }) {
             <li key={project.id}>
               <a href={project.href} target="_blank" rel="noreferrer">
                 <div className={styles.logo}>
-                  <ProjectIcon icon={project.icon} />
+                  <ProjectIcon icon={project.icon} thumbhash={project.thumbhash} />
                 </div>
                 <Arrow external />
                 <h3 className={saira.className}>{name}</h3>
@@ -56,5 +57,11 @@ async function Portfolio({ locale }: { locale: string }) {
 }
 export default async function Home({ params }: { params: Promise<{ locale: string }> }) {
   const { locale } = await params;
-  return <Main posts={recentPosts()} portfolio={<Portfolio locale={locale} />} />;
+  setRequestLocale(locale);
+  const [posts, portfolio, cards] = await Promise.all([
+    recentPosts(),
+    renderPortfolio(locale),
+    getVisibleCards(),
+  ]);
+  return <Main posts={posts} portfolio={portfolio} cards={cards} />;
 }

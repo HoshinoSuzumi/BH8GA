@@ -4,6 +4,7 @@ import { useEffect, useRef, useState, type FormEvent } from "react";
 import { useLocale, useTranslations } from "next-intl";
 import { Button, Checkbox, Input, Label, Modal, Tabs, TextArea, TextField } from "@heroui/react";
 import { upload } from "@vercel/blob/client";
+import { createThumbhash } from "@/lib/thumbhash";
 import {
   BLOB_ACCESS,
   PROJECT_ICON_PREFIX,
@@ -88,6 +89,7 @@ export default function Editor({ project, mutate, close }: Props) {
         }
 
         setProgress(0);
+        data.set("thumbhash", await createThumbhash(file));
         const blob = await upload(
           `${PROJECT_ICON_PREFIX}${crypto.randomUUID()}.${file.type.split("/")[1]}`,
           file,
@@ -131,7 +133,12 @@ export default function Editor({ project, mutate, close }: Props) {
               <form id="project-form" className="contents" onSubmit={save}>
                 <div className="flex items-center gap-2 sm:gap-4">
                   <div className="size-9 shrink-0 sm:size-12">
-                    {selected && <ProjectIcon icon={selected} />}
+                    {selected && (
+                      <ProjectIcon
+                        icon={selected}
+                        thumbhash={source === "keep" ? project?.thumbhash : null}
+                      />
+                    )}
                   </div>
                   <Tabs
                     className="min-w-0 flex-1"

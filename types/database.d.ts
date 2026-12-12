@@ -12,6 +12,7 @@ export interface GaCardDesigns {
   name: string;
   description: string;
   image: string;
+  thumbhash: string | null;
   status: Generated<string>;
   create_at: Generated<Date>;
 }
@@ -34,6 +35,7 @@ export interface DB {
     id: Generated<number>;
     translations: Record<string, { name: string; desc: string }>;
     icon: string;
+    thumbhash: string | null;
     href: string;
     hidden: Generated<boolean>;
   };

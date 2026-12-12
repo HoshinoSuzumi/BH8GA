@@ -1,6 +1,7 @@
 "use client";
 
-import Image from "next/image";
+import ThumbImage from "@/components/ThumbImage";
+import { createThumbhash } from "@/lib/thumbhash";
 import type { ChangeEvent, FormEvent, Key, ReactNode } from "react";
 import { useCallback, useMemo, useRef, useState } from "react";
 import type { SortDescriptor } from "@heroui/react";
@@ -24,12 +25,7 @@ import TablerPlus from "@/components/Icons/TablerPlus";
 import TablerSearch from "@/components/Icons/TablerSearch";
 import TablerUpload from "@/components/Icons/TablerUpload";
 import TablerDeviceFloppy from "@/components/Icons/TablerDeviceFloppy";
-import {
-  CardDesign,
-  CardDesignUpdate,
-  CardDesignWithImageUrl,
-  NewCardDesign,
-} from "@/app/actions/types";
+import { CardDesign, CardDesignWithImageUrl, NewCardDesign } from "@/app/actions/types";
 import { BLOB_ACCESS, CARD_IMAGE_PREFIX } from "@/lib/blob-config";
 import useSWR from "swr";
 import dayjs from "@/app/dayjs";
@@ -189,6 +185,7 @@ export default function Main() {
             name: item.name,
             description: item.description,
             image: item.image,
+            thumbhash: item.thumbhash,
           });
           setImageFile(null);
           updateImagePreview(item.image_url);
@@ -208,12 +205,14 @@ export default function Main() {
     setError(null);
     try {
       let image = formData.image ?? "";
+      let thumbhash = formData.thumbhash;
       if (imageFile) {
         const extension = imageFile.name.includes(".")
           ? `.${imageFile.name.split(".").pop()!.toLowerCase()}`
           : "";
         setUploadProgress(0);
         try {
+          thumbhash = await createThumbhash(imageFile);
           const uploaded = await upload(`${CARD_IMAGE_PREFIX}${uuidv4()}${extension}`, imageFile, {
             access: BLOB_ACCESS,
             handleUploadUrl: "/api/card/design/upload",
@@ -234,11 +233,12 @@ export default function Main() {
         {
           method: isEdit ? "PUT" : "POST",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify(
-            isEdit
-              ? ({ ...formData, image } as CardDesignUpdate)
-              : { ...formData, image, id: uuidv4() },
-          ),
+          body: JSON.stringify({
+            ...formData,
+            image,
+            thumbhash,
+            id: isEdit ? editingId : uuidv4(),
+          }),
         },
       );
       if (!response.ok) throw new Error(`Failed to save card: ${response.status}`);
@@ -267,9 +267,10 @@ export default function Main() {
     switch (columnKey) {
       case "image":
         return item.image_url ? (
-          <Image
+          <ThumbImage
+            thumbhash={item.thumbhash}
             alt={item.name || ""}
-            className="h-20 max-w-32 rounded-lg object-cover"
+            className="h-20 w-32 rounded-lg"
             height={80}
             src={item.image_url}
             unoptimized
@@ -591,7 +592,8 @@ export default function Main() {
                     <div className="flex items-center gap-4">
                       <div className="relative h-24 w-40 shrink-0 overflow-hidden rounded-lg border border-default-200 bg-default-100">
                         {imagePreview ? (
-                          <Image
+                          <ThumbImage
+                            thumbhash={imageFile ? null : formData.thumbhash}
                             alt={String(formData.name ?? "")}
                             className="object-cover"
                             fill

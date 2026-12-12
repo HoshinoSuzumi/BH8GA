@@ -158,7 +158,7 @@ export default function Manager({ projects, mutate }: Props) {
                     <Table.Cell>
                       <div className="flex items-center gap-3">
                         <div className="size-10 shrink-0">
-                          <ProjectIcon icon={project.icon} />
+                          <ProjectIcon icon={project.icon} thumbhash={project.thumbhash} />
                         </div>
                         <div className="min-w-0 max-w-[38vw] whitespace-normal wrap-anywhere">
                           <div className="font-medium">{copy.name}</div>
