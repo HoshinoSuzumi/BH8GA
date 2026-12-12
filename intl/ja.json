@@ -1,5 +1,7 @@
 {
   "menu": {
+    "language": "言語を切り替える",
+    "sign_in": "ログイン",
     "management": "管理",
     "account": "アカウント",
     "signed_in_as": "ログイン中のユーザー",
@@ -161,6 +163,8 @@
   },
   "home": {
     "my_internet_oasis": "私のインターネットオアシス",
+    "pause_titles": "見出しの切り替えを一時停止",
+    "resume_titles": "見出しの切り替えを再開",
     "about": "{callsign} について",
     "find_me": "私を見つける",
     "works": "私が作成しました",

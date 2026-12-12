@@ -24,26 +24,28 @@ export function SignIn() {
   if (!session) {
     return (
       <form action={() => signIn()}>
-        <Button aria-label="Sign in" isIconOnly type="submit" variant="ghost">
-          <TablerLogin2 className="text-xl" />
+        <Button aria-label={t("menu.sign_in")} isIconOnly type="submit" variant="ghost">
+          <TablerLogin2 aria-hidden="true" />
+          <span className="sm:hidden">{t("menu.sign_in")}</span>
         </Button>
       </form>
     );
   }
 
-  const name = session.user?.name || session.user?.email || "Account";
+  const name = session.user?.name || session.user?.email || t("menu.account");
   const initials = name.slice(0, 2).toUpperCase();
 
   return (
     <Dropdown>
-      <Button aria-label={name} className="ml-2 rounded-lg" isIconOnly variant="ghost">
-        <Avatar className="rounded-lg ring-2 ring-white/70" size="sm">
+      <Button aria-label={name} isIconOnly variant="ghost">
+        <Avatar className="size-6 rounded-full" size="sm">
           <Avatar.Image alt={name} src={session.user?.image || undefined} />
           <Avatar.Fallback>{initials}</Avatar.Fallback>
         </Avatar>
+        <span className="truncate sm:hidden">{name}</span>
       </Button>
-      <Dropdown.Popover className={`min-w-[240px] ${noto_sc.className}`}>
-        <Dropdown.Menu aria-label="Profile Actions">
+      <Dropdown.Popover placement="bottom end" className={`min-w-[240px] ${noto_sc.className}`}>
+        <Dropdown.Menu aria-label={t("menu.account")}>
           <Dropdown.Item id="profile" textValue={name}>
             <div>
               <p className="text-xs font-semibold opacity-60">{t("menu.signed_in_as")}</p>

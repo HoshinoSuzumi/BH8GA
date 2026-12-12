@@ -2,6 +2,12 @@ import "./Hero.scss";
 import { pacifico } from "@/app/[locale]/fonts";
 import { ReactNode } from "react";
 
+export function HeroFrame({ children }: { children: ReactNode }) {
+  return (
+    <div className="hero flex h-96 w-full flex-col items-center justify-center">{children}</div>
+  );
+}
+
 export default function Hero({
   title,
   subtitle,
@@ -10,16 +16,10 @@ export default function Hero({
   subtitle?: ReactNode | string;
 }) {
   return (
-    <div className={"w-full h-96 hero"}>
-      <div className={"w-full h-full flex flex-col justify-center items-center"}>
-        <div className={"flex flex-col items-center"}>
-          {title}
-          {subtitle}
-          <h2 className={`mt-6 text-2xl relative ${pacifico.className}`}>
-            Let&apos;s get hands dirty
-          </h2>
-        </div>
-      </div>
-    </div>
+    <HeroFrame>
+      {title}
+      {subtitle}
+      <h2 className={`mt-6 text-2xl relative ${pacifico.className}`}>Let&apos;s get hands dirty</h2>
+    </HeroFrame>
   );
 }

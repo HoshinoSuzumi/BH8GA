@@ -1,5 +1,7 @@
 {
   "menu": {
+    "language": "Change language",
+    "sign_in": "Sign in",
     "management": "Management",
     "account": "Account",
     "signed_in_as": "Signed in as",
@@ -161,6 +163,8 @@
   },
   "home": {
     "my_internet_oasis": "My Internet Oasis",
+    "pause_titles": "Pause headline rotation",
+    "resume_titles": "Resume headline rotation",
     "about": "About {callsign}",
     "find_me": "Find Me",
     "works": "Created by me",

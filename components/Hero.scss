@@ -1,6 +1,15 @@
 @reference "../app/[locale]/globals.css";
 
 .hero {
+  @apply relative isolate;
+}
+
+.hero::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset: -4rem 0 0;
+  mask-image: linear-gradient(to bottom, transparent, black 8rem, black 74%, transparent);
   animation: 10s linear infinite swipe;
   background:
     linear-gradient(-90deg, #6d6d6d25 1px, transparent 0),
@@ -21,14 +30,9 @@
     256px 256px,
     256px 256px,
     256px 256px;
-  @apply relative;
-}
-
-.hero::after {
-  content: "";
-  inset: 70% 0 0;
-  position: absolute;
-  @apply bg-gradient-to-b from-transparent to-white dark:to-neutral-950;
+  @media (prefers-reduced-motion: reduce) {
+    animation: none;
+  }
 }
 
 @keyframes swipe {

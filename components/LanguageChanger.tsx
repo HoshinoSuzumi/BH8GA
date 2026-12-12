@@ -4,40 +4,40 @@ import type { Selection } from "@heroui/react";
 import { Button, Dropdown } from "@heroui/react";
 import RiTranslate2 from "@/components/Icons/RiTranslate2";
 import { usePathname, useRouter } from "@/navigation";
-import { useState } from "react";
+import { useTranslations } from "next-intl";
 
 export const LanguageChanger = ({ locale }: { locale: string }) => {
   const router = useRouter();
   const pathname = usePathname();
-  const [selectedKeys, setSelectedKeys] = useState<Selection>(new Set([locale]));
+  const t = useTranslations("menu");
 
   const changeLocale = (keys: Selection) => {
-    setSelectedKeys(keys);
     if (keys === "all") return;
 
     const nextLocale = Array.from(keys)[0]?.toString();
-    if (nextLocale) {
+    if (nextLocale && nextLocale !== locale) {
       router.push(pathname, { locale: nextLocale });
     }
   };
 
   return (
     <Dropdown>
-      <Button aria-label="Change language" isIconOnly variant="ghost">
-        <RiTranslate2 className="text-xl" />
+      <Button aria-label={t("language")} isIconOnly variant="ghost">
+        <RiTranslate2 aria-hidden="true" />
+        <span className="sm:hidden">{t("language")}</span>
       </Button>
-      <Dropdown.Popover>
+      <Dropdown.Popover placement="bottom end">
         <Dropdown.Menu
-          aria-label="Languages"
+          aria-label={t("language")}
           disallowEmptySelection
-          selectedKeys={selectedKeys}
+          selectedKeys={[locale]}
           selectionMode="single"
           onSelectionChange={changeLocale}
         >
           {[
             { id: "zh", label: "简体中文" },
             { id: "en", label: "English" },
-            { id: "ja", label: "Japanese" },
+            { id: "ja", label: "日本語" },
           ].map(({ id, label }) => (
             <Dropdown.Item id={id} key={id} textValue={label}>
               <Dropdown.ItemIndicator />

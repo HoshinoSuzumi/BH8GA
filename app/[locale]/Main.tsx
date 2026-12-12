@@ -13,7 +13,7 @@ import { useTranslations } from "next-intl";
 import { CardDesign } from "@/app/actions/types";
 import { fetchCardDesigns } from "@/app/actions/card";
 import { ReactNode, useEffect, useState } from "react";
-import Hero from "@/components/Hero";
+import HomeHero from "./HomeHero";
 import { Post } from "@/app/actions/posts";
 import { PostItem } from "@/components/PostItem";
 import { SectionBlock } from "@/components/SectionBlock";
@@ -70,19 +70,7 @@ export default function Main({
 
   return (
     <main className="min-h-screen py-16 relative">
-      <Hero
-        title={
-          <h1 className={`text-6xl font-bold drop-shadow-lg ${saira.className}`}>
-            <span className={"text-neutral-600 dark:text-neutral-200"}>BH8</span>
-            <span className={"text-amber-400"}>GA</span>
-          </h1>
-        }
-        subtitle={
-          <h2 className={`text-sm font-bold mt-1 ${saira.className}`}>
-            <span className={"text-neutral-400"}>ITU 43 | CQ 24 | OL39</span>
-          </h2>
-        }
-      />
+      <HomeHero />
       <div className={`container max-w-[762px] p-4 md:p-0 md:pt-8 space-y-12 ${noto_sc.className}`}>
         <SectionBlock title={t("about", { callsign: "Timothy Yin" })}>
           <article>

@@ -1,5 +1,7 @@
 {
   "menu": {
+    "language": "切换语言",
+    "sign_in": "登录",
     "management": "管理",
     "account": "账户",
     "signed_in_as": "已登录为",
@@ -156,6 +158,8 @@
   },
   "home": {
     "my_internet_oasis": "我的互联网自留地",
+    "pause_titles": "暂停标题轮换",
+    "resume_titles": "继续标题轮换",
     "about": "关于 {callsign}",
     "find_me": "找到我",
     "works": "我创造的",

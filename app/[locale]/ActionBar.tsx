@@ -1,68 +1,140 @@
 "use client";
 
 import "./ActionBar.scss";
-import TablerBuildingBroadcastTower from "@/components/Icons/TablerBuildingBroadcastTower";
-import { noto_sc, saira } from "@/app/[locale]/fonts";
+import { useEffect, useRef, useState } from "react";
+import Image from "next/image";
+import { useTranslations } from "next-intl";
+import { useOverlay } from "react-aria";
+import { saira } from "@/app/[locale]/fonts";
 import { Link, usePathname } from "@/navigation";
 import { LanguageChanger } from "@/components/LanguageChanger";
 import { SignIn } from "@/components/auth-components";
-import { useTranslations } from "next-intl";
-import { useEffect, useState } from "react";
 import TablerArticle from "@/components/Icons/TablerArticle";
-import { buttonVariants, Tooltip } from "@heroui/react";
+import TablerCards from "@/components/Icons/TablerCards";
 
 export const ActionBar = ({ locale }: { locale: string }) => {
-  const t = useTranslations("home");
+  const t = useTranslations();
   const pathname = usePathname();
-  const [hideActionbar, setHideActionbar] = useState(false);
+  const [scrolled, setScrolled] = useState(false);
+  const [hidden, setHidden] = useState(false);
+  const [menuOpen, setMenuOpen] = useState(false);
+  const menu = useRef<HTMLDivElement>(null);
+  const toggle = useRef<HTMLButtonElement>(null);
+  const inBlog = pathname === "/posts" || pathname.startsWith("/posts/");
+
+  const closeMenu = () => setMenuOpen(false);
+  const { overlayProps } = useOverlay(
+    {
+      isOpen: menuOpen,
+      isDismissable: true,
+      shouldCloseOnBlur: true,
+      onClose() {
+        if (menu.current?.contains(document.activeElement)) toggle.current?.focus();
+        closeMenu();
+      },
+    },
+    menu,
+  );
 
   useEffect(() => {
-    let lastScrollTop = 0;
+    const desktop = window.matchMedia("(min-width: 40rem)");
+    desktop.addEventListener("change", closeMenu);
+    return () => desktop.removeEventListener("change", closeMenu);
+  }, []);
+
+  useEffect(() => {
+    let previousY = Math.max(0, window.scrollY);
+    let travel = 0;
+    setScrolled(previousY > 12);
+    setHidden(false);
+    setMenuOpen(false);
+
     const handleScroll = () => {
-      const currentScrollTop = window.scrollY || document.documentElement.scrollTop;
-      setHideActionbar(
-        pathname.startsWith("/posts") && currentScrollTop > 36 && currentScrollTop > lastScrollTop,
-      );
-      lastScrollTop = currentScrollTop;
+      const y = Math.max(0, window.scrollY);
+      setScrolled(y > 12);
+      if (!inBlog) return;
+
+      // Accumulate small movements so trackpad jitter won't toggle the bar.
+      const delta = y - previousY;
+      previousY = y;
+      if (travel * delta < 0) travel = 0;
+      travel += delta;
+      if (y <= 80 || travel <= -10) setHidden(false);
+      else if (travel >= 24) setHidden(true);
     };
-    handleScroll();
-    window.addEventListener("scroll", handleScroll);
+
+    window.addEventListener("scroll", handleScroll, { passive: true });
     return () => window.removeEventListener("scroll", handleScroll);
-  }, [pathname]);
+  }, [inBlog, pathname, locale]);
 
   return (
-    <header
-      className={`action-bar ${noto_sc.className} ${
-        hideActionbar && "-translate-y-1/2 opacity-0 pointer-events-none"
-      } transition`}
-    >
-      <div className={"flex justify-between items-center container xl:max-w-[1280px]"}>
-        <Link className={"flex items-center gap-2 select-none"} href={"/"}>
-          <TablerBuildingBroadcastTower className={"text-2xl"} />
-          <h1 className={`flex flex-col leading-tight text-xl font-medium ${saira.className}`}>
-            <span>
-              <span className={"font-bold"}>BH8GA</span>
-              <span className={"opacity-50"}>&apos;s values</span>
-            </span>
-            <span className={"text-xs"}>{t("my_internet_oasis")}</span>
-          </h1>
+    <header className="action-bar" data-scrolled={scrolled} data-hidden={hidden}>
+      {menuOpen && (
+        <div aria-hidden="true" className="fixed inset-0 -z-10 sm:hidden" onPointerUp={closeMenu} />
+      )}
+      <div className="action-bar__inner">
+        <Link
+          className={`action-bar__brand ${saira.className}`}
+          href="/"
+          onNavigate={closeMenu}
+          aria-label={`Timothy Yin · ${t("home.blog.home")}`}
+          title={t("home.my_internet_oasis")}
+        >
+          <Image src="/avatar.jpg" alt="" width={28} height={28} loading="eager" unoptimized />
+          Timothy Yin
         </Link>
-        <div className={"flex items-center gap-2"}>
-          <div className={"flex items-center"}>
-            <Tooltip>
+        <div className="action-bar__menu" ref={menu} {...(menuOpen ? overlayProps : {})}>
+          <button
+            ref={toggle}
+            className="action-bar__toggle"
+            type="button"
+            aria-label={t("dash.nav.menu")}
+            aria-controls="site-navigation"
+            aria-expanded={menuOpen}
+            onClick={() => setMenuOpen(!menuOpen)}
+          >
+            <span />
+            <span />
+          </button>
+          <div id="site-navigation" className="action-bar__panel">
+            <nav className="action-bar__nav">
               <Link
-                aria-label={t("blog.title")}
-                className={buttonVariants({ variant: "ghost", isIconOnly: true })}
-                href="/posts"
+                href="/"
+                onNavigate={closeMenu}
+                aria-current={pathname === "/" ? "page" : undefined}
               >
-                <TablerArticle className="text-xl" />
+                <svg
+                  aria-hidden="true"
+                  className="sm:hidden"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="2"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                >
+                  <path d="m3 11 9-8 9 8m-16-1v10h5v-6h4v6h5V10" />
+                </svg>
+                {t("home.blog.home")}
               </Link>
-              <Tooltip.Content>{t("blog.title")}</Tooltip.Content>
-            </Tooltip>
+              <Link href="/posts" onNavigate={closeMenu} aria-current={inBlog ? "page" : undefined}>
+                <TablerArticle aria-hidden="true" className="sm:hidden" />
+                {t("home.blog.title")}
+              </Link>
+              <Link
+                href="/gallery"
+                onNavigate={closeMenu}
+                aria-current={pathname === "/gallery" ? "page" : undefined}
+              >
+                <TablerCards aria-hidden="true" className="sm:hidden" />
+                {t("gallery.title")}
+              </Link>
+            </nav>
+            <div className="action-bar__tools">
+              <LanguageChanger locale={locale} />
+              <SignIn />
+            </div>
           </div>
-          <div className={"h-[20px] w-[2px] rounded-full bg-neutral-300"}></div>
-          <SignIn />
-          <LanguageChanger locale={locale} />
         </div>
       </div>
     </header>

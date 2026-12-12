@@ -1,9 +1,235 @@
 @reference "./globals.css";
 
-@layer components {
-  .action-bar {
-    @apply w-full h-16 fixed flex justify-between items-center px-4 bg-neutral-100 text-neutral-800;
-    @apply border-b border-neutral-200 shadow-sm z-50;
-    @apply dark:bg-neutral-900 dark:text-neutral-200 dark:border-neutral-800;
+.action-bar {
+  --bar-ease: cubic-bezier(0.22, 1, 0.36, 1);
+  @apply fixed inset-x-0 top-0 z-50 text-neutral-600 dark:text-neutral-400;
+  transition: transform 320ms var(--bar-ease);
+
+  &::before {
+    content: "";
+    @apply absolute inset-0 -z-10 border-b border-black/5 bg-white/85 backdrop-blur-xl;
+    opacity: 0;
+    transition: opacity 240ms ease;
+  }
+
+  .dark &::before {
+    @apply border-white/10 bg-neutral-950/85;
+  }
+
+  &[data-scrolled="true"]::before {
+    opacity: 1;
+  }
+
+  &[data-hidden="true"]:not(:has(:focus-visible, [aria-expanded="true"])) {
+    transform: translateY(-100%);
+    transition: transform 210ms cubic-bezier(0.4, 0, 0.8, 0.5);
+  }
+
+  a:focus-visible,
+  .action-bar__toggle:focus-visible {
+    @apply rounded-md outline-2 outline-offset-2 outline-primary-400;
+  }
+}
+
+.action-bar__inner {
+  @apply mx-auto grid h-16 max-w-5xl grid-cols-[1fr_auto_1fr] items-center px-4 sm:px-8;
+}
+
+.action-bar__brand {
+  @apply flex h-11 items-center gap-2 justify-self-start text-[17px] font-semibold whitespace-nowrap select-none;
+  @apply text-neutral-700 dark:text-neutral-200;
+
+  img {
+    @apply size-7 shrink-0 object-cover;
+    border-radius: 29%;
+    @supports (corner-shape: squircle) {
+      border-radius: 50%;
+      corner-shape: squircle;
+    }
+    transition: transform 240ms var(--bar-ease);
+  }
+
+  &:is(:hover, :focus-visible) img {
+    transform: scale(1.06);
+  }
+}
+
+.action-bar__menu,
+.action-bar__panel {
+  display: contents;
+}
+
+.action-bar__toggle {
+  display: none;
+}
+
+@media (min-width: 40rem) {
+  .action-bar__nav {
+    --tab-width: 4.75rem;
+    @apply relative flex text-sm;
+
+    a {
+      @apply relative flex h-11 items-center justify-center whitespace-nowrap;
+      width: var(--tab-width);
+      transition: color 160ms ease;
+
+      &:is(:hover, :focus-visible, [aria-current]) {
+        @apply text-neutral-950 dark:text-white;
+      }
+
+      &::before {
+        content: "";
+        @apply absolute inset-x-1 inset-y-1.5 rounded-full bg-current;
+        opacity: 0;
+        transform: scale(0.92);
+        transition:
+          opacity 160ms ease,
+          transform 240ms var(--bar-ease);
+      }
+
+      @media (hover: hover) {
+        &:hover::before {
+          opacity: 0.055;
+          transform: scale(1);
+        }
+      }
+    }
+
+    &::after {
+      content: "";
+      @apply pointer-events-none absolute bottom-0.5 h-0.5 w-[18px] rounded-full bg-amber-400;
+      right: calc((var(--tab-width) - 18px) / 2);
+      transition:
+        transform 320ms var(--bar-ease),
+        opacity 160ms ease;
+    }
+
+    &:has(a:first-child[aria-current])::after {
+      transform: translateX(calc(-2 * var(--tab-width)));
+    }
+
+    &:has(a:nth-child(2)[aria-current])::after {
+      transform: translateX(calc(-1 * var(--tab-width)));
+    }
+
+    &:not(:has([aria-current]))::after {
+      opacity: 0;
+    }
+  }
+}
+
+.action-bar__tools {
+  @apply flex items-center justify-self-end gap-0.5;
+
+  button {
+    --button-fg: currentColor;
+    --button-bg-hover: color-mix(in srgb, currentColor 7%, transparent);
+    --button-bg-pressed: color-mix(in srgb, currentColor 12%, transparent);
+    transition:
+      color 160ms ease,
+      background-color 160ms ease,
+      transform 180ms var(--bar-ease);
+
+    &:is(:hover, :focus-visible, [aria-expanded="true"]) {
+      @apply text-neutral-950 dark:text-white;
+      background-color: var(--button-bg-hover);
+    }
+
+    svg {
+      @apply size-[18px];
+    }
+  }
+}
+
+@media (width < 40rem) {
+  .action-bar__inner {
+    @apply flex justify-between pr-2;
+  }
+
+  .action-bar__brand {
+    @apply text-base;
+  }
+
+  .action-bar__menu {
+    @apply relative block;
+  }
+
+  .action-bar__toggle {
+    @apply flex size-11 cursor-pointer flex-col items-center justify-center gap-1.5 rounded-full;
+
+    span {
+      @apply h-0.5 w-5 rounded-full bg-current;
+      transition: transform 260ms var(--bar-ease);
+    }
+
+    &[aria-expanded="true"] {
+      span:first-child {
+        transform: translateY(4px) rotate(45deg);
+      }
+      span:last-child {
+        transform: translateY(-4px) rotate(-45deg);
+      }
+    }
+  }
+
+  .action-bar__panel {
+    @apply absolute top-full right-2 mt-1 block w-64 overflow-y-auto rounded-2xl border border-black/5 bg-white/95 p-2 text-sm shadow-lg shadow-black/10 backdrop-blur-xl;
+    @apply dark:border-white/10 dark:bg-neutral-900/95;
+    max-width: calc(100vw - 2rem);
+    max-height: calc(100dvh - 5rem);
+    visibility: hidden;
+    opacity: 0;
+    transform-origin: top right;
+    transform: translateY(-6px) scale(0.97);
+    transition:
+      opacity 150ms ease,
+      transform 180ms ease,
+      visibility 0s 180ms;
+  }
+
+  .action-bar__toggle[aria-expanded="true"] + .action-bar__panel {
+    visibility: visible;
+    opacity: 1;
+    transform: none;
+    transition:
+      opacity 180ms ease,
+      transform 280ms var(--bar-ease);
+  }
+
+  .action-bar__nav a,
+  .action-bar__tools button {
+    @apply flex h-11 w-full items-center justify-start gap-3 rounded-xl px-3 font-medium;
+
+    svg {
+      @apply m-0 size-[18px] shrink-0;
+    }
+  }
+
+  .action-bar__nav a {
+    @apply hover:bg-neutral-100 dark:hover:bg-neutral-800;
+    transition: background-color 160ms ease;
+
+    &[aria-current] {
+      @apply bg-neutral-100 text-neutral-950 dark:bg-neutral-800 dark:text-white;
+
+      &::after {
+        content: "";
+        @apply ml-auto size-1.5 rounded-full bg-amber-400;
+      }
+    }
+  }
+
+  .action-bar__tools {
+    @apply mt-2 block w-full border-t border-black/5 pt-2 dark:border-white/10;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .action-bar,
+  .action-bar *,
+  .action-bar *::before,
+  .action-bar::before,
+  .action-bar__nav::after {
+    transition: none !important;
   }
 }
