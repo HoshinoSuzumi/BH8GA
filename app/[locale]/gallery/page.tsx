@@ -1,10 +1,10 @@
 import { Main } from "@/app/[locale]/gallery/Main";
-import { Metadata } from "next";
+import { getTranslations } from "next-intl/server";
 
-export const metadata: Metadata = {
-  title: "QSL Gallery",
-  description: "QSL Gallery of BH8GA",
-};
+export async function generateMetadata() {
+  const t = await getTranslations("gallery");
+  return { title: t("title"), description: t("subtitle", { callsign: "BH8GA" }) };
+}
 
 export default function Page() {
   return <Main />;

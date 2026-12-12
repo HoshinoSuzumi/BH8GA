@@ -8,7 +8,7 @@
 
 body {
   @apply relative isolate text-neutral-800 dark:text-neutral-100;
-  --hero-fold: max(29rem, 80svh);
+  --hero-fold: 100dvh;
   --paper: #fdfcf9;
   --paper-pattern: url("/assets/dot-paper.svg");
   background-color: var(--paper);
@@ -16,12 +16,6 @@ body {
 
 .dark body {
   --paper: #111214;
-}
-
-@media (min-width: 32rem) and (max-height: 36rem) {
-  body {
-    --hero-fold: max(17rem, 80svh);
-  }
 }
 
 /* Anchor the paper to the viewport independently of scrolling content and artwork. */

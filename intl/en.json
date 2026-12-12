@@ -213,7 +213,7 @@
     "bilibili": "BiliBili"
   },
   "gallery": {
-    "title": "Gallery",
+    "title": "QSL Cards",
     "subtitle": "{callsign}'s QSL Card Gallery",
     "empty": "No public cards available at the moment"
   }

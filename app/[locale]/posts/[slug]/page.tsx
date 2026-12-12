@@ -121,7 +121,7 @@ export async function generateMetadata({ params }: Params): Promise<Metadata> {
     title,
     metadataBase: new URL("https://bh8.ga"),
     openGraph: {
-      title: `${title} · Timothy Yin`,
+      title: `${title} - Timothy Yin`,
       description: post?.excerpt || content.replace(/<[^>]*>/g, "").slice(0, 200),
       type: "article",
       publishedTime: post?.date,

@@ -16,13 +16,6 @@
   color: var(--hero-gold);
 }
 
-.hero__title {
-  font-size: min(8vw, 4.5rem);
-  font-weight: 700;
-  letter-spacing: -0.045em;
-  line-height: 1.25;
-}
-
 .hero__signature {
   position: relative;
   width: fit-content;
@@ -119,10 +112,6 @@
 }
 
 @media (width < 48rem) {
-  .hero__title {
-    font-size: min(10vw, 3.5rem);
-  }
-
   .hero__signature {
     margin-top: 1.5rem;
   }
@@ -163,10 +152,6 @@
     padding-top: 0;
   }
 
-  .hero__title {
-    font-size: min(7vw, 14svh);
-  }
-
   .hero__signature {
     margin-top: 0.75rem;
     font-size: 1.125rem;
@@ -202,19 +187,30 @@
   }
 }
 
+@media (width < 48rem) {
+  .home .hero__camera {
+    --depth: -0.06;
+    bottom: max(15%, 5rem);
+  }
+}
+
+@media (width < 32rem) and (height >= 41rem) {
+  .home .hero__camera,
+  .home .hero__sparks {
+    bottom: max(18%, 7.5rem);
+  }
+}
+
+@media (min-width: 32rem) and (max-height: 36rem) {
+  .home .hero__camera {
+    bottom: 3.5rem;
+  }
+}
+
 @media (prefers-reduced-motion: no-preference) {
   .hero[data-paused="true"],
   .hero__art[data-offscreen] {
     --loop-state: paused;
-  }
-
-  .hero__title,
-  .hero__title + p {
-    animation: hero-reveal 650ms ease-out 120ms backwards;
-  }
-
-  .hero__title + p {
-    animation-delay: 310ms;
   }
 
   .hero__signature {

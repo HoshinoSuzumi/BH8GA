@@ -213,7 +213,7 @@
     "bilibili": "ビリビリ"
   },
   "gallery": {
-    "title": "ギャラリー",
+    "title": "QSLカード",
     "subtitle": "{callsign}のQSLカードギャラリー",
     "empty": "現在公開されているカードはありません"
   }

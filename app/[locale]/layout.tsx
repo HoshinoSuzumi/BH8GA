@@ -11,7 +11,7 @@ import { notFound } from "next/navigation";
 import { locales } from "@/navigation";
 
 export const metadata: Metadata = {
-  title: { default: "Timothy Yin", template: "%s · Timothy Yin" },
+  title: { default: "Timothy Yin", template: "%s - Timothy Yin" },
   description: `BH8GA's bio and QSOs.`,
 };
 

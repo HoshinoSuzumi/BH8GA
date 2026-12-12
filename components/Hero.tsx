@@ -110,19 +110,3 @@ export function HeroSignature() {
     </p>
   );
 }
-
-export default function Hero({
-  title,
-  subtitle,
-}: {
-  title: ReactNode | string;
-  subtitle?: ReactNode | string;
-}) {
-  return (
-    <HeroFrame>
-      {title}
-      {subtitle}
-      <HeroSignature />
-    </HeroFrame>
-  );
-}

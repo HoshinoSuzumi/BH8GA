@@ -208,7 +208,7 @@
     "bilibili": "哔哩哔哩"
   },
   "gallery": {
-    "title": "展柜",
+    "title": "QSL 卡",
     "subtitle": "{callsign} 的 QSL 卡片展柜",
     "empty": "暂时没有公开的卡片"
   }

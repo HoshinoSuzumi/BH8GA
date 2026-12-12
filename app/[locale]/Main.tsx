@@ -2,23 +2,19 @@
 
 import { noto_sc, pacifico, rubik, saira } from "@/app/[locale]/fonts";
 import TablerCards from "@/components/Icons/TablerCards";
-import { ContactCard } from "@/app/[locale]/ContactCard";
 import TablerBrandGithub from "@/components/Icons/TablerBrandGithub";
-import TablerBrandBilibili from "@/components/Icons/TablerBrandBilibili";
-import TablerBrandSteam from "@/components/Icons/TablerBrandSteam";
 import { Avatar, buttonVariants, Card } from "@heroui/react";
 import Image from "next/image";
 import { Link } from "@/navigation";
 import { useTranslations } from "next-intl";
 import { CardDesign } from "@/app/actions/types";
 import { fetchCardDesigns } from "@/app/actions/card";
-import { ReactNode, useEffect, useState } from "react";
+import { ReactNode, useEffect, useRef, useState } from "react";
 import HomeHero from "./HomeHero";
 import { Post } from "@/app/actions/posts";
 import { PostItem } from "@/components/PostItem";
 import { SectionBlock } from "@/components/SectionBlock";
 import { Footer } from "@/components/Footer";
-import TablerLivePhoto from "@/components/Icons/TablerLivePhoto";
 
 const FloatCard = ({
   label,
@@ -63,15 +59,44 @@ export default function Main({
 }) {
   const t = useTranslations("home");
   const [cards, setCards] = useState<CardDesign[]>();
+  const content = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    const motion = window.matchMedia("(prefers-reduced-motion: no-preference)");
+    const observer = new IntersectionObserver((entries) => {
+      for (const entry of entries) {
+        if (!entry.isIntersecting) continue;
+        observer.unobserve(entry.target);
+        if (motion.matches && !entry.target.matches(":focus-within")) {
+          entry.target.animate(
+            [
+              { opacity: 0, transform: "translateY(20px)" },
+              { opacity: 1, transform: "none" },
+            ],
+            { duration: 560, easing: "cubic-bezier(0.22, 1, 0.36, 1)" },
+          );
+        }
+      }
+    });
+    content.current
+      ?.querySelectorAll(":scope > section")
+      .forEach((section) => observer.observe(section));
+    return () => observer.disconnect();
+  }, []);
 
   useEffect(() => {
     fetchCardDesigns().then(setCards);
   }, []);
 
   return (
-    <main className="min-h-screen py-16 relative">
+    <main className="home min-h-screen py-16 relative">
       <HomeHero />
-      <div className={`container max-w-[762px] p-4 md:p-0 md:pt-8 space-y-12 ${noto_sc.className}`}>
+      <div
+        id="about"
+        ref={content}
+        tabIndex={-1}
+        className={`container max-w-[762px] scroll-mt-16 p-4 md:p-0 md:pt-8 space-y-12 ${noto_sc.className}`}
+      >
         <SectionBlock title={t("about", { callsign: "Timothy Yin" })}>
           <article>
             <FloatCard
@@ -120,52 +145,6 @@ export default function Main({
               ) : null}
             </p>
           </article>
-        </SectionBlock>
-
-        <SectionBlock title={t("find_me")}>
-          <div className={"grid grid-cols-2 md:grid-cols-4 gap-4"}>
-            <ContactCard
-              title={"GitHub"}
-              content={"HoshinoSuzumi"}
-              href={"https://github.com/HoshinoSuzumi"}
-              icon={
-                <TablerBrandGithub
-                  className={"absolute -right-1 bottom-0 text-primary-800 text-5xl opacity-25"}
-                />
-              }
-            />
-            <ContactCard
-              notoFont
-              title={t("bilibili")}
-              content={"星野鈴美"}
-              href={"https://space.bilibili.com/158985588"}
-              icon={
-                <TablerBrandBilibili
-                  className={"absolute -right-1 bottom-0 text-primary-800 text-5xl opacity-25"}
-                />
-              }
-            />
-            <ContactCard
-              title={"Steam"}
-              content={"Hoshino_suzumi"}
-              href={"https://steamcommunity.com/id/Hoshino_suzumi/"}
-              icon={
-                <TablerBrandSteam
-                  className={"absolute -right-1 bottom-0 text-primary-800 text-5xl opacity-25"}
-                />
-              }
-            />
-            <ContactCard
-              title={"Chronoframe"}
-              content={"Gallery"}
-              href={"https://lens.bh8.ga"}
-              icon={
-                <TablerLivePhoto
-                  className={"absolute -right-1 bottom-0 text-primary-800 text-5xl opacity-25"}
-                />
-              }
-            />
-          </div>
         </SectionBlock>
 
         <SectionBlock title={t("works")}>
@@ -342,13 +321,7 @@ export default function Main({
         <SectionBlock title={t("blog.title")}>
           <ul className={`w-full ${noto_sc.className}`}>
             {posts.map((post, index) => (
-              <PostItem
-                classNames={"fade-up-in"}
-                style={{ animationDelay: `${index * 200}ms` }}
-                post={post}
-                key={index}
-                isExternal={post.external}
-              />
+              <PostItem post={post} key={index} isExternal={post.external} />
             ))}
           </ul>
         </SectionBlock>

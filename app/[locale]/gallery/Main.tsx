@@ -1,7 +1,7 @@
 "use client";
 
 import { Chip, Spinner } from "@heroui/react";
-import Hero from "@/components/Hero";
+import Image from "next/image";
 import { Footer } from "@/components/Footer";
 import { noto_sc, saira } from "@/app/[locale]/fonts";
 import { useTranslations } from "next-intl";
@@ -32,7 +32,7 @@ const QSLDesign = ({ card }: { card: CardDesignWithImageUrl }) => {
           alt={card.name || "QSL Image"}
           className="rounded-lg object-cover shadow-lg"
           fill
-          sizes="(max-width: 1024px) 100vw, (max-width: 1280px) 50vw, 33vw"
+          sizes="(max-width: 639px) 100vw, (max-width: 1024px) 50vw, 468px"
           unoptimized
           src={card.image_url}
         />
@@ -42,7 +42,39 @@ const QSLDesign = ({ card }: { card: CardDesignWithImageUrl }) => {
   );
 };
 
-import Image from "next/image";
+function Postmark() {
+  return (
+    <svg
+      aria-hidden="true"
+      className="w-24 shrink-0 -rotate-6 text-amber-600/80 sm:w-32 dark:text-amber-400/80"
+      viewBox="0 0 148 80"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.7"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    >
+      {[28, 39, 50].map((height) => (
+        <path key={height} d={`M3 ${height} q12 -6 24 0 t24 0 t24 0`} />
+      ))}
+      <circle cx="107" cy="40" r="36" />
+      <circle cx="107" cy="40" r="31" strokeDasharray="1 4" />
+      <path d="M84 33h46m-46 16h46M93 29l10-11 9 11m-4-5 5-5 8 10m-22 26q8 7 16 0m-12 5q4 3 8 0" />
+      <text
+        x="107"
+        y="46"
+        textAnchor="middle"
+        fill="currentColor"
+        stroke="none"
+        fontWeight="700"
+        fontSize="14"
+        letterSpacing="1"
+      >
+        BH8GA
+      </text>
+    </svg>
+  );
+}
 
 export const Main = () => {
   const t = useTranslations();
@@ -54,38 +86,35 @@ export const Main = () => {
   const visibleCards = cards?.filter((card) => card.status !== "disabled");
 
   return (
-    <main className="relative min-h-screen py-16">
-      <Hero
-        title={
-          <h1 className={`hero__title ${saira.className}`}>
-            <span className="hero__accent">QSL</span>&nbsp;{t("gallery.title")}
-          </h1>
-        }
-        subtitle={
-          <p
-            className={`mt-2 text-sm font-medium text-neutral-600 dark:text-neutral-400 ${saira.className}`}
-          >
-            {t("gallery.subtitle", { callsign: "BH8GA" })}
-          </p>
-        }
-      />
-      <div
-        className={`container space-y-12 p-4 md:p-0 md:pt-8 xl:max-w-[1280px] ${saira.className} ${noto_sc.className}`}
+    <main className={`mx-auto min-h-screen max-w-5xl px-4 py-16 sm:px-8 ${noto_sc.className}`}>
+      <header
+        className={`flex items-center justify-between gap-3 py-5 sm:pt-10 sm:pb-7 ${saira.className}`}
       >
+        <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
+          <h1 className="text-3xl font-bold tracking-tight sm:text-4xl">{t("gallery.title")}</h1>
+          {visibleCards && (
+            <span className="text-sm font-medium text-neutral-500 dark:text-neutral-400">
+              {t("home.my_qsl_count", { count: visibleCards.length })}
+            </span>
+          )}
+        </div>
+        <Postmark />
+      </header>
+      <div className="space-y-12">
         {error || !cards ? (
           <div className="flex h-48 items-center justify-center">
             {error ? (
-              <h1 className="text-xl font-semibold">{t("gallery.empty")}</h1>
+              <p className="text-xl font-semibold">{t("gallery.empty")}</p>
             ) : (
               <Spinner aria-label="Loading card designs" size="lg" />
             )}
           </div>
         ) : visibleCards?.length === 0 ? (
           <div className="flex h-48 items-center justify-center">
-            <h1 className="text-xl font-semibold">{t("gallery.empty")}</h1>
+            <p className="text-xl font-semibold">{t("gallery.empty")}</p>
           </div>
         ) : (
-          <div className="grid grid-cols-1 gap-8 lg:grid-cols-2 xl:grid-cols-3">
+          <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 sm:gap-6">
             {visibleCards?.map((card) => (
               <QSLDesign card={card} key={card.id} />
             ))}
