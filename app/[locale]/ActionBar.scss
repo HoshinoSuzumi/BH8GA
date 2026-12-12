@@ -66,7 +66,7 @@
 
 @media (min-width: 40rem) {
   .action-bar__nav {
-    --tab-width: 4.75rem;
+    --tab-width: clamp(4.5rem, 11.5vw, 5.5rem);
     @apply relative flex text-sm;
 
     a {
@@ -99,18 +99,16 @@
     &::after {
       content: "";
       @apply pointer-events-none absolute bottom-0.5 h-0.5 w-[18px] rounded-full bg-amber-400;
-      right: calc((var(--tab-width) - 18px) / 2);
+      left: calc((var(--tab-width) - 18px) / 2);
       transition:
         transform 320ms var(--bar-ease),
         opacity 160ms ease;
     }
 
-    &:has(a:first-child[aria-current])::after {
-      transform: translateX(calc(-2 * var(--tab-width)));
-    }
-
-    &:has(a:nth-child(2)[aria-current])::after {
-      transform: translateX(calc(-1 * var(--tab-width)));
+    @for $index from 2 through 4 {
+      &:has(a:nth-child(#{$index})[aria-current])::after {
+        transform: translateX(calc(#{$index - 1} * var(--tab-width)));
+      }
     }
 
     &:not(:has([aria-current]))::after {

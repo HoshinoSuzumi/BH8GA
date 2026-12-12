@@ -167,9 +167,16 @@
     "resume_titles": "Resume headline rotation and illustration animations",
     "about": "About {callsign}",
     "find_me": "Find Me",
-    "works": "Created by me",
+    "aboutNav": "About",
+    "latest": "Latest writing",
+    "readingTime": "{minutes} min read",
+    "works": "Portfolio",
+    "intro": "I’m Timothy Yin, an independent front-end developer based in Chongqing. I started building websites in 2017. These days I use TypeScript, React and Vue to make tools I want to use.",
+    "radio": "Away from the keyboard, I take photos and meet people over the air. My amateur radio call sign is BH8GA and my grid square is OL39.",
+    "motto": "I like to act on little ideas while they’re fresh. If I want to read a book, I open it to the first page. If I want to build something, I write the first line of code.",
+    "photos": "Photography",
     "footprint": "Footprint",
-    "recently_songs": "Recently Played",
+    "recently_songs": "On repeat",
     "all_posts": "All Posts",
     "proj": {
       "me": "Independent front-end developer, engaged in front-end technology since 2017. My main tech stack includes Vue, React, and Node, and I am proficient in front-end technologies such as TypeScript and Sass. As of now, I continue to embrace open source as an independent developer, creating better experiences in my areas of interest. An amateur radio enthusiast with a special call sign: BH8GA, looking forward to meeting you on the air.",
@@ -213,6 +220,7 @@
     "bilibili": "BiliBili"
   },
   "gallery": {
+    "viewAll": "View all",
     "title": "QSL Cards",
     "subtitle": "{callsign}'s QSL Card Gallery",
     "empty": "No public cards available at the moment"

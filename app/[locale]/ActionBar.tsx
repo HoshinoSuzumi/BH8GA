@@ -129,6 +129,25 @@ export const ActionBar = ({ locale }: { locale: string }) => {
                 <TablerCards aria-hidden="true" className="sm:hidden" />
                 {t("gallery.title")}
               </Link>
+              <Link
+                href="/about"
+                onNavigate={closeMenu}
+                aria-current={pathname === "/about" ? "page" : undefined}
+              >
+                <svg
+                  aria-hidden="true"
+                  className="sm:hidden"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="2"
+                  strokeLinecap="round"
+                >
+                  <circle cx="12" cy="7" r="4" />
+                  <path d="M4 21v-2a5 5 0 0 1 5-5h6a5 5 0 0 1 5 5v2" />
+                </svg>
+                {t("home.aboutNav")}
+              </Link>
             </nav>
             <div className="action-bar__tools">
               <LanguageChanger locale={locale} />

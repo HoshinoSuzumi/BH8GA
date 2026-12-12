@@ -61,20 +61,20 @@ function SocialLinks() {
   );
 }
 
-function scrollToAbout() {
-  const about = document.getElementById("about");
-  if (!about) return;
+function scrollToContent() {
+  const content = document.getElementById("home-content");
+  if (!content) return;
 
-  about.focus({ preventScroll: true });
+  content.focus({ preventScroll: true });
   const lenis = Lenis.get(document.documentElement);
   if (lenis) {
-    lenis.scrollTo(about, {
+    lenis.scrollTo(content, {
       duration: 0.95,
       easing: (progress) => (1 - Math.cos(Math.PI * progress)) / 2,
     });
   } else {
     const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    about.scrollIntoView({ behavior: reduced ? "instant" : "smooth" });
+    content.scrollIntoView({ behavior: reduced ? "instant" : "smooth" });
   }
 }
 
@@ -129,8 +129,8 @@ export default function HomeHero() {
         <button
           className={styles.down}
           type="button"
-          onClick={scrollToAbout}
-          aria-label={t("about", { callsign: "Timothy Yin" })}
+          onClick={scrollToContent}
+          aria-label={t("latest")}
         >
           <svg
             aria-hidden="true"

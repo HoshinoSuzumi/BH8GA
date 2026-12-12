@@ -1,15 +1,16 @@
 import Main from "./Main";
 import { getPublishedPosts } from "@/app/actions/posts";
+import { estimateReadingTime } from "@/lib/estimateReadingTime";
 
 export const dynamic = "force-dynamic";
 
-export default async function Home({ params }: { params: Promise<{ locale: string }> }) {
-  const { locale } = await params;
+export default async function Home() {
   const posts = await getPublishedPosts();
-
-  return (
-    <>
-      <Main params={{ locale: locale }} posts={posts} />
-    </>
-  );
+  const latest = posts.slice(0, 5).map(({ title, slug, date, content }) => ({
+    title,
+    slug,
+    date,
+    minutes: Math.max(1, estimateReadingTime(content)),
+  }));
+  return <Main posts={latest} />;
 }

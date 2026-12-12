@@ -162,28 +162,35 @@
     "resume_titles": "继续标题轮换和插图动画",
     "about": "关于 {callsign}",
     "find_me": "找到我",
-    "works": "我创造的",
+    "aboutNav": "关于",
+    "latest": "近期文章",
+    "readingTime": "{minutes} 分钟",
+    "works": "作品集",
+    "intro": "我是 Timothy Yin，住在重庆的独立前端开发者。2017 年开始写网页，平时用 TypeScript、React 和 Vue 做自己想用的工具。",
+    "radio": "离开键盘，我喜欢拍照，也喜欢在电波里遇见远方的朋友。我的业余无线电呼号是 BH8GA，网格定位是 OL39。",
+    "motto": "我喜欢把一个小念头尽快做出来。想读的书，先翻开第一页。想做的东西，先写下第一行代码。趁着还有兴致，就动手吧。",
+    "photos": "摄影集",
     "footprint": "足迹",
-    "recently_songs": "最近听的歌",
+    "recently_songs": "最近在听",
     "all_posts": "所有文章",
     "proj": {
       "me": "独立前端开发者，自 2017 年开始接触前端技术。主要技术栈为 Vue、React、Node，熟悉 TypeScript、Sass 等前端技术。截至目前仍以独立开发者的身份拥抱开源，在自己的兴趣爱好领域中创造更好的体验。爱好业余无线电通信，拥有一个特别的呼号：BH8GA，期待与你空中相遇。",
       "try_it": "访问",
       "chronoframe": {
         "name": "ChronoFrame",
-        "desc": "自部署个人照片画廊，支持 LivePhoto 和照片地图",
+        "desc": "自托管的摄影集，支持实况照片和照片地图。",
         "title1": "时光、相框，与回忆",
         "title2": "向大家展示你的感动瞬间"
       },
       "ctfever": {
         "name": "CTFever",
-        "desc": "为 CTFer 和所有人准备的绝赞工具箱",
+        "desc": "为 CTF 比赛准备的在线工具箱。",
         "title1": "夺下你的第一面旗帜",
         "title2": "由强大的工具赋能"
       },
       "hamset": {
         "name": "HAM Set 火腿套餐",
-        "desc": "强大的业余无线电在线工具箱",
+        "desc": "查卫星、练题、定位网格的业余无线电工具箱。",
         "title1": "成为一名专业的 HAM",
         "title2": "与 HAM Set 一起"
       },
@@ -208,6 +215,7 @@
     "bilibili": "哔哩哔哩"
   },
   "gallery": {
+    "viewAll": "查看全部",
     "title": "QSL 卡",
     "subtitle": "{callsign} 的 QSL 卡片展柜",
     "empty": "暂时没有公开的卡片"
