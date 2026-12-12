@@ -3,6 +3,7 @@ import "lenis/dist/lenis.css";
 import "./globals.css";
 import { ReactNode } from "react";
 import { noto_sc } from "@/app/[locale]/fonts";
+import { PaperEffects } from "./PaperEffects";
 import { ActionBar } from "@/app/[locale]/ActionBar";
 import { Providers, RouteContent } from "@/app/[locale]/providers";
 import { NextIntlClientProvider } from "next-intl";
@@ -51,6 +52,7 @@ export default async function RootLayout({
         <link rel="me" href="https://mas.uniiem.com/@HoshinoSuzumi" />
       </head>
       <body className={noto_sc.className}>
+        <PaperEffects />
         <a rel="me" href="https://mas.uniiem.com/@HoshinoSuzumi" style={{ display: "none" }}>
           Mastodon
         </a>

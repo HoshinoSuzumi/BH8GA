@@ -68,3 +68,50 @@ body:has(.hero)::before {
 .pattern {
   background-image: var(--paper-pattern);
 }
+
+/* The spark centers match the gold stars in the fixed 384px paper tile. */
+.paper-effects {
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  overflow: clip;
+  pointer-events: none;
+  opacity: 0.78;
+}
+
+.paper-effects i {
+  position: absolute;
+  width: 16px;
+  height: 16px;
+  margin: -8px;
+  background: #ffb62b;
+  clip-path: polygon(50% 0, 62% 36%, 100% 50%, 62% 62%, 50% 100%, 38% 62%, 0 50%, 38% 36%);
+  animation: paper-spark 9s ease-in-out infinite;
+}
+
+@keyframes paper-spark {
+  0%,
+  32%,
+  100% {
+    opacity: 0;
+    transform: scale(0.5);
+  }
+  15% {
+    opacity: 0.85;
+    transform: scale(1.05);
+  }
+}
+
+body:not(:has(.hero)) .paper-effects {
+  mask-image: linear-gradient(to right, black, #0003 30% 70%, black);
+}
+
+body:has(.hero[data-paused="true"]) .paper-effects {
+  visibility: hidden;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .paper-effects {
+    display: none;
+  }
+}
