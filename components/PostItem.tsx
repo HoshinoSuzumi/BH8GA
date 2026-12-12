@@ -3,7 +3,6 @@
 import { Post } from "@/app/actions/posts";
 import { useTranslations } from "next-intl";
 import { CSSProperties } from "react";
-import { estimateReadingTime } from "@/lib/estimateReadingTime";
 import { Tooltip } from "@heroui/react";
 import TablerBrain from "@/components/Icons/TablerBrain";
 import { Link } from "@/navigation";
@@ -16,13 +15,13 @@ export const PostItem = ({
   classNames,
   style,
 }: {
-  post: Post;
+  post: Omit<Post, "content"> & { minutes: number };
   isExternal?: boolean;
   classNames?: string;
   style?: CSSProperties;
 }) => {
   const t = useTranslations("home.blog");
-  const readingTime = estimateReadingTime(post.content);
+  const readingTime = post.minutes;
 
   return (
     <li

@@ -4,13 +4,14 @@ import "./globals.css";
 import { ReactNode } from "react";
 import { noto_sc } from "@/app/[locale]/fonts";
 import { ActionBar } from "@/app/[locale]/ActionBar";
-import { Providers } from "@/app/[locale]/providers";
+import { Providers, RouteContent } from "@/app/[locale]/providers";
 import { NextIntlClientProvider } from "next-intl";
-import { getMessages } from "next-intl/server";
+import { getMessages, setRequestLocale } from "next-intl/server";
 import { notFound } from "next/navigation";
 import { locales } from "@/navigation";
 
 export const metadata: Metadata = {
+  metadataBase: new URL("https://bh8.ga"),
   title: { default: "Timothy Yin", template: "%s - Timothy Yin" },
   description: `BH8GA's bio and QSOs.`,
 };
@@ -21,6 +22,11 @@ export const viewport: Viewport = {
   maximumScale: 1,
   userScalable: false,
 };
+
+export function generateStaticParams() {
+  // Builds without database credentials defer generation until the first request.
+  return process.env.POSTGRES_URL ? locales.map((locale) => ({ locale })) : [];
+}
 
 export default async function RootLayout({
   children,
@@ -35,6 +41,7 @@ export default async function RootLayout({
     notFound();
   }
 
+  setRequestLocale(locale);
   const messages = await getMessages({ locale });
 
   // noinspection HtmlRequiredTitleElement
@@ -50,7 +57,7 @@ export default async function RootLayout({
         <NextIntlClientProvider locale={locale} messages={messages}>
           <Providers>
             <ActionBar locale={locale} />
-            <div className={"px-0 sm:px-2"}>{children}</div>
+            <RouteContent>{children}</RouteContent>
           </Providers>
         </NextIntlClientProvider>
       </body>

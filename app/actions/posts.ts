@@ -3,6 +3,7 @@
 import { createKysely } from "@vercel/postgres-kysely";
 import { DB } from "@/types/database";
 import { NewPost, PostRecord, PostUpdate } from "@/app/actions/types";
+import { revalidatePath } from "next/cache";
 import dayjs from "@/app/dayjs";
 import md2html from "@/lib/md2html";
 
@@ -33,13 +34,16 @@ const toPost = (record: PostRecord): Post => ({
   content: record.content,
 });
 
-export const getPublishedPosts = async (): Promise<Post[]> => {
-  const records = await getDatabase()
+export const getPublishedSlugs = async () =>
+  getDatabase().selectFrom("ga_posts").select("slug").where("status", "=", "published").execute();
+
+export const getPublishedPosts = async (limit?: number): Promise<Post[]> => {
+  const query = getDatabase()
     .selectFrom("ga_posts")
     .selectAll()
     .where("status", "=", "published")
-    .orderBy("published_at", "desc")
-    .execute();
+    .orderBy("published_at", "desc");
+  const records = await (limit ? query.limit(limit) : query).execute();
   return records.map(toPost);
 };
 
@@ -69,24 +73,34 @@ export const getPostById = async (id: string) => {
     .executeTakeFirst();
 };
 
+function refreshPosts() {
+  revalidatePath("/[locale]", "page");
+  revalidatePath("/[locale]/posts", "page");
+  revalidatePath("/[locale]/posts/[slug]", "page");
+}
+
 export const createPost = async (post: NewPost) => {
-  return await getDatabase()
+  const result = await getDatabase()
     .insertInto("ga_posts")
     .values(post)
     .returning("id")
     .executeTakeFirstOrThrow();
+  refreshPosts();
+  return result;
 };
 
 export const updatePost = async (id: string, post: PostUpdate) => {
-  return await getDatabase()
+  const result = await getDatabase()
     .updateTable("ga_posts")
     .set({ ...post, update_at: new Date() })
     .where("id", "=", id)
     .execute();
+  refreshPosts();
+  return result;
 };
 
 export const setPostStatus = async (id: string, status: string) => {
-  return await getDatabase()
+  const result = await getDatabase()
     .updateTable("ga_posts")
     .set({
       status,
@@ -95,10 +109,14 @@ export const setPostStatus = async (id: string, status: string) => {
     })
     .where("id", "=", id)
     .execute();
+  refreshPosts();
+  return result;
 };
 
 export const deletePost = async (id: string) => {
-  return await getDatabase().deleteFrom("ga_posts").where("id", "=", id).execute();
+  const result = await getDatabase().deleteFrom("ga_posts").where("id", "=", id).execute();
+  refreshPosts();
+  return result;
 };
 
 export const renderMarkdown = async (markdown: string) => md2html(markdown);

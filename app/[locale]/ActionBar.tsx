@@ -52,7 +52,7 @@ export const ActionBar = ({ locale }: { locale: string }) => {
     const handleScroll = () => {
       const y = Math.max(0, window.scrollY);
       setScrolled(y > 12);
-      if (!inBlog) return;
+      if (!pathname.startsWith("/posts/")) return;
 
       // Accumulate small movements so trackpad jitter won't toggle the bar.
       const delta = y - previousY;
@@ -65,7 +65,7 @@ export const ActionBar = ({ locale }: { locale: string }) => {
 
     window.addEventListener("scroll", handleScroll, { passive: true });
     return () => window.removeEventListener("scroll", handleScroll);
-  }, [inBlog, pathname, locale]);
+  }, [pathname, locale]);
 
   return (
     <header className="action-bar" data-scrolled={scrolled} data-hidden={hidden}>
@@ -74,6 +74,7 @@ export const ActionBar = ({ locale }: { locale: string }) => {
       )}
       <div className="action-bar__inner">
         <Link
+          prefetch
           className={`action-bar__brand ${saira.className}`}
           href="/"
           onNavigate={closeMenu}
@@ -99,6 +100,7 @@ export const ActionBar = ({ locale }: { locale: string }) => {
           <div id="site-navigation" className="action-bar__panel">
             <nav className="action-bar__nav">
               <Link
+                prefetch
                 href="/"
                 onNavigate={closeMenu}
                 aria-current={pathname === "/" ? "page" : undefined}
@@ -117,11 +119,17 @@ export const ActionBar = ({ locale }: { locale: string }) => {
                 </svg>
                 {t("home.blog.home")}
               </Link>
-              <Link href="/posts" onNavigate={closeMenu} aria-current={inBlog ? "page" : undefined}>
+              <Link
+                prefetch
+                href="/posts"
+                onNavigate={closeMenu}
+                aria-current={inBlog ? "page" : undefined}
+              >
                 <TablerArticle aria-hidden="true" className="sm:hidden" />
                 {t("home.blog.title")}
               </Link>
               <Link
+                prefetch
                 href="/gallery"
                 onNavigate={closeMenu}
                 aria-current={pathname === "/gallery" ? "page" : undefined}
@@ -130,6 +138,7 @@ export const ActionBar = ({ locale }: { locale: string }) => {
                 {t("gallery.title")}
               </Link>
               <Link
+                prefetch
                 href="/about"
                 onNavigate={closeMenu}
                 aria-current={pathname === "/about" ? "page" : undefined}

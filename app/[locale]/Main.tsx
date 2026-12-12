@@ -2,7 +2,7 @@
 
 import Image from "next/image";
 import { useTranslations } from "next-intl";
-import { useEffect, useRef, useState } from "react";
+import { Suspense, use, useEffect, useRef, useState } from "react";
 import useSWR from "swr";
 import type { Post } from "@/app/actions/posts";
 import type { CardDesignWithImageUrl } from "@/app/actions/types";
@@ -134,7 +134,46 @@ function Playlist() {
 
 type RecentPost = Pick<Post, "slug" | "title" | "date"> & { minutes: number };
 
-export default function Main({ posts }: { posts: RecentPost[] }) {
+function RecentArticles({ data }: { data: Promise<RecentPost[]> }) {
+  const t = useTranslations("home");
+  const posts = use(data);
+  return (
+    <>
+      <ul className={styles.articles}>
+        {posts.map((post) => (
+          <li key={post.slug}>
+            <Link href={`/posts/${post.slug}`}>
+              <time className={saira.className} dateTime={post.date.slice(0, 10)}>
+                {post.date.slice(0, 10).replaceAll("-", ".")}
+              </time>
+              <span>{post.title}</span>
+              <small className={styles.duration}>
+                <svg
+                  aria-hidden="true"
+                  width="14"
+                  height="14"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="1.7"
+                  strokeLinecap="round"
+                >
+                  <circle cx="12" cy="12" r="9" />
+                  <path d="M12 7v5l3 2" />
+                </svg>
+                {t("readingTime", { minutes: post.minutes })}
+              </small>
+              <Arrow />
+            </Link>
+          </li>
+        ))}
+      </ul>
+      {!posts.length && <p>{t("blog.empty")}</p>}
+    </>
+  );
+}
+
+export default function Main({ posts }: { posts: Promise<RecentPost[]> }) {
   const t = useTranslations("home");
   const content = useRef<HTMLDivElement>(null);
   useEffect(() => {
@@ -172,36 +211,9 @@ export default function Main({ posts }: { posts: RecentPost[] }) {
                 {t("all_posts")} <Arrow />
               </Link>
             </div>
-            <ul className={styles.articles}>
-              {posts.map((post) => (
-                <li key={post.slug}>
-                  <Link href={`/posts/${post.slug}`}>
-                    <time className={saira.className} dateTime={post.date.slice(0, 10)}>
-                      {post.date.slice(0, 10).replaceAll("-", ".")}
-                    </time>
-                    <span>{post.title}</span>
-                    <small className={styles.duration}>
-                      <svg
-                        aria-hidden="true"
-                        width="14"
-                        height="14"
-                        viewBox="0 0 24 24"
-                        fill="none"
-                        stroke="currentColor"
-                        strokeWidth="1.7"
-                        strokeLinecap="round"
-                      >
-                        <circle cx="12" cy="12" r="9" />
-                        <path d="M12 7v5l3 2" />
-                      </svg>
-                      {t("readingTime", { minutes: post.minutes })}
-                    </small>
-                    <Arrow />
-                  </Link>
-                </li>
-              ))}
-            </ul>
-            {!posts.length && <p>{t("blog.empty")}</p>}
+            <Suspense fallback={null}>
+              <RecentArticles data={posts} />
+            </Suspense>
           </section>
           <aside>
             <CardShelf />

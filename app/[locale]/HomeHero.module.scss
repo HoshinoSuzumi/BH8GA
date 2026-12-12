@@ -223,10 +223,10 @@
   }
 
   .line[aria-hidden="false"] > span {
-    animation: rise 620ms var(--settle) 120ms backwards;
+    animation: rise 480ms var(--settle) backwards;
 
     &:last-child {
-      animation-delay: 195ms;
+      animation-delay: 65ms;
     }
   }
 
@@ -236,7 +236,7 @@
   }
 
   .subtitle {
-    animation: reveal 620ms var(--settle) 310ms backwards;
+    animation: reveal 480ms var(--settle) 130ms backwards;
   }
 }
 

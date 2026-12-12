@@ -1,6 +1,6 @@
 "use client";
 
-import { Chip, Spinner } from "@heroui/react";
+import { Chip } from "@heroui/react";
 import Image from "next/image";
 import { Footer } from "@/components/Footer";
 import { noto_sc, saira } from "@/app/[locale]/fonts";
@@ -76,14 +76,30 @@ function Postmark() {
   );
 }
 
-export const Main = () => {
+export const Main = ({
+  initialCards,
+  generatedAt,
+}: {
+  initialCards: CardDesignWithImageUrl[];
+  generatedAt: number;
+}) => {
   const t = useTranslations();
-  const { data: cards, error } = useSWR<CardDesignWithImageUrl[]>(
+  const { data: cards = initialCards } = useSWR<CardDesignWithImageUrl[]>(
     "/api/card/design",
-    (url: string) => fetch(url).then((res) => res.json()),
+    async (url: string) => {
+      const res = await fetch(url);
+      if (!res.ok) throw new Error(res.statusText);
+      return res.json();
+    },
+    {
+      fallbackData: initialCards,
+      // Keep the original image requests in flight while the signed URLs are fresh.
+      revalidateOnMount: Date.now() - generatedAt > 15 * 60 * 1000,
+      refreshInterval: 30 * 60 * 1000,
+    },
   );
 
-  const visibleCards = cards?.filter((card) => card.status !== "disabled");
+  const visibleCards = cards.filter((card) => card.status !== "disabled");
 
   return (
     <main className={`mx-auto min-h-screen max-w-5xl px-4 py-16 sm:px-8 ${noto_sc.className}`}>
@@ -101,21 +117,13 @@ export const Main = () => {
         <Postmark />
       </header>
       <div className="space-y-12">
-        {error || !cards ? (
-          <div className="flex h-48 items-center justify-center">
-            {error ? (
-              <p className="text-xl font-semibold">{t("gallery.empty")}</p>
-            ) : (
-              <Spinner aria-label="Loading card designs" size="lg" />
-            )}
-          </div>
-        ) : visibleCards?.length === 0 ? (
+        {visibleCards.length === 0 ? (
           <div className="flex h-48 items-center justify-center">
             <p className="text-xl font-semibold">{t("gallery.empty")}</p>
           </div>
         ) : (
           <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 sm:gap-6">
-            {visibleCards?.map((card) => (
+            {visibleCards.map((card) => (
               <QSLDesign card={card} key={card.id} />
             ))}
           </div>

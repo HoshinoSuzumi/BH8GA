@@ -115,6 +115,8 @@ export function DashboardShell({ children }: { children: ReactNode }) {
               key={item.key}
               id={item.key}
               textValue={item.label}
+              onHoverStart={() => router.prefetch(item.key)}
+              onFocus={() => router.prefetch(item.key)}
               className={
                 item.key === activeKey
                   ? "bg-neutral-200 font-medium dark:bg-neutral-800"
@@ -146,7 +148,9 @@ export function DashboardShell({ children }: { children: ReactNode }) {
       </aside>
 
       <div className="md:pl-60">
-        <div className="mx-auto w-full max-w-[1280px] p-4 md:p-8">{children}</div>
+        <div data-dashboard-content className="mx-auto w-full max-w-[1280px] p-4 md:p-8">
+          {children}
+        </div>
       </div>
 
       <Drawer state={drawer}>

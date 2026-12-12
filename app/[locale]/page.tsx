@@ -2,15 +2,18 @@ import Main from "./Main";
 import { getPublishedPosts } from "@/app/actions/posts";
 import { estimateReadingTime } from "@/lib/estimateReadingTime";
 
-export const dynamic = "force-dynamic";
+export const revalidate = 3600;
 
-export default async function Home() {
-  const posts = await getPublishedPosts();
-  const latest = posts.slice(0, 5).map(({ title, slug, date, content }) => ({
+async function recentPosts() {
+  const posts = await getPublishedPosts(5);
+  return posts.map(({ title, slug, date, content }) => ({
     title,
     slug,
     date,
     minutes: Math.max(1, estimateReadingTime(content)),
   }));
-  return <Main posts={latest} />;
+}
+
+export default function Home() {
+  return <Main posts={recentPosts()} />;
 }

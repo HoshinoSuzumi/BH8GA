@@ -1,17 +1,28 @@
 import "./page.scss";
-import { getPublishedPostBySlug } from "@/app/actions/posts";
+import { cache } from "react";
+import { getPublishedPostBySlug, getPublishedSlugs } from "@/app/actions/posts";
 import md2html from "@/lib/md2html";
 import { rubik } from "@/app/[locale]/fonts";
 import dayjs from "@/app/dayjs";
 import { estimateReadingTime } from "@/lib/estimateReadingTime";
 import { useTranslations } from "next-intl";
-import { getTranslations } from "next-intl/server";
+import { getTranslations, setRequestLocale } from "next-intl/server";
 import { Metadata } from "next";
 import { Breads } from "@/components/Breads";
 import { Footer } from "@/components/Footer";
 import { MiniLink } from "@/components/MiniLink";
 
-export const dynamic = "force-dynamic";
+export const revalidate = 3600;
+
+export async function generateStaticParams() {
+  if (!process.env.POSTGRES_URL) return [];
+  return getPublishedSlugs();
+}
+
+const getArticle = cache(async (slug: string) => {
+  const post = await getPublishedPostBySlug(slug);
+  return post && { ...post, html: await md2html(post.content) };
+});
 
 const Datetime = ({ date }: { date: string }) => {
   "use client";
@@ -44,8 +55,9 @@ const BreadCrumbs = () => {
 };
 
 export default async function Post({ params }: Params) {
-  const { slug } = await params;
-  const post = await getPublishedPostBySlug(slug);
+  const { slug, locale } = await params;
+  setRequestLocale(locale);
+  const post = await getArticle(slug);
 
   if (!post) {
     const t = await getTranslations("home.blog");
@@ -56,7 +68,7 @@ export default async function Post({ params }: Params) {
     );
   }
 
-  const content = await md2html(post.content);
+  const content = post.html;
   const readingTime = estimateReadingTime(post.content);
 
   return (
@@ -99,13 +111,15 @@ export default async function Post({ params }: Params) {
 
 type Params = {
   params: Promise<{
+    locale: string;
     slug: string;
   }>;
 };
 
 export async function generateMetadata({ params }: Params): Promise<Metadata> {
-  const { slug } = await params;
-  const post = await getPublishedPostBySlug(slug);
+  const { slug, locale } = await params;
+  setRequestLocale(locale);
+  const post = await getArticle(slug);
 
   if (!post) {
     return {
@@ -113,7 +127,7 @@ export async function generateMetadata({ params }: Params): Promise<Metadata> {
     };
   }
 
-  const content = await md2html(post.content);
+  const content = post.html;
 
   const title = post.title || "文章不存在";
 

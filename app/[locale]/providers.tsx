@@ -1,7 +1,8 @@
 "use client";
 
 import Lenis from "lenis";
-import { type ReactNode, useEffect } from "react";
+import { type ReactNode, useEffect, useLayoutEffect, useRef } from "react";
+import { usePathname } from "next/navigation";
 import { ThemeProvider as NextThemesProvider } from "next-themes";
 
 function useSmoothWheel() {
@@ -37,6 +38,35 @@ function useSmoothWheel() {
       lenis?.destroy();
     };
   }, []);
+}
+
+export function RouteContent({ children }: { children: ReactNode }) {
+  const pathname = usePathname();
+  const previous = useRef(pathname);
+  const content = useRef<HTMLDivElement>(null);
+
+  useLayoutEffect(() => {
+    if (previous.current === pathname) return;
+    previous.current = pathname;
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+
+    // Animate after React commits the route, without remounting shared layouts.
+    const target = content.current?.querySelector("[data-dashboard-content]") ?? content.current;
+    const animation = target?.animate(
+      [
+        { opacity: 0.65, transform: "translateY(6px)" },
+        { opacity: 1, transform: "none" },
+      ],
+      { duration: 220, easing: "cubic-bezier(0.22, 1, 0.36, 1)" },
+    );
+    return () => animation?.cancel();
+  }, [pathname]);
+
+  return (
+    <div ref={content} className="px-0 sm:px-2">
+      {children}
+    </div>
+  );
 }
 
 export function Providers({ children }: { children: ReactNode }) {

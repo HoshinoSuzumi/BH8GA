@@ -1,20 +1,25 @@
 import { noto_sc, rubik } from "@/app/[locale]/fonts";
-import { getTranslations } from "next-intl/server";
+import { getTranslations, setRequestLocale } from "next-intl/server";
 import { PostItem } from "@/components/PostItem";
 import { getPublishedPosts } from "@/app/actions/posts";
+import { estimateReadingTime } from "@/lib/estimateReadingTime";
 import groupBy from "@/lib/groupBy";
 import dayjs from "@/app/dayjs";
 import { Breads } from "@/components/Breads";
 import { Footer } from "@/components/Footer";
 
-export const dynamic = "force-dynamic";
+export const revalidate = 3600;
 
-export async function generateMetadata() {
+type Props = { params: Promise<{ locale: string }> };
+
+export async function generateMetadata({ params }: Props) {
+  setRequestLocale((await params).locale);
   const t = await getTranslations("home.blog");
   return { title: t("title") };
 }
 
-export default async function Page() {
+export default async function Page({ params }: Props) {
+  setRequestLocale((await params).locale);
   const t = await getTranslations("home.blog");
   const posts = await getPublishedPosts();
   const groupedPosts = groupBy(posts, (p) => dayjs(p.date).year());
@@ -36,12 +41,10 @@ export default async function Page() {
               <div className={"space-y-4"} key={year}>
                 <h2 className={`text-2xl font-bold mt-8 pl-2 ${noto_sc.className}`}>{year}</h2>
                 <ul className={""}>
-                  {posts.map((post, index) => (
+                  {posts.map(({ content, ...post }) => (
                     <PostItem
-                      classNames={"fade-up-in"}
-                      style={{ animationDelay: `${index * 200}ms` }}
                       key={post.slug}
-                      post={post}
+                      post={{ ...post, minutes: estimateReadingTime(content) }}
                     />
                   ))}
                 </ul>

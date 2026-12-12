@@ -1,15 +1,19 @@
 import Image from "next/image";
-import { getTranslations } from "next-intl/server";
+import { getTranslations, setRequestLocale } from "next-intl/server";
 import { Footer } from "@/components/Footer";
 import { Link } from "@/navigation";
 import { saira, pacifico } from "../fonts";
 
-export async function generateMetadata() {
+type Props = { params: Promise<{ locale: string }> };
+
+export async function generateMetadata({ params }: Props) {
+  setRequestLocale((await params).locale);
   const t = await getTranslations("home");
   return { title: t("aboutNav"), description: t("intro") };
 }
 
-export default async function About() {
+export default async function About({ params }: Props) {
+  setRequestLocale((await params).locale);
   const t = await getTranslations("home");
   return (
     <main className="mx-auto max-w-3xl px-6 pt-28 pb-16 sm:px-10 sm:pt-40">
