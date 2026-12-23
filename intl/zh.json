@@ -53,7 +53,7 @@
       },
       "projects": {
         "title": "作品集管理",
-        "description": "管理首页作品、图标与展示状态"
+        "description": "管理首页作品、图标、排序与展示状态"
       }
     },
     "send": {
@@ -162,7 +162,7 @@
     },
     "projects": {
       "title": "作品集管理",
-      "description": "管理首页作品、图标与展示状态",
+      "description": "管理首页作品、图标、排序与展示状态",
       "create": "新建作品",
       "editTitle": "编辑作品",
       "name": "作品名称",
@@ -193,7 +193,14 @@
       "choose": "选择文件",
       "search": "搜索作品",
       "visible": "已显示",
-      "noResults": "没有匹配的作品"
+      "noResults": "没有匹配的作品",
+      "order": "顺序",
+      "drag": "拖动调整「{name}」的顺序",
+      "orderOf": "「{name}」的展示顺序",
+      "orderHint": "数字越小越靠前，也可在列表中拖动排序。",
+      "dragDisabled": "筛选或搜索时暂不支持拖动排序，可直接修改顺序数字。",
+      "invalidOrder": "请输入大于 0 的整数作为顺序。",
+      "stale": "作品列表已变更，请重试。"
     }
   },
   "home": {

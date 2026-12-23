@@ -1,3 +1,4 @@
+// Run with node --env-file=.env.local scripts/migrate-projects.mjs
 import { readFileSync } from "node:fs";
 import { Client } from "pg";
 
@@ -20,9 +21,10 @@ try {
       translations jsonb NOT NULL,
       href text NOT NULL,
       icon text NOT NULL,
-      hidden boolean NOT NULL DEFAULT false
+      hidden boolean NOT NULL DEFAULT false,
+      sort_order integer NOT NULL DEFAULT 0
     )`);
-    for (const [key, href, file] of originals) {
+    for (const [index, [key, href, file]] of originals.entries()) {
       const translations = {};
       for (const locale of ["zh", "en", "ja"]) {
         const messages = JSON.parse(
@@ -32,9 +34,27 @@ try {
         translations[locale] = { name, desc };
       }
       await client.query(
-        "INSERT INTO public.ga_projects(translations,href,icon) VALUES ($1,$2,$3)",
-        [translations, href, `/works/${file}`],
+        "INSERT INTO public.ga_projects(translations,href,icon,sort_order) VALUES ($1,$2,$3,$4)",
+        [translations, href, `/works/${file}`, index + 1],
       );
+    }
+  } else {
+    const { rows: colRows } = await client.query(
+      `SELECT 1 FROM information_schema.columns
+       WHERE table_schema = 'public' AND table_name = 'ga_projects' AND column_name = 'sort_order'`,
+    );
+    if (!colRows.length) {
+      await client.query(
+        "ALTER TABLE public.ga_projects ADD COLUMN sort_order integer NOT NULL DEFAULT 0",
+      );
+      await client.query(`WITH ranked AS (
+        SELECT id, row_number() OVER (ORDER BY id ASC)::integer AS pos
+        FROM public.ga_projects
+      )
+      UPDATE public.ga_projects AS p
+      SET sort_order = r.pos
+      FROM ranked AS r
+      WHERE p.id = r.id`);
     }
   }
   await client.query("COMMIT");

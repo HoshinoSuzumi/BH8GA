@@ -58,7 +58,7 @@
       },
       "projects": {
         "title": "Portfolio",
-        "description": "Manage homepage projects, icons and visibility"
+        "description": "Manage homepage projects, icons, order and visibility"
       }
     },
     "send": {
@@ -167,7 +167,7 @@
     },
     "projects": {
       "title": "Portfolio",
-      "description": "Manage homepage projects, icons and visibility",
+      "description": "Manage homepage projects, icons, order and visibility",
       "create": "New project",
       "editTitle": "Edit project",
       "name": "Project name",
@@ -198,7 +198,14 @@
       "choose": "Choose file",
       "search": "Search projects",
       "visible": "Visible",
-      "noResults": "No matching projects"
+      "noResults": "No matching projects",
+      "order": "Order",
+      "drag": "Drag to reorder {name}",
+      "orderOf": "Display order for {name}",
+      "orderHint": "Smaller numbers appear first. You can also drag rows to reorder.",
+      "dragDisabled": "Drag reordering is paused while filtering. Clear filters to drag, or edit the order number directly.",
+      "invalidOrder": "Enter a positive integer for the order.",
+      "stale": "The project list changed. Please try again."
     }
   },
   "home": {

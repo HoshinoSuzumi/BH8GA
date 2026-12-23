@@ -22,10 +22,12 @@ const languages: Record<string, string> = { zh: "简体中文", en: "English", j
 
 type Props = {
   project: Project | null;
+  order: number;
+  maxOrder: number;
   mutate: typeof changeProject;
   close: (saved: boolean) => void;
 };
-export default function Editor({ project, mutate, close }: Props) {
+export default function Editor({ project, order, maxOrder, mutate, close }: Props) {
   const t = useTranslations("dash.projects");
   const common = useTranslations("dash.cards");
   const locale = useLocale();
@@ -74,6 +76,11 @@ export default function Editor({ project, mutate, close }: Props) {
     }
     if (!complete || !/^https?:\/\//i.test(String(data.get("href")))) {
       setError(t("invalid"));
+      return;
+    }
+    const rawOrder = String(data.get("sortOrder") ?? "").trim();
+    if (!/^[1-9]\d*$/.test(rawOrder) || Number(rawOrder) > 10000) {
+      setError(t("invalidOrder"));
       return;
     }
     data.set("action", "save");
@@ -210,18 +217,32 @@ export default function Editor({ project, mutate, close }: Props) {
                     />
                   </div>
                 )}
-                <TextField
-                  name="href"
-                  type="url"
-                  isRequired
-                  fullWidth
-                  maxLength={2048}
-                  defaultValue={project?.href}
-                  isReadOnly={busy}
-                >
-                  <Label>{t("href")}</Label>
-                  <Input placeholder="https://" />
-                </TextField>
+                <div className="grid grid-cols-1 gap-3 sm:grid-cols-[minmax(0,1fr)_8rem]">
+                  <TextField
+                    name="href"
+                    type="url"
+                    isRequired
+                    fullWidth
+                    maxLength={2048}
+                    defaultValue={project?.href}
+                    isReadOnly={busy}
+                  >
+                    <Label>{t("href")}</Label>
+                    <Input placeholder="https://" />
+                  </TextField>
+                  <TextField
+                    name="sortOrder"
+                    type="number"
+                    isRequired
+                    fullWidth
+                    defaultValue={String(order)}
+                    isReadOnly={busy}
+                  >
+                    <Label>{t("order")}</Label>
+                    <Input min={1} max={maxOrder} step={1} inputMode="numeric" />
+                  </TextField>
+                </div>
+                <p className="-mt-2 text-xs text-muted">{t("orderHint")}</p>
                 <Tabs
                   selectedKey={lang}
                   onSelectionChange={(key) => setLang(String(key))}

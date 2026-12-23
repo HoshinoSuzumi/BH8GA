@@ -10,10 +10,16 @@ export async function visibleProjects() {
     .selectFrom("ga_projects")
     .selectAll()
     .where("hidden", "=", false)
-    .orderBy("id")
+    .orderBy("sort_order", "asc")
+    .orderBy("id", "asc")
     .execute();
 }
 export async function adminProjects() {
   if (!(await auth())?.user) return null;
-  return projectsDB().selectFrom("ga_projects").selectAll().orderBy("id").execute();
+  return projectsDB()
+    .selectFrom("ga_projects")
+    .selectAll()
+    .orderBy("sort_order", "asc")
+    .orderBy("id", "asc")
+    .execute();
 }

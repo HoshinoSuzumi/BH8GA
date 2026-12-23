@@ -38,6 +38,7 @@ export interface DB {
     thumbhash: string | null;
     href: string;
     hidden: Generated<boolean>;
+    sort_order: Generated<number>;
   };
   ga_card_designs: GaCardDesigns;
   ga_posts: GaPosts;
