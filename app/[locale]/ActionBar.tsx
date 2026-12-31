@@ -55,6 +55,7 @@ export const ActionBar = () => {
     const baseFontPx = heroSnap?.baseFontPx ?? Math.max(fromFontPx, 30);
 
     launchTitleFlight({
+      owner: "to-header",
       fromLeft,
       fromCenterY,
       fromFontPx,

@@ -1,14 +1,16 @@
 "use client";
 
-import { useEffect, useLayoutEffect, useRef } from "react";
+import { useLayoutEffect, useRef } from "react";
 import { useTranslations } from "next-intl";
 import TablerArrowUpRight from "@/components/Icons/TablerArrowUpRight";
 import {
   consumeReturnToHome,
   getHeaderTitle,
   interruptActiveFlight,
+  isFlightActive,
   launchTitleFlight,
   recordHomeTitleSnapshot,
+  restoreReturnToHome,
 } from "@/lib/titleMorph";
 import styles from "./HomeHero.module.scss";
 
@@ -23,79 +25,23 @@ export default function HomeHero() {
   const currentScaleRef = useRef(1);
   const dockedRef = useRef(false);
 
-  // Fly "Timothy Yin" from ActionBar header slot down into the hero h1 when returning from another page
+  // Manage scroll-linked title docking AND seamless return-to-home flight in one layout lifecycle
+  // so scroll listeners disconnect synchronously on route unmount (never cancelling a "to-header" flight).
   useLayoutEffect(() => {
     const slot = slotRef.current;
     const title = titleRef.current;
     if (!slot || !title) return;
 
-    const returningFromSubpage = consumeReturnToHome();
-    const midAir = interruptActiveFlight();
-    const headerTitle = getHeaderTitle();
-
-    if (!midAir && (!returningFromSubpage || !headerTitle)) return;
-
-    const slotRect = slot.getBoundingClientRect();
-    const toCenterY = slotRect.top + slotRect.height / 2;
-    if (toCenterY <= DOCK_CENTER_Y) {
-      document.documentElement.dataset.homeTitleDocked = "true";
-      title.style.visibility = "hidden";
-      return;
-    }
-
-    const headerRect = headerTitle?.getBoundingClientRect();
-    if (!midAir && (!headerRect || headerRect.width === 0)) return;
-
-    const titleStyle = window.getComputedStyle(title);
-    const baseFontPx = parseFloat(titleStyle.fontSize) || 34;
-    const headerFontPx = headerTitle
-      ? parseFloat(window.getComputedStyle(headerTitle).fontSize) || TARGET_FONT_PX
-      : TARGET_FONT_PX;
-
-    // Account for scroll-morph scale if the user landed slightly scrolled
-    let targetScale = 1;
-    if (toCenterY < MORPH_START_Y) {
-      const progress = Math.min(
-        1,
-        Math.max(0, (MORPH_START_Y - toCenterY) / (MORPH_START_Y - DOCK_CENTER_Y)),
-      );
-      targetScale = 1 - (1 - TARGET_FONT_PX / baseFontPx) * progress;
-      title.style.transform = `scale(${targetScale.toFixed(4)})`;
-      title.style.zIndex = "55";
-    }
-    currentScaleRef.current = targetScale;
-    dockedRef.current = false;
-    document.documentElement.dataset.homeTitleDocked = "false";
-
-    const fromLeft = midAir ? midAir.left : headerRect!.left;
-    const fromCenterY = midAir ? midAir.centerY : headerRect!.top + headerRect!.height / 2;
-    const fromFontPx = midAir ? midAir.visualFontPx : headerFontPx;
-
-    launchTitleFlight({
-      fromLeft,
-      fromCenterY,
-      fromFontPx,
-      toLeft: slotRect.left,
-      toCenterY,
-      toFontPx: baseFontPx * targetScale,
-      baseFontPx,
-      fontWeight: titleStyle.fontWeight,
-      letterSpacing: titleStyle.letterSpacing,
-      lineHeight: titleStyle.lineHeight,
-      targetEl: title,
-    });
-  }, []);
-
-  useEffect(() => {
-    const slot = slotRef.current;
-    const title = titleRef.current;
-    if (!slot || !title) return;
-
     const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
-    let rafId = 0;
+    let alive = true;
+    let awaitingReturnLaunch = false;
+    let returnRafId = 0;
+    let resizeRafId = 0;
+    let flightLaunchScrollY: number | null = null;
 
     const saveSnapshot = () => {
       const slotRect = slot.getBoundingClientRect();
+      if (slotRect.width === 0) return;
       const titleStyle = window.getComputedStyle(title);
       const baseFontPx = parseFloat(titleStyle.fontSize) || 34;
       const centerY = slotRect.top + slotRect.height / 2;
@@ -113,12 +59,19 @@ export default function HomeHero() {
     };
 
     const syncTitleMorph = (fromScrollEvent = false) => {
-      rafId = 0;
-      if (fromScrollEvent) {
-        interruptActiveFlight();
+      if (!alive || awaitingReturnLaunch) return;
+
+      if (fromScrollEvent && isFlightActive("to-hero")) {
+        // Ignore the browser's own scroll-reset event right at flight launch; only interrupt on real user scrolling
+        if (flightLaunchScrollY !== null && Math.abs(window.scrollY - flightLaunchScrollY) <= 1) {
+          return;
+        }
+        interruptActiveFlight("to-hero");
+        flightLaunchScrollY = null;
       }
 
       const rect = slot.getBoundingClientRect();
+      if (rect.width === 0) return;
       const centerY = rect.top + rect.height / 2;
 
       if (centerY <= DOCK_CENTER_Y) {
@@ -135,8 +88,7 @@ export default function HomeHero() {
 
       dockedRef.current = false;
       document.documentElement.dataset.homeTitleDocked = "false";
-      // Don't unhide while a landing flight animation is actively owning visibility
-      if (!document.querySelector('[data-title-flight="true"]')) {
+      if (!isFlightActive("to-hero")) {
         title.style.visibility = "visible";
       }
 
@@ -163,24 +115,122 @@ export default function HomeHero() {
       saveSnapshot();
     };
 
-    const scheduleScrollSync = () => {
-      if (rafId !== 0) return;
-      rafId = window.requestAnimationFrame(() => syncTitleMorph(true));
+    const handleScroll = () => {
+      syncTitleMorph(true);
     };
 
     const scheduleResizeSync = () => {
-      if (rafId !== 0) return;
-      rafId = window.requestAnimationFrame(() => syncTitleMorph(false));
+      if (resizeRafId !== 0) return;
+      resizeRafId = window.requestAnimationFrame(() => {
+        resizeRafId = 0;
+        syncTitleMorph(false);
+      });
     };
 
-    syncTitleMorph(false);
-    window.addEventListener("scroll", scheduleScrollSync, { passive: true });
+    const returningFromSubpage = consumeReturnToHome();
+    const midAir = interruptActiveFlight();
+    const headerTitle = getHeaderTitle();
+
+    if ((midAir || (returningFromSubpage && headerTitle)) && !reducedMotion.matches) {
+      // Hold the title cleanly in the ActionBar for 1 frame while Next.js's ScrollAndFocusHandler
+      // finishes resetting window.scrollY to 0 (or restoring history scroll), avoiding premature abort.
+      awaitingReturnLaunch = true;
+      dockedRef.current = true;
+      document.documentElement.dataset.homeTitleDocked = "true";
+      title.style.visibility = "hidden";
+
+      const initialHeaderRect = headerTitle?.getBoundingClientRect();
+      const initialHeaderFontPx = headerTitle
+        ? parseFloat(window.getComputedStyle(headerTitle).fontSize) || TARGET_FONT_PX
+        : TARGET_FONT_PX;
+
+      returnRafId = window.requestAnimationFrame(() => {
+        returnRafId = 0;
+        if (!alive) return;
+        awaitingReturnLaunch = false;
+
+        const slotRect = slot.getBoundingClientRect();
+        const toCenterY = slotRect.top + slotRect.height / 2;
+        if (slotRect.width === 0 || toCenterY <= DOCK_CENTER_Y) {
+          syncTitleMorph(false);
+          return;
+        }
+
+        const liveHeaderRect = headerTitle?.getBoundingClientRect();
+        const srcRect =
+          liveHeaderRect && liveHeaderRect.width > 0 ? liveHeaderRect : initialHeaderRect;
+        if (!midAir && (!srcRect || srcRect.width === 0)) {
+          syncTitleMorph(false);
+          return;
+        }
+
+        const titleStyle = window.getComputedStyle(title);
+        const baseFontPx = parseFloat(titleStyle.fontSize) || 34;
+
+        let targetScale = 1;
+        if (toCenterY < MORPH_START_Y) {
+          const progress = Math.min(
+            1,
+            Math.max(0, (MORPH_START_Y - toCenterY) / (MORPH_START_Y - DOCK_CENTER_Y)),
+          );
+          targetScale = 1 - (1 - TARGET_FONT_PX / baseFontPx) * progress;
+          title.style.transform = `scale(${targetScale.toFixed(4)})`;
+          title.style.zIndex = "55";
+        } else {
+          title.style.transform = "";
+          title.style.zIndex = "";
+        }
+
+        currentScaleRef.current = targetScale;
+        dockedRef.current = false;
+        document.documentElement.dataset.homeTitleDocked = "false";
+        flightLaunchScrollY = window.scrollY;
+
+        const fromLeft = midAir ? midAir.left : srcRect!.left;
+        const fromCenterY = midAir
+          ? midAir.centerY
+          : Math.max(DOCK_CENTER_Y, srcRect!.top + srcRect!.height / 2);
+        const fromFontPx = midAir ? midAir.visualFontPx : initialHeaderFontPx;
+
+        const launched = launchTitleFlight({
+          owner: "to-hero",
+          fromLeft,
+          fromCenterY,
+          fromFontPx,
+          toLeft: slotRect.left,
+          toCenterY,
+          toFontPx: baseFontPx * targetScale,
+          baseFontPx,
+          fontWeight: titleStyle.fontWeight,
+          letterSpacing: titleStyle.letterSpacing,
+          lineHeight: titleStyle.lineHeight,
+          targetEl: title,
+        });
+
+        if (!launched) {
+          title.style.visibility = "visible";
+        }
+        saveSnapshot();
+      });
+    } else {
+      syncTitleMorph(false);
+    }
+
+    window.addEventListener("scroll", handleScroll, { passive: true });
     window.addEventListener("resize", scheduleResizeSync, { passive: true });
 
     return () => {
-      window.removeEventListener("scroll", scheduleScrollSync);
+      alive = false;
+      window.removeEventListener("scroll", handleScroll);
       window.removeEventListener("resize", scheduleResizeSync);
-      if (rafId !== 0) window.cancelAnimationFrame(rafId);
+      if (returnRafId !== 0) {
+        window.cancelAnimationFrame(returnRafId);
+        // Preserve pending return intent across React StrictMode dev remounts
+        if (returningFromSubpage) {
+          restoreReturnToHome();
+        }
+      }
+      if (resizeRafId !== 0) window.cancelAnimationFrame(resizeRafId);
       delete document.documentElement.dataset.homeTitleDocked;
     };
   }, []);

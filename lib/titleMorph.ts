@@ -1,3 +1,5 @@
+export type FlightOwner = "to-header" | "to-hero";
+
 export type TitleRectSnapshot = {
   left: number;
   centerY: number;
@@ -10,6 +12,7 @@ export type TitleRectSnapshot = {
 };
 
 type ActiveFlight = {
+  owner: FlightOwner;
   ghost: HTMLSpanElement;
   animation: Animation;
   baseFontPx: number;
@@ -58,16 +61,26 @@ export function consumeReturnToHome(): boolean {
   return false;
 }
 
+export function restoreReturnToHome() {
+  pendingReturnToHome = true;
+}
+
+export function isFlightActive(owner?: FlightOwner): boolean {
+  if (!activeFlight) return false;
+  return owner ? activeFlight.owner === owner : true;
+}
+
 /**
- * If a flight is currently running, capture its current mid-air position & scale
- * and cancel it cleanly so a reverse flight can continue seamlessly from mid-air.
+ * If a matching flight is currently running, capture its current mid-air position & scale
+ * and cancel it cleanly so a reverse flight or user scroll can take over seamlessly.
  */
-export function interruptActiveFlight(): {
+export function interruptActiveFlight(onlyOwner?: FlightOwner): {
   left: number;
   centerY: number;
   visualFontPx: number;
 } | null {
   if (!activeFlight) return null;
+  if (onlyOwner && activeFlight.owner !== onlyOwner) return null;
   const { ghost, animation, baseFontPx, onCleanup } = activeFlight;
   const rect = ghost.getBoundingClientRect();
   const baseHeight = ghost.offsetHeight || 1;
@@ -89,6 +102,7 @@ export function interruptActiveFlight(): {
 }
 
 export type FlightOptions = {
+  owner: FlightOwner;
   fromLeft: number;
   fromCenterY: number;
   fromFontPx: number;
@@ -112,6 +126,7 @@ export function launchTitleFlight(options: FlightOptions): boolean {
   if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return false;
 
   const {
+    owner,
     fromLeft,
     fromCenterY,
     fromFontPx,
@@ -162,11 +177,10 @@ export function launchTitleFlight(options: FlightOptions): boolean {
   const fromY = fromCenterY - ghostHeight / 2;
   const toY = toCenterY - ghostHeight / 2;
 
-  const previousVisibility = targetEl.style.visibility;
   targetEl.style.visibility = "hidden";
 
   const restoreTarget = () => {
-    targetEl.style.visibility = previousVisibility;
+    targetEl.style.visibility = "";
   };
 
   const animation = ghost.animate(
@@ -186,6 +200,7 @@ export function launchTitleFlight(options: FlightOptions): boolean {
   );
 
   const entry: ActiveFlight = {
+    owner,
     ghost,
     animation,
     baseFontPx,
