@@ -21,6 +21,7 @@
     "@heroui/react": "^3.2.9",
     "@heroui/styles": "^3.2.9",
     "@internationalized/date": "^3.12.4",
+    "@uniiem/identra": "^0.1.0",
     "@uniiem/uuid": "^0.2.1",
     "@vercel/blob": "^2.9.0",
     "@vercel/postgres-kysely": "^0.10.0",

@@ -8,13 +8,17 @@ import type { Session } from "next-auth";
 import { noto_sc } from "@/app/[locale]/fonts";
 import { useTranslations } from "next-intl";
 import { signIn } from "next-auth/react";
+import { useRouter } from "next/navigation";
+import TablerBrandGithub from "@/components/Icons/TablerBrandGithub";
 import TablerLogin2 from "@/components/Icons/TablerLogin2";
 import TablerLayoutDashboard from "@/components/Icons/TablerLayoutDashboard";
 import TablerLogout from "@/components/Icons/TablerLogout";
 import TablerMailFast from "@/components/Icons/TablerMailFast";
+import UniiemId from "@/components/Icons/UniiemId";
 
 export function SignIn() {
   const t = useTranslations();
+  const router = useRouter();
   const [session, setSession] = useState<Session | null>(null);
 
   useEffect(() => {
@@ -23,12 +27,36 @@ export function SignIn() {
 
   if (!session) {
     return (
-      <form action={() => signIn()}>
-        <Button aria-label={t("menu.sign_in")} isIconOnly type="submit" variant="ghost">
+      <Dropdown>
+        <Button aria-label={t("menu.sign_in")} isIconOnly variant="ghost">
           <TablerLogin2 aria-hidden="true" />
           <span className="sm:hidden">{t("menu.sign_in")}</span>
         </Button>
-      </form>
+        <Dropdown.Popover placement="bottom end" className={`min-w-[220px] ${noto_sc.className}`}>
+          <Dropdown.Menu aria-label={t("menu.sign_in")}>
+            <Dropdown.Item
+              id="uniiem"
+              textValue={t("menu.sign_in_with_uniiem")}
+              onAction={() => {
+                void signIn("uniiem");
+              }}
+            >
+              <UniiemId aria-hidden="true" className="shrink-0 text-lg" />
+              {t("menu.sign_in_with_uniiem")}
+            </Dropdown.Item>
+            <Dropdown.Item
+              id="github"
+              textValue={t("menu.sign_in_with_github")}
+              onAction={() => {
+                void signIn("github");
+              }}
+            >
+              <TablerBrandGithub aria-hidden="true" className="shrink-0 text-lg" />
+              {t("menu.sign_in_with_github")}
+            </Dropdown.Item>
+          </Dropdown.Menu>
+        </Dropdown.Popover>
+      </Dropdown>
     );
   }
 
@@ -49,7 +77,9 @@ export function SignIn() {
           <Dropdown.Item id="profile" textValue={name}>
             <div>
               <p className="text-xs font-semibold opacity-60">{t("menu.signed_in_as")}</p>
-              <p className="text-sm">{session.user?.email}</p>
+              <p className="text-sm">
+                {session.user?.email || session.user?.name || t("menu.account")}
+              </p>
             </div>
           </Dropdown.Item>
           <Dropdown.Item id="send-card" href="/dashboard/send-card" textValue={t("menu.send-card")}>
@@ -68,8 +98,13 @@ export function SignIn() {
               textValue={t("menu.sign_out")}
               variant="danger"
               onAction={async () => {
-                await handleSignOut();
+                const result = await handleSignOut();
                 setSession(null);
+                if (result?.redirectUrl) {
+                  window.location.assign(result.redirectUrl);
+                } else {
+                  router.refresh();
+                }
               }}
             >
               <TablerLogout className="text-lg" />

@@ -2,6 +2,8 @@
   "menu": {
     "language": "切换语言",
     "sign_in": "登录",
+    "sign_in_with_uniiem": "使用 Uniiem ID 登录",
+    "sign_in_with_github": "使用 GitHub 登录",
     "management": "管理",
     "account": "账户",
     "signed_in_as": "已登录为",

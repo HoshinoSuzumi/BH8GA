@@ -2,6 +2,8 @@
   "menu": {
     "language": "Change language",
     "sign_in": "Sign in",
+    "sign_in_with_uniiem": "Continue with Uniiem ID",
+    "sign_in_with_github": "Continue with GitHub",
     "management": "Management",
     "account": "Account",
     "signed_in_as": "Signed in as",

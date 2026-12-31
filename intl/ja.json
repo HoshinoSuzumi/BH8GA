@@ -2,6 +2,8 @@
   "menu": {
     "language": "言語を切り替える",
     "sign_in": "ログイン",
+    "sign_in_with_uniiem": "Uniiem ID でログイン",
+    "sign_in_with_github": "GitHub でログイン",
     "management": "管理",
     "account": "アカウント",
     "signed_in_as": "ログイン中のユーザー",
