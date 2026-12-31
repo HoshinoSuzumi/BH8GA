@@ -30,6 +30,12 @@ export interface GaPosts {
   update_at: Generated<Date>;
 }
 
+export interface GaSiteSettings {
+  key: string;
+  value: unknown;
+  updated_at: Generated<Date>;
+}
+
 export interface DB {
   ga_projects: {
     id: Generated<number>;
@@ -42,4 +48,5 @@ export interface DB {
   };
   ga_card_designs: GaCardDesigns;
   ga_posts: GaPosts;
+  ga_site_settings: GaSiteSettings;
 }

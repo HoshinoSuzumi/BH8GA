@@ -20,6 +20,7 @@ import TablerBoxSeam from "@/components/Icons/TablerBoxSeam";
 import TablerArticle from "@/components/Icons/TablerArticle";
 import TablerBuildingBroadcastTower from "@/components/Icons/TablerBuildingBroadcastTower";
 import TablerMenu2 from "@/components/Icons/TablerMenu2";
+import TablerSnowflake from "@/components/Icons/TablerSnowflake";
 
 type NavItem = { key: string; label: string; icon: ReactNode };
 type NavGroup = { key: string; title: string; items: NavItem[] };
@@ -83,6 +84,11 @@ export function DashboardShell({ children }: { children: ReactNode }) {
       key: "system",
       title: t("groups.system"),
       items: [
+        {
+          key: "/dashboard/atmosphere",
+          label: t("items.atmosphere"),
+          icon: <TablerSnowflake className="text-lg" />,
+        },
         {
           key: "/",
           label: t("items.home"),

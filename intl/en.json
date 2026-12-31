@@ -38,6 +38,7 @@
         "card_designs": "Card Designs",
         "exchanges": "Exchanges",
         "posts": "Posts",
+        "atmosphere": "Atmosphere",
         "home": "Back to Site",
         "projects": "Portfolio"
       }
@@ -64,6 +65,10 @@
       "projects": {
         "title": "Portfolio",
         "description": "Manage homepage projects, icons, order and visibility"
+      },
+      "atmosphere": {
+        "title": "Atmosphere",
+        "description": "Toggle and tune site-wide background weather effects"
       }
     },
     "send": {
@@ -214,6 +219,51 @@
       "dragDisabled": "Drag reordering is paused while filtering. Clear filters to drag, or edit the order number directly.",
       "invalidOrder": "Enter a positive integer for the order.",
       "stale": "The project list changed. Please try again."
+    },
+    "atmosphere": {
+      "title": "Atmosphere",
+      "description": "Dynamically configure seasonal and weather backdrop effects across the public site.",
+      "save": "Save changes",
+      "reset": "Reset defaults",
+      "enabled": "Active",
+      "disabled": "Off",
+      "saved": "Atmosphere settings saved.",
+      "unauthorized": "Your session expired. Sign in again.",
+      "error": "Failed to save settings. Please try again.",
+      "future_hint": "Stored in site settings so additional seasonal or live-weather rules can be plugged in directly here later.",
+      "snowfall": {
+        "title": "Snowfall & Bottom Drift",
+        "description": "Gentle multi-layer snowflakes that organically accumulate along the bottom edge with cursor wind physics.",
+        "toggle": "Toggle snowfall effect",
+        "intensity": "Snowfall density",
+        "intensity_hint": "Adjusts how dense the snowfall appears across the viewport.",
+        "accumulation": "Max snowdrift height",
+        "accumulation_hint": "Caps the snowbank crest height at the bottom edge so content stays clear.",
+        "presets": {
+          "light": "Flurries",
+          "normal": "Balanced",
+          "brisk": "Brisk"
+        }
+      },
+      "rain": {
+        "title": "Rain & Ripples",
+        "description": "Layered monochrome rain streaks with expanding bottom-edge water ripples, fine splash beads, and subtle cursor deflection.",
+        "toggle": "Toggle rain effect",
+        "intensity": "Rain density",
+        "intensity_hint": "Adjusts streak density and ripple cadence across the viewport.",
+        "wind": "Wind slant",
+        "wind_hint": "Controls the rain angle and ambient breeze direction.",
+        "wind_vertical": "Vertical 0°",
+        "wind_left": "Left {deg}°",
+        "wind_right": "Right {deg}°",
+        "ripples": "Bottom ripples & splashes",
+        "ripples_hint": "Render foreshortened water ripples and micro-splash droplets along the bottom edge.",
+        "presets": {
+          "drizzle": "Drizzle",
+          "steady": "Steady",
+          "downpour": "Downpour"
+        }
+      }
     }
   },
   "home": {

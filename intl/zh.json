@@ -33,6 +33,7 @@
         "card_designs": "卡面管理",
         "exchanges": "换卡记录",
         "posts": "文章管理",
+        "atmosphere": "天气氛围",
         "home": "返回前台",
         "projects": "作品集管理"
       }
@@ -59,6 +60,10 @@
       "projects": {
         "title": "作品集管理",
         "description": "管理首页作品、图标、排序与展示状态"
+      },
+      "atmosphere": {
+        "title": "天气氛围",
+        "description": "动态开关与调节全站背景天气效果"
       }
     },
     "send": {
@@ -209,6 +214,51 @@
       "dragDisabled": "筛选或搜索时暂不支持拖动排序，可直接修改顺序数字。",
       "invalidOrder": "请输入大于 0 的整数作为顺序。",
       "stale": "作品列表已变更，请重试。"
+    },
+    "atmosphere": {
+      "title": "天气氛围",
+      "description": "动态配置前台页面的季节与天气背景效果，保存后全站立即生效。",
+      "save": "保存配置",
+      "reset": "恢复默认",
+      "enabled": "已开启",
+      "disabled": "已关闭",
+      "saved": "已保存天气氛围配置",
+      "unauthorized": "登录已失效，请重新登录。",
+      "error": "保存失败，请稍后重试。",
+      "future_hint": "此模块使用持久化站点配置表存储，后续可直接在此扩展樱花、细雨或按季节/实时天气自动切换规则。",
+      "snowfall": {
+        "title": "飘雪与底部积雪",
+        "description": "在背景缓缓飘落雪花，并在屏幕底部随落雪自然堆积起伏的雪坡（支持鼠标风场拂动）。",
+        "toggle": "开关飘雪效果",
+        "intensity": "飘雪密度",
+        "intensity_hint": "控制同屏飘雪数量，可根据季节氛围或偏好调整。",
+        "accumulation": "最大积雪高度",
+        "accumulation_hint": "限制屏幕底部积雪的最高起伏高度，避免影响阅读。",
+        "presets": {
+          "light": "轻雪",
+          "normal": "适中",
+          "brisk": "纷飞"
+        }
+      },
+      "rain": {
+        "title": "细雨与水纹",
+        "description": "多层斜织的细雨雨丝，落至屏幕底部时漾开水波涟漪并激起细小水珠（支持鼠标气流偏折）。",
+        "toggle": "开关下雨效果",
+        "intensity": "雨势密度",
+        "intensity_hint": "控制雨丝疏密与落地涟漪频率。",
+        "wind": "风向倾角",
+        "wind_hint": "调整雨丝下落时的倾斜角度与风向感。",
+        "wind_vertical": "垂直 0°",
+        "wind_left": "向左 {deg}°",
+        "wind_right": "向右 {deg}°",
+        "ripples": "底部水纹与水花",
+        "ripples_hint": "在屏幕底沿渲染落雨漾开的涟漪与微细溅射水珠。",
+        "presets": {
+          "drizzle": "微雨",
+          "steady": "细雨",
+          "downpour": "骤雨"
+        }
+      }
     }
   },
   "home": {

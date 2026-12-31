@@ -6,7 +6,10 @@ import { noto_sc, rubik, saira } from "@/app/[locale]/fonts";
 import { ActionBar } from "@/app/[locale]/ActionBar";
 import { NavigationProgress } from "@/components/NavigationProgress";
 import { OrganicBackdrop } from "@/components/OrganicBackdrop";
+import { RainBackdrop } from "@/components/RainBackdrop";
+import { SnowfallBackdrop } from "@/components/SnowfallBackdrop";
 import { Providers, RouteContent } from "@/app/[locale]/providers";
+import { getStoredAtmosphere } from "@/lib/atmosphere-store";
 import { NextIntlClientProvider } from "next-intl";
 import { getMessages, setRequestLocale } from "next-intl/server";
 import { notFound } from "next/navigation";
@@ -42,7 +45,10 @@ export default async function RootLayout({
   }
 
   setRequestLocale(locale);
-  const messages = await getMessages({ locale });
+  const [messages, atmosphere] = await Promise.all([
+    getMessages({ locale }),
+    getStoredAtmosphere(),
+  ]);
 
   return (
     <html
@@ -65,6 +71,17 @@ export default async function RootLayout({
               <NavigationProgress />
             </Suspense>
             <OrganicBackdrop />
+            <SnowfallBackdrop
+              enabled={atmosphere.snowfall.enabled}
+              intensity={atmosphere.snowfall.intensity}
+              maxAccumulation={atmosphere.snowfall.maxAccumulation}
+            />
+            <RainBackdrop
+              enabled={atmosphere.rain.enabled}
+              intensity={atmosphere.rain.intensity}
+              wind={atmosphere.rain.wind}
+              ripples={atmosphere.rain.ripples}
+            />
             <ActionBar />
             <RouteContent>{children}</RouteContent>
           </Providers>

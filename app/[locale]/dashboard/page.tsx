@@ -6,6 +6,7 @@ import TablerCards from "@/components/Icons/TablerCards";
 import TablerArrowsExchange from "@/components/Icons/TablerArrowsExchange";
 import TablerBoxSeam from "@/components/Icons/TablerBoxSeam";
 import TablerArticle from "@/components/Icons/TablerArticle";
+import TablerSnowflake from "@/components/Icons/TablerSnowflake";
 
 export default async function Page() {
   const t = await getTranslations("dash.overview");
@@ -40,6 +41,12 @@ export default async function Page() {
       title: t("posts.title"),
       description: t("posts.description"),
       icon: <TablerArticle className="text-2xl" />,
+    },
+    {
+      href: "/dashboard/atmosphere",
+      title: t("atmosphere.title"),
+      description: t("atmosphere.description"),
+      icon: <TablerSnowflake className="text-2xl" />,
     },
   ];
 
