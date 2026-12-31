@@ -7,7 +7,7 @@ import { Tooltip } from "@heroui/react";
 import TablerBrain from "@/components/Icons/TablerBrain";
 import { Link } from "@/navigation";
 import TablerExternalLink from "@/components/Icons/TablerExternalLink";
-import dayjs from "@/app/dayjs";
+import dayjs, { DEFAULT_TIME_ZONE } from "@/app/dayjs";
 
 export const PostItem = ({
   post,
@@ -48,7 +48,8 @@ export const PostItem = ({
               {isExternal && <TablerExternalLink className={"text-lg opacity-60"} />}
             </span>
             <span className={"flex items-center text-sm text-neutral-300 dark:text-neutral-500"}>
-              {dayjs(post.date).tz("Asia/Shanghai").locale("en").format("MMM D")}·{readingTime}分钟
+              {dayjs(post.date).tz(DEFAULT_TIME_ZONE).locale("en").format("MMM D")}·{readingTime}
+              分钟
               {post.tags?.includes("mood") && (
                 <span className={"text-primary-300 dark:text-primary-400 text-xs inline sm:hidden"}>
                   ·{t("mood")}

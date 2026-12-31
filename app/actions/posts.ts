@@ -4,7 +4,7 @@ import { createKysely } from "@vercel/postgres-kysely";
 import { DB } from "@/types/database";
 import { NewPost, PostRecord, PostUpdate } from "@/app/actions/types";
 import { revalidatePath } from "next/cache";
-import dayjs from "@/app/dayjs";
+import dayjs, { DEFAULT_TIME_ZONE } from "@/app/dayjs";
 import md2html from "@/lib/md2html";
 
 export type Post = {
@@ -28,7 +28,7 @@ function getDatabase() {
 const toPost = (record: PostRecord): Post => ({
   slug: record.slug,
   title: record.title,
-  date: dayjs(record.published_at ?? record.create_at).format("YYYY-MM-DD HH:mm:ss"),
+  date: dayjs(record.create_at).tz(DEFAULT_TIME_ZONE).format(),
   excerpt: record.excerpt,
   tags: record.tags,
   content: record.content,
@@ -42,7 +42,7 @@ export const getPublishedPosts = async (limit?: number): Promise<Post[]> => {
     .selectFrom("ga_posts")
     .selectAll()
     .where("status", "=", "published")
-    .orderBy("published_at", "desc");
+    .orderBy("create_at", "desc");
   const records = await (limit ? query.limit(limit) : query).execute();
   return records.map(toPost);
 };
@@ -77,12 +77,29 @@ function refreshPosts() {
   revalidatePath("/[locale]", "page");
   revalidatePath("/[locale]/posts", "page");
   revalidatePath("/[locale]/posts/[slug]", "page");
+  revalidatePath("/[locale]/dashboard/posts/[id]", "page");
+}
+
+function normalizeDate(value: unknown, field: string): Date | undefined {
+  if (value === undefined) return undefined;
+  const date = value instanceof Date ? value : new Date(String(value));
+  if (Number.isNaN(date.getTime())) {
+    throw new Error(`Invalid ${field}`);
+  }
+  return date;
 }
 
 export const createPost = async (post: NewPost) => {
+  const create_at = normalizeDate(post.create_at, "create_at");
+  const values: NewPost = { ...post };
+  if (create_at) {
+    values.create_at = create_at;
+  } else {
+    delete values.create_at;
+  }
   const result = await getDatabase()
     .insertInto("ga_posts")
-    .values(post)
+    .values(values)
     .returning("id")
     .executeTakeFirstOrThrow();
   refreshPosts();
@@ -90,9 +107,16 @@ export const createPost = async (post: NewPost) => {
 };
 
 export const updatePost = async (id: string, post: PostUpdate) => {
+  const create_at = normalizeDate(post.create_at, "create_at");
+  const values: PostUpdate = { ...post, update_at: new Date() };
+  if (create_at) {
+    values.create_at = create_at;
+  } else {
+    delete values.create_at;
+  }
   const result = await getDatabase()
     .updateTable("ga_posts")
-    .set({ ...post, update_at: new Date() })
+    .set(values)
     .where("id", "=", id)
     .execute();
   refreshPosts();

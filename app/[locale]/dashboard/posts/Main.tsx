@@ -17,7 +17,7 @@ import { useTranslations } from "next-intl";
 import { useRouter } from "@/navigation";
 import { deletePost, getAllPosts, setPostStatus } from "@/app/actions/posts";
 import { PostRecord } from "@/app/actions/types";
-import dayjs from "@/app/dayjs";
+import dayjs, { DEFAULT_TIME_ZONE } from "@/app/dayjs";
 import { noto_sc, saira } from "@/app/[locale]/fonts";
 import TablerPlus from "@/components/Icons/TablerPlus";
 import TablerSearch from "@/components/Icons/TablerSearch";
@@ -26,7 +26,7 @@ import TablerTrash from "@/components/Icons/TablerTrash";
 import TablerPlay from "@/components/Icons/TablerPlay";
 import TablerPause from "@/components/Icons/TablerPause";
 
-type ColumnKey = "title" | "status" | "published_at" | "updated_at" | "actions";
+type ColumnKey = "title" | "status" | "created_at" | "published_at" | "updated_at" | "actions";
 
 export default function Main() {
   const t = useTranslations("dash.posts");
@@ -45,6 +45,7 @@ export default function Main() {
   const columns: { key: ColumnKey; title: string }[] = [
     { key: "title", title: t("title") },
     { key: "status", title: t("status") },
+    { key: "created_at", title: t("created_at") },
     { key: "published_at", title: t("published_at") },
     { key: "updated_at", title: t("updated_at") },
     { key: "actions", title: t("actions") },
@@ -103,10 +104,14 @@ export default function Main() {
             {post.status === "published" ? t("published") : t("draft")}
           </Chip>
         );
+      case "created_at":
+        return dayjs(post.create_at).tz(DEFAULT_TIME_ZONE).format("YYYY-MM-DD HH:mm");
       case "published_at":
-        return post.published_at ? dayjs(post.published_at).format("YYYY-MM-DD HH:mm") : "-";
+        return post.published_at
+          ? dayjs(post.published_at).tz(DEFAULT_TIME_ZONE).format("YYYY-MM-DD HH:mm")
+          : "-";
       case "updated_at":
-        return dayjs(post.update_at).format("YYYY-MM-DD HH:mm");
+        return dayjs(post.update_at).tz(DEFAULT_TIME_ZONE).format("YYYY-MM-DD HH:mm");
       case "actions":
         return (
           <div className="flex items-center justify-end gap-2">

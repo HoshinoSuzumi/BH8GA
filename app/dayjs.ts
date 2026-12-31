@@ -8,7 +8,9 @@ dayjs.extend(relativeTime);
 dayjs.extend(utc);
 dayjs.extend(timezone);
 
+export const DEFAULT_TIME_ZONE = "Asia/Shanghai";
+
 dayjs.locale("zh-cn");
-dayjs.tz.setDefault("Asia/Shanghai");
+dayjs.tz.setDefault(DEFAULT_TIME_ZONE);
 
 export default dayjs;

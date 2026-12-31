@@ -3,7 +3,7 @@ import { cache } from "react";
 import { getPublishedPostBySlug, getPublishedSlugs } from "@/app/actions/posts";
 import md2html from "@/lib/md2html";
 import { rubik } from "@/app/[locale]/fonts";
-import dayjs from "@/app/dayjs";
+import dayjs, { DEFAULT_TIME_ZONE } from "@/app/dayjs";
 import { estimateReadingTime } from "@/lib/estimateReadingTime";
 import { useTranslations } from "next-intl";
 import { getTranslations, setRequestLocale } from "next-intl/server";
@@ -27,11 +27,9 @@ const getArticle = cache(async (slug: string) => {
 const Datetime = ({ date }: { date: string }) => {
   "use client";
 
-  return (
-    <span title={dayjs(date).locale("en").format("dddd, MMMM D, YYYY")}>
-      {dayjs(date).locale("en").format("MMM D")}
-    </span>
-  );
+  const formatted = dayjs(date).tz(DEFAULT_TIME_ZONE).locale("en");
+
+  return <span title={formatted.format("dddd, MMMM D, YYYY")}>{formatted.format("MMM D")}</span>;
 };
 
 const Translate = (key: string) => {

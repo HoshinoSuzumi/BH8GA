@@ -35,6 +35,11 @@ await client.query(`
     ON ga_posts (status, published_at DESC)
 `);
 
+await client.query(`
+  CREATE INDEX IF NOT EXISTS ga_posts_status_create_at_idx
+    ON ga_posts (status, create_at DESC)
+`);
+
 await client.end();
 
 console.log("ga_posts is ready");

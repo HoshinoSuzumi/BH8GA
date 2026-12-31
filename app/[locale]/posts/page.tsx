@@ -4,7 +4,7 @@ import { PostItem } from "@/components/PostItem";
 import { getPublishedPosts } from "@/app/actions/posts";
 import { estimateReadingTime } from "@/lib/estimateReadingTime";
 import groupBy from "@/lib/groupBy";
-import dayjs from "@/app/dayjs";
+import dayjs, { DEFAULT_TIME_ZONE } from "@/app/dayjs";
 import { Breads } from "@/components/Breads";
 import { Footer } from "@/components/Footer";
 
@@ -22,7 +22,7 @@ export default async function Page({ params }: Props) {
   setRequestLocale((await params).locale);
   const t = await getTranslations("home.blog");
   const posts = await getPublishedPosts();
-  const groupedPosts = groupBy(posts, (p) => dayjs(p.date).year());
+  const groupedPosts = groupBy(posts, (p) => dayjs(p.date).tz(DEFAULT_TIME_ZONE).year());
 
   return (
     <div className={"min-h-screen py-16 relative"}>

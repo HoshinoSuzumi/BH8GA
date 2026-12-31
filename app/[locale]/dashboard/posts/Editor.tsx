@@ -1,11 +1,23 @@
 "use client";
 
 import { useState } from "react";
-import { Button, Input, Label, TextArea, TextField } from "@heroui/react";
-import { useTranslations } from "next-intl";
+import {
+  Button,
+  Calendar,
+  DateField,
+  DatePicker,
+  Input,
+  Label,
+  TextArea,
+  TextField,
+} from "@heroui/react";
+import { CalendarDateTime, fromDate, now, toCalendarDateTime } from "@internationalized/date";
+import { I18nProvider } from "react-aria-components";
+import { useLocale, useTranslations } from "next-intl";
 import { useRouter } from "@/navigation";
 import { createPost, deletePost, updatePost } from "@/app/actions/posts";
 import { PostRecord } from "@/app/actions/types";
+import { DEFAULT_TIME_ZONE } from "@/app/dayjs";
 import { MarkdownEditor } from "@/components/MarkdownEditor";
 import { noto_sc, saira } from "@/app/[locale]/fonts";
 import TablerDeviceFloppy from "@/components/Icons/TablerDeviceFloppy";
@@ -21,14 +33,35 @@ const slugify = (value: string) =>
     .replace(/^-+|-+$/g, "")
     .slice(0, 96);
 
-export function Editor({ post }: { post?: PostRecord }) {
+const dateLocales: Record<string, string> = {
+  zh: "zh-CN",
+  en: "en-US",
+  ja: "ja-JP",
+};
+
+const toBlogDateTime = (value: Date | string): CalendarDateTime =>
+  toCalendarDateTime(fromDate(new Date(value), DEFAULT_TIME_ZONE));
+
+export function Editor({
+  post,
+  defaultCreatedAt,
+}: {
+  post?: PostRecord;
+  defaultCreatedAt?: Date | string;
+}) {
   const t = useTranslations("dash.posts");
+  const locale = useLocale();
+  const dateLocale = dateLocales[locale] ?? "zh-CN";
   const router = useRouter();
   const [title, setTitle] = useState(post?.title ?? "");
   const [slug, setSlug] = useState(post?.slug ?? "");
   const [slugEdited, setSlugEdited] = useState(Boolean(post));
   const [excerpt, setExcerpt] = useState(post?.excerpt ?? "");
   const [tags, setTags] = useState((post?.tags ?? []).join(", "));
+  const [createdAt, setCreatedAt] = useState<CalendarDateTime | null>(() => {
+    const initial = post?.create_at ?? defaultCreatedAt;
+    return initial ? toBlogDateTime(initial) : null;
+  });
   const [content, setContent] = useState(post?.content ?? "");
   const [error, setError] = useState<string | null>(null);
   const [isSaving, setIsSaving] = useState(false);
@@ -50,6 +83,10 @@ export function Editor({ post }: { post?: PostRecord }) {
       setError(t("slug_invalid"));
       return;
     }
+    if (!createdAt) {
+      setError(t("created_at_required"));
+      return;
+    }
 
     setIsSaving(true);
     try {
@@ -63,7 +100,13 @@ export function Editor({ post }: { post?: PostRecord }) {
           .map((tag) => tag.trim())
           .filter(Boolean),
         status: nextStatus,
-        published_at: nextStatus === "published" ? (post?.published_at ?? new Date()) : null,
+        published_at:
+          nextStatus === "published"
+            ? post?.published_at
+              ? new Date(post.published_at)
+              : new Date()
+            : null,
+        create_at: createdAt.toDate(DEFAULT_TIME_ZONE),
       };
 
       if (post) {
@@ -145,10 +188,70 @@ export function Editor({ post }: { post?: PostRecord }) {
           <TextArea placeholder={t("excerpt")} rows={2} />
         </TextField>
 
-        <TextField name="tags" value={tags} onChange={setTags}>
-          <Label>{t("tags")}</Label>
-          <Input placeholder={t("tags_hint")} />
-        </TextField>
+        <div className="grid gap-4 md:grid-cols-2">
+          <TextField name="tags" value={tags} onChange={setTags}>
+            <Label>{t("tags")}</Label>
+            <Input placeholder={t("tags_hint")} />
+          </TextField>
+          <I18nProvider locale={dateLocale}>
+            <DatePicker
+              className="w-full"
+              granularity="minute"
+              hourCycle={24}
+              isDisabled={isSaving}
+              isRequired
+              name="create_at"
+              shouldForceLeadingZeros
+              value={createdAt}
+              onChange={setCreatedAt}
+            >
+              <div className="flex items-center justify-between gap-2">
+                <Label>{t("created_at")}</Label>
+                <button
+                  className="cursor-pointer text-xs text-muted transition-colors hover:text-foreground focus-visible:underline focus-visible:outline-none disabled:cursor-not-allowed disabled:opacity-50"
+                  disabled={isSaving}
+                  type="button"
+                  onClick={() => setCreatedAt(toCalendarDateTime(now(DEFAULT_TIME_ZONE)))}
+                >
+                  {t("set_now")}
+                </button>
+              </div>
+              <DateField.Group fullWidth>
+                <DateField.Input>
+                  {(segment) => <DateField.Segment segment={segment} />}
+                </DateField.Input>
+                <DateField.Suffix>
+                  <DatePicker.Trigger>
+                    <DatePicker.TriggerIndicator />
+                  </DatePicker.Trigger>
+                </DateField.Suffix>
+              </DateField.Group>
+              <DatePicker.Popover data-lenis-prevent="">
+                <Calendar aria-label={t("created_at")}>
+                  <Calendar.Header>
+                    <Calendar.YearPickerTrigger>
+                      <Calendar.YearPickerTriggerHeading />
+                      <Calendar.YearPickerTriggerIndicator />
+                    </Calendar.YearPickerTrigger>
+                    <Calendar.NavButton slot="previous" />
+                    <Calendar.NavButton slot="next" />
+                  </Calendar.Header>
+                  <Calendar.Grid>
+                    <Calendar.GridHeader>
+                      {(day) => <Calendar.HeaderCell>{day}</Calendar.HeaderCell>}
+                    </Calendar.GridHeader>
+                    <Calendar.GridBody>{(date) => <Calendar.Cell date={date} />}</Calendar.GridBody>
+                  </Calendar.Grid>
+                  <Calendar.YearPickerGrid>
+                    <Calendar.YearPickerGridBody>
+                      {({ year }) => <Calendar.YearPickerCell year={year} />}
+                    </Calendar.YearPickerGridBody>
+                  </Calendar.YearPickerGrid>
+                </Calendar>
+              </DatePicker.Popover>
+            </DatePicker>
+          </I18nProvider>
+        </div>
 
         <div className="space-y-2">
           <span className="text-sm font-medium">{t("content")}</span>
