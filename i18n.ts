@@ -1,7 +1,9 @@
 import { getRequestConfig } from "next-intl/server";
+import { defaultLocale, locales } from "./navigation";
 
 export default getRequestConfig(async ({ requestLocale }) => {
-  const locale = (await requestLocale) || "zh";
+  const requested = await requestLocale;
+  const locale = requested && locales.includes(requested) ? requested : defaultLocale;
 
   return {
     locale,

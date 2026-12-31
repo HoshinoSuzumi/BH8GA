@@ -1,226 +1,222 @@
 "use client";
 
-import Image from "next/image";
-import ThumbImage from "@/components/ThumbImage";
+import TablerBrandGithub from "@/components/Icons/TablerBrandGithub";
+import TablerBrandBilibili from "@/components/Icons/TablerBrandBilibili";
+import TablerBrandSteam from "@/components/Icons/TablerBrandSteam";
+import TablerLivePhoto from "@/components/Icons/TablerLivePhoto";
+import TablerArrowRight from "@/components/Icons/TablerArrowRight";
 import { useTranslations } from "next-intl";
-import { type ReactNode, useEffect, useRef, useState } from "react";
-import { useVisibleCards, type CardSnapshot } from "@/lib/useVisibleCards";
+import { type ReactNode, useEffect, useState } from "react";
 import type { Post } from "@/app/actions/posts";
 import { Footer } from "@/components/Footer";
-import TablerCards from "@/components/Icons/TablerCards";
+import { formatPostDate } from "@/lib/formatDate";
 import { Link } from "@/navigation";
 import HomeHero from "./HomeHero";
-import { saira } from "./fonts";
 import styles from "./Home.module.scss";
 
-export function Arrow({ external = false }: { external?: boolean }) {
+export type RecentPost = Pick<Post, "slug" | "title" | "date"> & {
+  minutes: number;
+  tags: string[];
+};
+
+function MusicNoteIcon({ className }: { className?: string }) {
   return (
     <svg
       aria-hidden="true"
-      width="18"
-      height="18"
+      className={className}
+      width="1em"
+      height="1em"
       viewBox="0 0 24 24"
       fill="none"
       stroke="currentColor"
+      strokeWidth="2"
       strokeLinecap="round"
       strokeLinejoin="round"
-      strokeWidth="1.8"
     >
-      <path d={external ? "M5 19 19 5M6 5h13v13" : "M3 12h17m-7-7 7 7-7 7"} />
+      <path d="M3 17a3 3 0 1 0 6 0a3 3 0 0 0 -6 0" />
+      <path d="M13 17a3 3 0 1 0 6 0a3 3 0 0 0 -6 0" />
+      <path d="M9 17v-13h10v13" />
+      <path d="M9 8h10" />
     </svg>
   );
 }
 
-function CardShelf({ snapshot }: { snapshot: CardSnapshot }) {
-  const t = useTranslations();
-  const cards = useVisibleCards(snapshot);
-  return (
-    <Link href="/gallery" className={styles.shelf}>
-      <div className={styles.heading}>
-        <h2>{t("gallery.title")}</h2>
-      </div>
-      <div className={styles.stack}>
-        {cards.length ? (
-          cards
-            .slice(-2)
-            .map((card) => (
-              <ThumbImage
-                thumbhash={card.thumbhash}
-                key={card.id}
-                className={styles.card}
-                src={card.image_url}
-                alt={card.name || ""}
-                width={280}
-                height={180}
-                unoptimized
-              />
-            ))
-        ) : (
-          <Image src="/assets/hero-plane.svg" alt="" width={84} height={72} />
-        )}
-      </div>
-      <div className={styles.cardInfo}>
-        <span>
-          <TablerCards aria-hidden="true" />
-          {t("home.my_qsl_count", { count: cards.length })}
-        </span>
-        <span>
-          {t("gallery.viewAll")} <Arrow />
-        </span>
-      </div>
-    </Link>
-  );
-}
-
-function Playlist() {
+function FindMeSection() {
   const t = useTranslations("home");
-  const [loaded, setLoaded] = useState(false);
+  const [musicOpen, setMusicOpen] = useState(false);
+  const [musicMounted, setMusicMounted] = useState(false);
+
+  // Preload Apple Music embed shortly after initial paint so opening is instant.
+  useEffect(() => {
+    const mount = () => setMusicMounted(true);
+    if ("requestIdleCallback" in window) {
+      const idleId = window.requestIdleCallback(mount, { timeout: 800 });
+      return () => window.cancelIdleCallback(idleId);
+    }
+    const timer = globalThis.setTimeout(mount, 250);
+    return () => globalThis.clearTimeout(timer);
+  }, []);
+
+  const socials = [
+    {
+      label: "GitHub",
+      href: "https://github.com/HoshinoSuzumi",
+      Icon: TablerBrandGithub,
+    },
+    {
+      label: t("bilibili"),
+      href: "https://space.bilibili.com/158985588",
+      Icon: TablerBrandBilibili,
+    },
+    {
+      label: "Steam",
+      href: "https://steamcommunity.com/id/Hoshino_suzumi/",
+      Icon: TablerBrandSteam,
+    },
+    {
+      label: t("photos"),
+      href: "https://lens.bh8.ga",
+      Icon: TablerLivePhoto,
+    },
+  ] as const;
+
+  const toggleMusic = () => {
+    setMusicMounted(true);
+    setMusicOpen((prev) => !prev);
+  };
+
   return (
-    <details
-      className={styles.playlist}
-      onToggle={(event) => {
-        if (event.currentTarget.open) setLoaded(true);
-      }}
-    >
-      <summary>
-        <span className={styles.record} aria-hidden="true" />
-        <span>
-          {t("recently_songs")}
-          <small className={saira.className}>Apple Music</small>
-        </span>
-        <svg
-          aria-hidden="true"
-          width="20"
-          height="20"
-          viewBox="0 0 24 24"
-          fill="none"
-          stroke="currentColor"
-          strokeWidth="2"
-          strokeLinecap="round"
+    <section aria-labelledby="find-me-heading" className={styles.section}>
+      <h2 id="find-me-heading" className={styles.sectionTitle}>
+        {t("find_me")}
+      </h2>
+
+      <nav aria-label={t("find_me")} className={styles.socialRow}>
+        {socials.map(({ label, href, Icon }) => (
+          <a
+            key={href}
+            href={href}
+            target="_blank"
+            rel="noopener noreferrer"
+            className={styles.socialLink}
+          >
+            <Icon aria-hidden="true" className={styles.socialIcon} />
+            <span>{label}</span>
+          </a>
+        ))}
+
+        <button
+          type="button"
+          onClick={toggleMusic}
+          aria-expanded={musicOpen}
+          aria-controls="home-music-drawer"
+          className={styles.socialLink}
         >
-          <path d="m6 9 6 6 6-6" />
-        </svg>
-      </summary>
-      {loaded && (
-        <iframe
-          title={t("recently_songs")}
-          allow="autoplay *; encrypted-media *;"
-          height="420"
-          sandbox="allow-forms allow-popups allow-same-origin allow-scripts allow-storage-access-by-user-activation allow-top-navigation-by-user-activation"
-          src="https://embed.music.apple.com/cn/playlist/%E5%96%9C%E7%88%B1%E7%9A%84%E6%AD%8C%E6%9B%B2/pl.u-m6UzgB883a"
-        />
-      )}
-      <a
-        href="https://music.apple.com/cn/playlist/喜爱的歌曲/pl.u-m6UzgB883a"
-        target="_blank"
-        rel="noreferrer"
+          <MusicNoteIcon className={styles.socialIcon} />
+          <span>{t("recently_songs")}</span>
+          <svg
+            aria-hidden="true"
+            className={styles.inlineChevron}
+            data-open={musicOpen}
+            width="12"
+            height="12"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="2"
+            strokeLinecap="round"
+          >
+            <path d="m6 9 6 6 6-6" />
+          </svg>
+        </button>
+      </nav>
+
+      <div
+        id="home-music-drawer"
+        className={styles.playlistDrawer}
+        data-open={musicOpen}
+        aria-hidden={!musicOpen}
+        inert={!musicOpen || undefined}
       >
-        Apple Music <Arrow external />
-      </a>
-    </details>
+        <div className={styles.playlistInner}>
+          <div className={styles.playlistEmbed}>
+            {musicMounted && (
+              <iframe
+                title={t("recently_songs")}
+                allow="autoplay *; encrypted-media *;"
+                height="450"
+                loading="eager"
+                sandbox="allow-forms allow-popups allow-same-origin allow-scripts allow-storage-access-by-user-activation allow-top-navigation-by-user-activation"
+                src="https://embed.music.apple.com/cn/playlist/%E5%96%9C%E7%88%B1%E7%9A%84%E6%AD%8C%E6%9B%B2/pl.u-m6UzgB883a"
+              />
+            )}
+          </div>
+        </div>
+      </div>
+    </section>
   );
 }
 
-type RecentPost = Pick<Post, "slug" | "title" | "date"> & { minutes: number };
-
-function RecentArticles({ posts }: { posts: RecentPost[] }) {
+function RecentArticles({ posts, currentYear }: { posts: RecentPost[]; currentYear: number }) {
   const t = useTranslations("home");
+
+  if (!posts.length) {
+    return <p className={styles.empty}>{t("blog.empty")}</p>;
+  }
+
   return (
-    <>
-      <ul className={styles.articles}>
-        {posts.map((post) => (
+    <ul className={styles.articles}>
+      {posts.map((post) => {
+        const isoDate = post.date.slice(0, 10);
+        const shortDate = formatPostDate(isoDate, currentYear);
+        return (
           <li key={post.slug}>
-            <Link href={`/posts/${post.slug}`}>
-              <time className={saira.className} dateTime={post.date.slice(0, 10)}>
-                {post.date.slice(0, 10).replaceAll("-", ".")}
+            <Link href={`/posts/${post.slug}`} className={styles.articleRow}>
+              <span className={styles.articleTitle}>{post.title}</span>
+              <time className={styles.articleDate} dateTime={isoDate} title={isoDate}>
+                {shortDate}
               </time>
-              <span>{post.title}</span>
-              <small className={styles.duration}>
-                <svg
-                  aria-hidden="true"
-                  width="14"
-                  height="14"
-                  viewBox="0 0 24 24"
-                  fill="none"
-                  stroke="currentColor"
-                  strokeWidth="1.7"
-                  strokeLinecap="round"
-                >
-                  <circle cx="12" cy="12" r="9" />
-                  <path d="M12 7v5l3 2" />
-                </svg>
-                {t("readingTime", { minutes: post.minutes })}
-              </small>
-              <Arrow />
             </Link>
           </li>
-        ))}
-      </ul>
-      {!posts.length && <p>{t("blog.empty")}</p>}
-    </>
+        );
+      })}
+    </ul>
   );
 }
 
 export default function Main({
   posts,
   portfolio,
-  cards,
+  currentYear,
 }: {
   posts: RecentPost[];
-  cards: CardSnapshot;
   portfolio: ReactNode;
+  currentYear: number;
 }) {
   const t = useTranslations("home");
-  const content = useRef<HTMLDivElement>(null);
-  useEffect(() => {
-    const motion = window.matchMedia("(prefers-reduced-motion: no-preference)");
-    const observer = new IntersectionObserver((entries) => {
-      for (const entry of entries) {
-        if (!entry.isIntersecting) continue;
-        observer.unobserve(entry.target);
-        if (
-          motion.matches &&
-          entry.boundingClientRect.top > window.innerHeight * 0.85 &&
-          !entry.target.matches(":focus-within")
-        ) {
-          entry.target.animate(
-            [
-              { opacity: 0.5, transform: "translateY(12px)" },
-              { opacity: 1, transform: "none" },
-            ],
-            { duration: 560, easing: "cubic-bezier(0.22, 1, 0.36, 1)" },
-          );
-        }
-      }
-    });
-    content.current
-      ?.querySelectorAll("section, aside")
-      .forEach((section) => observer.observe(section));
-    return () => observer.disconnect();
-  }, []);
 
   return (
-    <main className="home relative py-16">
+    <main className={styles.page}>
       <HomeHero />
-      <div ref={content} id="home-content" tabIndex={-1} className={styles.content}>
-        <div className={styles.overview}>
-          <section>
-            <div className={styles.heading}>
-              <h2>{t("latest")}</h2>
-              <Link href="/posts">
-                {t("all_posts")} <Arrow />
-              </Link>
-            </div>
-            <RecentArticles posts={posts} />
-          </section>
-          <aside>
-            <CardShelf snapshot={cards} />
-            <Playlist />
-          </aside>
+
+      <FindMeSection />
+
+      <section aria-labelledby="recent-posts-heading" className={styles.section}>
+        <div className={styles.sectionHeader}>
+          <h2 id="recent-posts-heading" className={styles.sectionTitle}>
+            {t("latest")}
+          </h2>
+          <Link href="/posts" className={styles.sectionAction}>
+            <span>{t("all_posts")}</span>
+            <TablerArrowRight aria-hidden="true" className={styles.actionArrow} />
+          </Link>
         </div>
-        {portfolio}
-        <Footer />
-      </div>
+        <RecentArticles posts={posts} currentYear={currentYear} />
+      </section>
+
+      {portfolio}
+
+      <Footer />
     </main>
   );
 }

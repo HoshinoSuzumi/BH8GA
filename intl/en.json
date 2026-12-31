@@ -1,6 +1,9 @@
 {
   "menu": {
     "language": "Change language",
+    "toggle_theme": "Toggle color theme",
+    "theme_light": "Light mode",
+    "theme_dark": "Dark mode",
     "sign_in": "Sign in",
     "sign_in_with_uniiem": "Continue with Uniiem ID",
     "sign_in_with_github": "Continue with GitHub",
@@ -215,6 +218,18 @@
   },
   "home": {
     "my_internet_oasis": "My Internet Oasis",
+    "role_line": "Independent Developer · Amateur Radio BH8GA · Chongqing",
+    "station_active": "STATION ACTIVE",
+    "cw_key": "Key CW",
+    "cw_stop": "Stop",
+    "cw_hint": "Click to key BH8GA callsign at 700 Hz sidetone",
+    "spec_stack": "STACK",
+    "spec_grid": "GRID",
+    "spec_zones": "ZONES",
+    "spec_active": "ACTIVE",
+    "read_logs": "Read Logs",
+    "station_spec": "Station Spec",
+    "principle_label": "PRINCIPLE",
     "pause_titles": "Pause headline rotation and illustration animations",
     "resume_titles": "Resume headline rotation and illustration animations",
     "about": "About {callsign}",
@@ -223,10 +238,17 @@
     "latest": "Latest writing",
     "readingTime": "{minutes} min read",
     "works": "Portfolio",
-    "intro": "I’m Timothy Yin, an independent front-end developer based in Chongqing. I started building websites in 2017. These days I use TypeScript, React and Vue to make tools I want to use.",
+    "intro": "Hi! I’m Timothy Yin, an independent developer.",
+    "bio": {
+      "p1": "Hi! I’m Timothy Yin, an independent developer.",
+      "p2": "I love turning sparks of inspiration into reality, crafting thoughtful interfaces and products grounded in real needs and experience.",
+      "p3": "I live by the \"get hands dirty\" mindset: when you want to do something, dive right in instead of getting held back by preconditions—when you want to read a book, open it and start reading right away instead of waiting to brew a cup of coffee first; when an idea strikes, open your laptop and start building instead of waiting until you’ve mastered every technology.",
+      "p4": "Today, thanks to the rise of AI Agents, \"building without mastering every technology first\" has become a reality, letting us pour more energy into product craft and turn ideas into reality swiftly and efficiently.",
+      "p5": "Outside of coding, I enjoy video games and taking casual photos—if you’re curious, you can see them <lens>here</lens>. My dream is to set foot on other continents and go on a journey there."
+    },
     "radio": "Away from the keyboard, I take photos and meet people over the air. My amateur radio call sign is BH8GA and my grid square is OL39.",
     "motto": "I like to act on little ideas while they’re fresh. If I want to read a book, I open it to the first page. If I want to build something, I write the first line of code.",
-    "photos": "Photography",
+    "photos": "Photos",
     "footprint": "Footprint",
     "recently_songs": "On repeat",
     "all_posts": "All Posts",
@@ -265,7 +287,22 @@
       "empty": "No blog posts available at the moment",
       "posts_archive": "Posts Archive",
       "post_not_found": "Post could not be found.",
-      "mood": "Mood"
+      "mood": "Mood",
+      "search_placeholder": "Search title, excerpt, or #tag…",
+      "all_tags": "All",
+      "entries_count": "{count} entries",
+      "filtered_count": "Showing {shown} of {total}",
+      "reset_filters": "Reset",
+      "no_results": "No matching posts found",
+      "toc": "On this page",
+      "copy_code": "Copy",
+      "copied": "Copied",
+      "copy_link": "Copy link",
+      "back_to_top": "Back to top",
+      "prev_post": "Older post",
+      "next_post": "Newer post",
+      "back_to_posts": "All posts",
+      "close_lightbox": "Close preview"
     },
     "my_qsl_faces": "Browse QSL Cards",
     "my_qsl_count": "{count} cards",
@@ -276,5 +313,12 @@
     "title": "QSL Cards",
     "subtitle": "{callsign}'s QSL Card Gallery",
     "empty": "No public cards available at the moment"
+  },
+  "projects": {
+    "title": "Projects",
+    "subtitle": "Tools, side projects, and open-source things I’ve built.",
+    "count": "{count} projects",
+    "empty": "No public projects available at the moment",
+    "more_on_github": "More open-source work on GitHub"
   }
 }

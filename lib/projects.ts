@@ -23,5 +23,5 @@ export const library = [
 ] as const;
 export function projectCopy(project: Project, locale: string) {
   const translations = project.translations;
-  return translations[locale] ?? translations.zh ?? translations.en ?? translations.ja;
+  return translations[locale] ?? translations.zh ?? translations.en;
 }

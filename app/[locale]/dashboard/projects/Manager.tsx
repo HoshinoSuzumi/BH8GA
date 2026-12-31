@@ -15,7 +15,6 @@ import {
   Table,
   TextField,
 } from "@heroui/react";
-import { noto_sc, saira } from "@/app/[locale]/fonts";
 import TablerPlus from "@/components/Icons/TablerPlus";
 import TablerSearch from "@/components/Icons/TablerSearch";
 import TablerGripVertical from "@/components/Icons/TablerGripVertical";
@@ -247,8 +246,8 @@ export default function Manager({ projects, mutate }: Props) {
     }
   }
   return (
-    <div className={noto_sc.className}>
-      <h1 className={`mb-4 text-2xl font-semibold ${saira.className}`}>{t("title")}</h1>
+    <div className="font-sans">
+      <h1 className="mb-4 text-2xl font-semibold">{t("title")}</h1>
       <div className="mb-4 flex items-end justify-between gap-3">
         <TextField
           className="w-full min-w-0 sm:max-w-[44%]"

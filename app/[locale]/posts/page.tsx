@@ -1,58 +1,46 @@
-import { noto_sc, rubik } from "@/app/[locale]/fonts";
 import { getTranslations, setRequestLocale } from "next-intl/server";
-import { PostItem } from "@/components/PostItem";
 import { getPublishedPosts } from "@/app/actions/posts";
-import { estimateReadingTime } from "@/lib/estimateReadingTime";
-import groupBy from "@/lib/groupBy";
 import dayjs, { DEFAULT_TIME_ZONE } from "@/app/dayjs";
-import { Breads } from "@/components/Breads";
 import { Footer } from "@/components/Footer";
+import { PostsIndex, type PostSummary } from "@/components/PostsIndex";
+import { estimateReadingTime } from "@/lib/estimateReadingTime";
 
 export const revalidate = 3600;
 
 type Props = { params: Promise<{ locale: string }> };
 
 export async function generateMetadata({ params }: Props) {
-  setRequestLocale((await params).locale);
+  const { locale } = await params;
+  setRequestLocale(locale);
   const t = await getTranslations("home.blog");
   return { title: t("title") };
 }
 
 export default async function Page({ params }: Props) {
-  setRequestLocale((await params).locale);
-  const t = await getTranslations("home.blog");
-  const posts = await getPublishedPosts();
-  const groupedPosts = groupBy(posts, (p) => dayjs(p.date).tz(DEFAULT_TIME_ZONE).year());
+  const { locale } = await params;
+  setRequestLocale(locale);
+
+  const [t, posts] = await Promise.all([getTranslations("home.blog"), getPublishedPosts()]);
+
+  const summaries: PostSummary[] = posts.map(({ content, ...post }) => ({
+    ...post,
+    minutes: Math.max(1, estimateReadingTime(content)),
+    year: dayjs(post.date).tz(DEFAULT_TIME_ZONE).year(),
+  }));
 
   return (
-    <div className={"min-h-screen py-16 relative"}>
-      <div className={`container xl:max-w-[762px] p-4 md:p-0 md:pt-8 space-y-12`}>
-        <div className={`pt-6 md:pt-12 pl-2 ${rubik.className}`}>
-          <Breads breadcrumbs={[{ name: t("home"), href: "/" }, { name: t("title") }]} />
-          <h1 className={"pt-4 sm:max-w-[80%] opacity-90 font-bold text-4xl"}>
-            {t("posts_archive")}
-          </h1>
-        </div>
+    <main className="mx-auto min-h-screen max-w-[44rem] overflow-x-clip px-5 pt-24 pb-16 sm:px-6 sm:pt-28">
+      <header>
+        <h1 className="text-[22px] font-semibold tracking-[-0.02em] text-[var(--bh-ink)] sm:text-[24px]">
+          {t("title")}
+        </h1>
+      </header>
 
-        <div className={`space-y-12`}>
-          {Object.entries(groupedPosts)
-            .sort(([year1], [year2]) => Number(year2) - Number(year1))
-            .map(([year, posts]) => (
-              <div className={"space-y-4"} key={year}>
-                <h2 className={`text-2xl font-bold mt-8 pl-2 ${noto_sc.className}`}>{year}</h2>
-                <ul className={""}>
-                  {posts.map(({ content, ...post }) => (
-                    <PostItem
-                      key={post.slug}
-                      post={{ ...post, minutes: estimateReadingTime(content) }}
-                    />
-                  ))}
-                </ul>
-              </div>
-            ))}
-          <Footer />
-        </div>
+      <div className="mt-5">
+        <PostsIndex posts={summaries} />
       </div>
-    </div>
+
+      <Footer />
+    </main>
   );
 }

@@ -18,7 +18,6 @@ import { useRouter } from "@/navigation";
 import { deletePost, getAllPosts, setPostStatus } from "@/app/actions/posts";
 import { PostRecord } from "@/app/actions/types";
 import dayjs, { DEFAULT_TIME_ZONE } from "@/app/dayjs";
-import { noto_sc, saira } from "@/app/[locale]/fonts";
 import TablerPlus from "@/components/Icons/TablerPlus";
 import TablerSearch from "@/components/Icons/TablerSearch";
 import TablerEdit from "@/components/Icons/TablerEdit";
@@ -141,8 +140,8 @@ export default function Main() {
   };
 
   return (
-    <div className={noto_sc.className}>
-      <h1 className={`mb-4 text-2xl font-semibold ${saira.className}`}>{t("page_title")}</h1>
+    <div className="font-sans">
+      <h1 className="mb-4 text-2xl font-semibold">{t("page_title")}</h1>
       <div className="mb-4 flex items-end justify-between gap-3">
         <TextField
           className="w-full sm:max-w-[44%]"

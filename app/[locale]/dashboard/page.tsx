@@ -1,7 +1,6 @@
 import { Card } from "@heroui/react";
 import { Link } from "@/navigation";
 import { getTranslations } from "next-intl/server";
-import { saira } from "@/app/[locale]/fonts";
 import TablerMailFast from "@/components/Icons/TablerMailFast";
 import TablerCards from "@/components/Icons/TablerCards";
 import TablerArrowsExchange from "@/components/Icons/TablerArrowsExchange";
@@ -47,7 +46,7 @@ export default async function Page() {
   return (
     <div className="space-y-6">
       <div>
-        <h1 className={`text-2xl font-semibold ${saira.className}`}>{t("page_title")}</h1>
+        <h1 className="text-2xl font-semibold">{t("page_title")}</h1>
         <p className="mt-1 text-sm text-neutral-500">{t("subtitle")}</p>
       </div>
       <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">

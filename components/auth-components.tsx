@@ -5,7 +5,6 @@ import { Avatar, Button, Dropdown, Header, Separator } from "@heroui/react";
 import { fetchAuth, handleSignOut } from "@/app/actions/auths";
 import { useEffect, useState } from "react";
 import type { Session } from "next-auth";
-import { noto_sc } from "@/app/[locale]/fonts";
 import { useTranslations } from "next-intl";
 import { signIn } from "next-auth/react";
 import { useRouter } from "next/navigation";
@@ -32,7 +31,7 @@ export function SignIn() {
           <TablerLogin2 aria-hidden="true" />
           <span className="sm:hidden">{t("menu.sign_in")}</span>
         </Button>
-        <Dropdown.Popover placement="bottom end" className={`min-w-[220px] ${noto_sc.className}`}>
+        <Dropdown.Popover placement="bottom end" className="min-w-[220px] font-sans">
           <Dropdown.Menu aria-label={t("menu.sign_in")}>
             <Dropdown.Item
               id="uniiem"
@@ -72,7 +71,7 @@ export function SignIn() {
         </Avatar>
         <span className="truncate sm:hidden">{name}</span>
       </Button>
-      <Dropdown.Popover placement="bottom end" className={`min-w-[240px] ${noto_sc.className}`}>
+      <Dropdown.Popover placement="bottom end" className="min-w-[240px] font-sans">
         <Dropdown.Menu aria-label={t("menu.account")}>
           <Dropdown.Item id="profile" textValue={name}>
             <div>

@@ -1,4 +1,3 @@
-import { saira } from "@/app/[locale]/fonts";
 import { useTranslations } from "next-intl";
 
 export default function Main() {
@@ -6,8 +5,8 @@ export default function Main() {
 
   return (
     <>
-      <div className={""}>
-        <h1 className={`text-2xl font-semibold mb-4 ${saira.className}`}>{t("page_title")}</h1>
+      <div>
+        <h1 className="mb-4 text-2xl font-semibold">{t("page_title")}</h1>
       </div>
     </>
   );

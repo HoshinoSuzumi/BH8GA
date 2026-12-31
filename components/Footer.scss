@@ -1,19 +1,61 @@
 @reference "../app/[locale]/globals.css";
 
-svg.signature {
-  @apply h-8 aspect-[13/5];
+.site-footer {
+  font-variant-numeric: tabular-nums;
 }
 
-#signaturePath {
+.signature-trigger {
+  --button-bg-hover: transparent;
+  --button-bg-pressed: transparent;
+  @apply inline-flex items-center rounded-sm bg-transparent p-0 select-none;
+  touch-action: manipulation;
+  cursor: default;
+
+  &:hover,
+  &:active {
+    background-color: transparent;
+  }
+
+  &:focus-visible {
+    outline: 1.5px solid var(--bh-item-hover);
+    outline-offset: 4px;
+  }
+}
+
+.signature-trigger--authed {
+  cursor: pointer;
+}
+
+.signature-trigger svg.signature,
+svg.signature {
+  display: block;
+  width: 4.55rem;
+  height: 1.75rem;
+  min-width: 4.55rem;
+  min-height: 1.75rem;
+  margin: 0;
+  flex-shrink: 0;
+  color: var(--bh-muted);
+  transition: color 200ms ease;
+
+  &:hover {
+    color: var(--bh-ink);
+  }
+}
+
+.signature-path {
+  fill: transparent;
+  stroke: currentColor;
+  stroke-width: 2;
   stroke-dasharray: 2400;
   stroke-dashoffset: 2400;
   animation: drawSignature 6s ease-in forwards;
-  @apply fill-transparent stroke-2 stroke-neutral-500;
 }
 
 @keyframes drawSignature {
   0% {
     stroke-dashoffset: 2400;
+    fill: transparent;
   }
 
   30% {
@@ -21,8 +63,16 @@ svg.signature {
   }
 
   100% {
-    fill: var(--color-neutral-400);
-    stroke: var(--color-neutral-400);
+    fill: currentColor;
+    stroke: currentColor;
     stroke-dashoffset: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .signature-path {
+    animation: none;
+    stroke-dashoffset: 0;
+    fill: currentColor;
   }
 }

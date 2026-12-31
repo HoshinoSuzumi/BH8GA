@@ -1,68 +1,60 @@
 "use client";
 
-import { Post } from "@/app/actions/posts";
+import type { CSSProperties } from "react";
 import { useTranslations } from "next-intl";
-import { CSSProperties } from "react";
-import { Tooltip } from "@heroui/react";
-import TablerBrain from "@/components/Icons/TablerBrain";
-import { Link } from "@/navigation";
-import TablerExternalLink from "@/components/Icons/TablerExternalLink";
+import type { Post } from "@/app/actions/posts";
 import dayjs, { DEFAULT_TIME_ZONE } from "@/app/dayjs";
+import TablerExternalLink from "@/components/Icons/TablerExternalLink";
+import { formatMonthDay } from "@/lib/formatDate";
+import { Link } from "@/navigation";
 
-export const PostItem = ({
-  post,
-  isExternal = false,
-  classNames,
-  style,
-}: {
+export type PostItemProps = {
   post: Omit<Post, "content"> & { minutes: number };
   isExternal?: boolean;
   classNames?: string;
   style?: CSSProperties;
-}) => {
-  const t = useTranslations("home.blog");
-  const readingTime = post.minutes;
+};
+
+export const PostItem = ({ post, isExternal = false, classNames, style }: PostItemProps) => {
+  const t = useTranslations("home");
+  const readingTime = Math.max(1, post.minutes);
+  const parsedDate = dayjs(post.date).tz(DEFAULT_TIME_ZONE);
+  const isoDate = parsedDate.format("YYYY-MM-DD");
+  const formattedDate = formatMonthDay(isoDate);
 
   return (
-    <li
-      style={style}
-      className={`w-full text-neutral-400 hover:text-neutral-600 dark:hover:text-neutral-200 px-2 py-1 rounded transition duration-300 relative ${classNames}`}
-    >
-      {post.tags?.includes("mood") && (
-        <div className={"absolute -left-2.5 h-full -mt-[7px] hidden sm:flex items-center"}>
-          <Tooltip>
-            <Tooltip.Trigger aria-label={t("mood")}>
-              <div>
-                <TablerBrain className={"opacity-50"} />
-              </div>
-            </Tooltip.Trigger>
-            <Tooltip.Content placement="left">{t("mood")}</Tooltip.Content>
-          </Tooltip>
-        </div>
-      )}
-      <Link href={`/posts/${post.slug}`} className={`w-full flex items-start gap-1`}>
-        <div>
-          <h1 className={"flex flex-col sm:flex-row sm:items-center sm:gap-2"}>
-            <span className={"flex items-center gap-0.5"}>
-              {post.title}
-              {isExternal && <TablerExternalLink className={"text-lg opacity-60"} />}
+    <li style={style} className={classNames}>
+      <Link
+        href={`/posts/${post.slug}`}
+        className="group block py-2 focus-visible:outline-1 focus-visible:outline-offset-3 focus-visible:outline-[var(--bh-item-hover)]"
+      >
+        <div className="flex flex-wrap items-baseline gap-x-2.5 gap-y-0.5">
+          <h3 className="inline-flex items-center gap-1.5 text-[16px] leading-snug font-medium text-[var(--bh-item)] transition-colors group-hover:text-[var(--bh-item-hover)]">
+            <span>{post.title}</span>
+            {isExternal && (
+              <TablerExternalLink
+                className="size-3.5 shrink-0 text-[var(--bh-muted)] transition-colors group-hover:text-[var(--bh-item-hover)]"
+                aria-hidden="true"
+              />
+            )}
+          </h3>
+
+          <span className="inline-flex items-baseline gap-1.5 text-[13px] whitespace-nowrap tabular-nums text-[var(--bh-muted)] transition-colors group-hover:text-[var(--bh-muted-hover)]">
+            <time dateTime={isoDate} title={isoDate}>
+              {formattedDate}
+            </time>
+            <span aria-hidden="true" className="opacity-50">
+              ·
             </span>
-            <span className={"flex items-center text-sm text-neutral-300 dark:text-neutral-500"}>
-              {dayjs(post.date).tz(DEFAULT_TIME_ZONE).locale("en").format("MMM D")}·{readingTime}
-              分钟
-              {post.tags?.includes("mood") && (
-                <span className={"text-primary-300 dark:text-primary-400 text-xs inline sm:hidden"}>
-                  ·{t("mood")}
-                </span>
-              )}
-            </span>
-          </h1>
-          {post.excerpt && (
-            <h2 className={"leading-none opacity-60 text-xs line-clamp-1 max-w-xl"}>
-              {post.excerpt}
-            </h2>
-          )}
+            <span>{t("readingTime", { minutes: readingTime })}</span>
+          </span>
         </div>
+
+        {post.excerpt?.trim() && (
+          <p className="mt-0.5 line-clamp-1 text-[13px] leading-[1.4] text-[var(--bh-muted)] transition-colors group-hover:text-[var(--bh-muted-hover)]">
+            {post.excerpt}
+          </p>
+        )}
       </Link>
     </li>
   );

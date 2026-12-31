@@ -1,115 +1,93 @@
 "use client";
 
-import { Chip } from "@heroui/react";
 import ThumbImage from "@/components/ThumbImage";
 import { Footer } from "@/components/Footer";
-import { noto_sc, saira } from "@/app/[locale]/fonts";
 import { useTranslations } from "next-intl";
 import { useState } from "react";
 import { useVisibleCards, type CardSnapshot } from "@/lib/useVisibleCards";
-import { CardDesignWithImageUrl } from "@/app/actions/types";
+import type { CardDesignWithImageUrl } from "@/app/actions/types";
 import { CardDetail } from "@/components/CardDetail";
+import { CallsignCwButton } from "@/components/CallsignCwButton";
+import TablerMapPin from "@/components/Icons/TablerMapPin";
+import dayjs, { DEFAULT_TIME_ZONE } from "@/app/dayjs";
 
 const QSLDesign = ({ card }: { card: CardDesignWithImageUrl }) => {
   const [isOpen, setIsOpen] = useState(false);
+  const code = `#${String(card.no || 0).padStart(3, "0")}`;
+  const issuedMonth = dayjs(card.create_at).tz(DEFAULT_TIME_ZONE).format("YYYY-MM");
+  const issuedIso = dayjs(card.create_at).tz(DEFAULT_TIME_ZONE).format("YYYY-MM-DD");
 
   return (
     <>
       <button
-        aria-label={`查看卡片 ${card.name || card.no}`}
-        className="relative aspect-[14/9] w-full cursor-zoom-in rounded-lg text-left focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-accent"
+        aria-label={`${card.name || "QSL"} ${code}`}
+        className="group flex w-full cursor-zoom-in flex-col text-left focus-visible:outline-1 focus-visible:outline-offset-4 focus-visible:outline-[var(--bh-ink)]"
         type="button"
         onClick={() => setIsOpen(true)}
       >
-        <span className="absolute top-1 right-2 z-10">
-          <Chip className="border border-white/50" color="accent" size="sm" variant="primary">
-            <Chip.Label className="font-medium text-white drop-shadow">
-              #{card.no || "N/A"}
-            </Chip.Label>
-          </Chip>
-        </span>
-        <ThumbImage
-          thumbhash={card.thumbhash}
-          alt={card.name || "QSL Image"}
-          className="rounded-lg object-cover shadow-lg"
-          fill
-          sizes="(min-width: 72rem) 22rem, (min-width: 64rem) 33vw, (min-width: 40rem) 50vw, 100vw"
-          unoptimized
-          src={card.image_url}
-        />
+        <div className="relative aspect-[14/9] w-full overflow-hidden rounded-xs border border-[var(--bh-line)] bg-[var(--bh-subtle)] transition-colors group-hover:border-[var(--bh-line-strong)]">
+          <ThumbImage
+            thumbhash={card.thumbhash}
+            alt={card.name || "QSL Image"}
+            className="object-cover transition-opacity duration-200 group-hover:opacity-92"
+            fill
+            sizes="(min-width: 44rem) 21rem, 100vw"
+            unoptimized
+            src={card.image_url}
+          />
+        </div>
+        <div className="mt-2.5 flex items-baseline justify-between gap-3">
+          <div className="flex min-w-0 items-baseline gap-2">
+            <span className="shrink-0 text-xs tabular-nums text-[var(--bh-muted)]">{code}</span>
+            <span className="truncate text-sm text-[var(--bh-item)] transition-colors group-hover:text-[var(--bh-item-hover)]">
+              {card.name || "QSL"}
+            </span>
+          </div>
+          <time
+            dateTime={issuedIso}
+            className="shrink-0 text-xs tabular-nums text-[var(--bh-muted)]"
+          >
+            {issuedMonth}
+          </time>
+        </div>
       </button>
       <CardDetail card={card} isOpen={isOpen} onClose={() => setIsOpen(false)} />
     </>
   );
 };
 
-function Postmark() {
-  return (
-    <svg
-      aria-hidden="true"
-      className="w-24 shrink-0 -rotate-6 text-amber-600/80 sm:w-32 dark:text-amber-400/80"
-      viewBox="0 0 148 80"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="1.7"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-    >
-      {[28, 39, 50].map((height) => (
-        <path key={height} d={`M3 ${height} q12 -6 24 0 t24 0 t24 0`} />
-      ))}
-      <circle cx="107" cy="40" r="36" />
-      <circle cx="107" cy="40" r="31" strokeDasharray="1 4" />
-      <path d="M84 33h46m-46 16h46M93 29l10-11 9 11m-4-5 5-5 8 10m-22 26q8 7 16 0m-12 5q4 3 8 0" />
-      <text
-        x="107"
-        y="46"
-        textAnchor="middle"
-        fill="currentColor"
-        stroke="none"
-        fontWeight="700"
-        fontSize="14"
-        letterSpacing="1"
-      >
-        BH8GA
-      </text>
-    </svg>
-  );
-}
-
 export const Main = ({ snapshot }: { snapshot: CardSnapshot }) => {
   const t = useTranslations();
   const visibleCards = useVisibleCards(snapshot);
 
   return (
-    <main className={`mx-auto min-h-screen max-w-6xl px-4 py-16 sm:px-8 ${noto_sc.className}`}>
-      <header
-        className={`flex items-center justify-between gap-3 py-5 sm:pt-10 sm:pb-7 ${saira.className}`}
-      >
-        <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
-          <h1 className="text-3xl font-bold tracking-tight sm:text-4xl">{t("gallery.title")}</h1>
-          {visibleCards && (
-            <span className="text-sm font-medium text-neutral-500 dark:text-neutral-400">
-              {t("home.my_qsl_count", { count: visibleCards.length })}
-            </span>
-          )}
+    <main className="mx-auto min-h-screen max-w-[44rem] px-5 pt-24 pb-16 sm:px-6 sm:pt-28">
+      <header className="space-y-2">
+        <h1 className="text-[22px] font-semibold tracking-[-0.02em] text-[var(--bh-ink)] sm:text-[24px]">
+          {t("gallery.title")}
+        </h1>
+        <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 text-[13.5px] text-[var(--bh-muted)]">
+          <CallsignCwButton showIcon />
+          <span className="inline-flex items-center gap-1.5">
+            <TablerMapPin aria-hidden="true" className="size-[14px] shrink-0 opacity-75" />
+            <span>OL39</span>
+          </span>
         </div>
-        <Postmark />
       </header>
-      <div className="space-y-12">
+
+      <div className="mt-8">
         {visibleCards.length === 0 ? (
-          <div className="flex h-48 items-center justify-center">
-            <p className="text-xl font-semibold">{t("gallery.empty")}</p>
-          </div>
+          <p className="py-16 text-center text-sm text-[var(--bh-muted)]">{t("gallery.empty")}</p>
         ) : (
-          <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 sm:gap-6 lg:grid-cols-3">
+          <div className="grid grid-cols-1 gap-x-6 gap-y-8 sm:grid-cols-2">
             {visibleCards.map((card) => (
               <QSLDesign card={card} key={card.id} />
             ))}
           </div>
         )}
-        <Footer />
       </div>
+
+      <Footer />
     </main>
   );
 };

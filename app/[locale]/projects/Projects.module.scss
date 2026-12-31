@@ -1,0 +1,162 @@
+@reference "../globals.css";
+
+.grid {
+  @apply grid grid-cols-1 gap-x-10 gap-y-9 sm:grid-cols-2 sm:gap-y-11;
+}
+
+.cell {
+  @apply min-w-0;
+}
+
+.item {
+  @apply relative flex h-full flex-col pt-4.5 transition-colors;
+  border-top: 1px solid var(--bh-line);
+
+  &::before {
+    content: "";
+    position: absolute;
+    top: -1px;
+    right: 0;
+    left: 0;
+    height: 1px;
+    background-color: var(--bh-item-hover);
+    opacity: 0.55;
+    transform: scaleX(0);
+    transform-origin: left center;
+    transition: transform 320ms cubic-bezier(0.22, 1, 0.36, 1);
+  }
+
+  &:hover,
+  &:focus-visible {
+    &::before {
+      transform: scaleX(1);
+    }
+
+    .icon {
+      opacity: 1;
+      filter: saturate(1);
+
+      svg {
+        color: var(--bh-item-hover);
+      }
+    }
+
+    .name {
+      color: var(--bh-item-hover);
+    }
+
+    .desc {
+      color: var(--bh-muted-hover);
+    }
+
+    .host {
+      opacity: 1;
+      color: var(--bh-muted-hover);
+    }
+
+    .arrow {
+      transform: translate(1.5px, -1.5px);
+    }
+  }
+
+  &:focus-visible {
+    outline: 1.5px solid var(--bh-item-hover);
+    outline-offset: 6px;
+    border-radius: 2px;
+  }
+}
+
+.top {
+  @apply flex items-start justify-between gap-4;
+}
+
+.icon {
+  @apply flex size-9 shrink-0 items-center justify-center overflow-hidden rounded-[8px];
+  opacity: 0.84;
+  filter: saturate(0.7);
+  transition:
+    opacity 200ms ease,
+    filter 200ms ease;
+
+  :global(.dark) & {
+    opacity: 0.88;
+    filter: saturate(0.8);
+  }
+
+  svg {
+    color: var(--bh-muted);
+    transition: color 180ms ease;
+  }
+}
+
+.host {
+  @apply inline-flex shrink-0 items-center gap-1 pt-0.5 text-[12px] tracking-[0.01em] transition-all duration-150;
+  color: var(--bh-muted);
+  opacity: 0.76;
+}
+
+.domain {
+  @apply leading-none;
+}
+
+.arrow {
+  @apply size-[12.5px] shrink-0 transition-transform duration-150;
+}
+
+.content {
+  @apply mt-3.5 flex flex-col;
+}
+
+.name {
+  @apply text-[16px] leading-snug font-medium tracking-[-0.015em] transition-colors duration-150;
+  color: var(--bh-item);
+}
+
+.desc {
+  @apply mt-1 text-[13.5px] leading-[1.58] transition-colors duration-150;
+  color: var(--bh-muted);
+}
+
+.githubLink {
+  @apply inline-flex items-center gap-1.5 text-[13.5px] transition-colors duration-150;
+  color: var(--bh-muted);
+
+  &:hover,
+  &:focus-visible {
+    color: var(--bh-item-hover);
+
+    .githubIcon {
+      opacity: 1;
+    }
+
+    .arrow {
+      transform: translate(1.5px, -1.5px);
+    }
+  }
+
+  &:focus-visible {
+    outline: 1.5px solid var(--bh-item-hover);
+    outline-offset: 4px;
+    border-radius: 2px;
+  }
+}
+
+.githubIcon {
+  @apply size-[15px] shrink-0 opacity-80 transition-opacity duration-150;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .item,
+  .item::before,
+  .icon,
+  .icon svg,
+  .name,
+  .desc,
+  .host,
+  .arrow,
+  .githubLink,
+  .githubIcon {
+    transition: none !important;
+    transform: none !important;
+  }
+}

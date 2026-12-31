@@ -1,6 +1,9 @@
 {
   "menu": {
     "language": "切换语言",
+    "toggle_theme": "切换明暗主题",
+    "theme_light": "浅色模式",
+    "theme_dark": "深色模式",
     "sign_in": "登录",
     "sign_in_with_uniiem": "使用 Uniiem ID 登录",
     "sign_in_with_github": "使用 GitHub 登录",
@@ -210,6 +213,18 @@
   },
   "home": {
     "my_internet_oasis": "我的互联网自留地",
+    "role_line": "独立前端开发者 · 业余无线电台 BH8GA · 重庆",
+    "station_active": "电台在线",
+    "cw_key": "发送 CW",
+    "cw_stop": "停止",
+    "cw_hint": "点击以 700 Hz 侧音播报 BH8GA 摩尔斯呼号",
+    "spec_stack": "技术栈",
+    "spec_grid": "网格定位",
+    "spec_zones": "分区",
+    "spec_active": "活跃",
+    "read_logs": "阅读日志",
+    "station_spec": "电台参数",
+    "principle_label": "原则",
     "pause_titles": "暂停标题轮换和插图动画",
     "resume_titles": "继续标题轮换和插图动画",
     "about": "关于 {callsign}",
@@ -218,10 +233,17 @@
     "latest": "近期文章",
     "readingTime": "{minutes} 分钟",
     "works": "作品集",
-    "intro": "我是 Timothy Yin，住在重庆的独立前端开发者。2017 年开始写网页，平时用 TypeScript、React 和 Vue 做自己想用的工具。",
+    "intro": "Hi! 我是 Timothy Yin. 一名独立开发者。",
+    "bio": {
+      "p1": "Hi! 我是 Timothy Yin. 一名独立开发者。",
+      "p2": "我热爱将自己脑子里的灵光一闪转变为现实，基于需要和经验构建优雅的界面和产品。",
+      "p3": "我贯彻 \"get hands dirty\" 的思想，当你想做一件事情的时候，那就立刻放手去做，不要受制于各种“先决条件”：当你想要阅读一本书，就立刻打开书开始阅读，不要泡好一杯咖啡再开始；当你想到一个 idea，就立刻打开电脑尝试实现，不要先去精通各种技术再开始。",
+      "p4": "现在，得益于 AI Agents 的发展，“不要先去精通各种技术再开始”已经成为了现实，我们能够投入更多的精力在产品体验上，快速高效地实现自己的想法。",
+      "p5": "除了编程之外，我还喜欢电子游戏，还会随手拍一些照片，如果你感兴趣，可以在<lens>这里</lens>查看。我的梦想是踏上其他大洲的土地，进行一次旅行。"
+    },
     "radio": "离开键盘，我喜欢拍照，也喜欢在电波里遇见远方的朋友。我的业余无线电呼号是 BH8GA，网格定位是 OL39。",
     "motto": "我喜欢把一个小念头尽快做出来。想读的书，先翻开第一页。想做的东西，先写下第一行代码。趁着还有兴致，就动手吧。",
-    "photos": "摄影集",
+    "photos": "照片",
     "footprint": "足迹",
     "recently_songs": "最近在听",
     "all_posts": "所有文章",
@@ -260,7 +282,22 @@
       "empty": "暂时没有内容",
       "posts_archive": "文章归档",
       "post_not_found": "文章未找到",
-      "mood": "心情"
+      "mood": "心情",
+      "search_placeholder": "搜索标题、摘要或标签…",
+      "all_tags": "全部",
+      "entries_count": "{count} 篇",
+      "filtered_count": "已筛选 {shown} / {total} 篇",
+      "reset_filters": "重置筛选",
+      "no_results": "没有找到匹配的文章",
+      "toc": "目录",
+      "copy_code": "复制",
+      "copied": "已复制",
+      "copy_link": "复制链接",
+      "back_to_top": "回到顶部",
+      "prev_post": "上一篇",
+      "next_post": "下一篇",
+      "back_to_posts": "返回文章列表",
+      "close_lightbox": "关闭预览"
     },
     "my_qsl_faces": "浏览 QSL 卡面",
     "my_qsl_count": "{count} 张",
@@ -271,5 +308,12 @@
     "title": "QSL 卡",
     "subtitle": "{callsign} 的 QSL 卡片展柜",
     "empty": "暂时没有公开的卡片"
+  },
+  "projects": {
+    "title": "项目",
+    "subtitle": "一些工具、小玩意与开源项目。",
+    "count": "{count} 个",
+    "empty": "暂时没有公开的项目",
+    "more_on_github": "更多见 GitHub"
   }
 }

@@ -1,160 +1,219 @@
 "use client";
 
-import { useEffect, useState } from "react";
-import Lenis from "lenis";
+import { useEffect, useLayoutEffect, useRef } from "react";
 import { useTranslations } from "next-intl";
-import { HeroFrame, HeroSignature } from "@/components/Hero";
-import TablerPause from "@/components/Icons/TablerPause";
-import TablerPlay from "@/components/Icons/TablerPlay";
-import TablerBrandGithub from "@/components/Icons/TablerBrandGithub";
-import TablerBrandBilibili from "@/components/Icons/TablerBrandBilibili";
-import TablerBrandSteam from "@/components/Icons/TablerBrandSteam";
-import TablerLivePhoto from "@/components/Icons/TablerLivePhoto";
-import { saira } from "./fonts";
+import TablerArrowUpRight from "@/components/Icons/TablerArrowUpRight";
+import {
+  consumeReturnToHome,
+  getHeaderTitle,
+  interruptActiveFlight,
+  launchTitleFlight,
+  recordHomeTitleSnapshot,
+} from "@/lib/titleMorph";
 import styles from "./HomeHero.module.scss";
 
-const headlines = [
-  ["Stay", "Curious."],
-  ["Built for", "Fun."],
-  ["Work in", "Progress."],
-] as const;
-
-function SocialLinks() {
-  const t = useTranslations("home");
-  const links = [
-    ["GitHub", "HoshinoSuzumi", "https://github.com/HoshinoSuzumi", TablerBrandGithub],
-    [t("bilibili"), "星野鈴美", "https://space.bilibili.com/158985588", TablerBrandBilibili],
-    ["Steam", "Hoshino_suzumi", "https://steamcommunity.com/id/Hoshino_suzumi/", TablerBrandSteam],
-    ["ChronoFrame", "Gallery", "https://lens.bh8.ga", TablerLivePhoto],
-  ] as const;
-
-  return (
-    <nav aria-label={t("find_me")} className={`${styles.social} ${saira.className}`}>
-      <span aria-hidden="true">
-        {t("find_me")}
-        <svg
-          viewBox="0 0 36 18"
-          fill="none"
-          stroke="currentColor"
-          strokeWidth="1.8"
-          strokeLinecap="round"
-          strokeLinejoin="round"
-        >
-          <path d="M2 4Q14 19 33 5m-9-2 9 2-4 9" />
-        </svg>
-      </span>
-      {links.map(([name, account, href, Icon]) => (
-        <a
-          key={href}
-          href={href}
-          target="_blank"
-          rel="noopener noreferrer"
-          aria-label={`${name} · ${account}`}
-        >
-          <Icon aria-hidden="true" />
-          <small aria-hidden="true">
-            {name} · {account}
-          </small>
-        </a>
-      ))}
-    </nav>
-  );
-}
-
-function scrollToContent() {
-  const content = document.getElementById("home-content");
-  if (!content) return;
-
-  content.focus({ preventScroll: true });
-  const lenis = Lenis.get(document.documentElement);
-  if (lenis) {
-    lenis.scrollTo(content, {
-      duration: 0.95,
-      easing: (progress) => (1 - Math.cos(Math.PI * progress)) / 2,
-    });
-  } else {
-    const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    content.scrollIntoView({ behavior: reduced ? "instant" : "smooth" });
-  }
-}
+const DOCK_CENTER_Y = 28; // Vertical center of ActionBar (h-14 = 56px)
+const MORPH_START_Y = 112; // Begin smooth scale transition as title enters upper zone
+const TARGET_FONT_PX = 15; // Exact font size of ActionBar docked title
 
 export default function HomeHero() {
   const t = useTranslations("home");
-  const [step, setStep] = useState(0);
-  const [paused, setPaused] = useState(false);
-  const current = step % headlines.length;
+  const slotRef = useRef<HTMLDivElement>(null);
+  const titleRef = useRef<HTMLHeadingElement>(null);
+  const currentScaleRef = useRef(1);
+  const dockedRef = useRef(false);
+
+  // Fly "Timothy Yin" from ActionBar header slot down into the hero h1 when returning from another page
+  useLayoutEffect(() => {
+    const slot = slotRef.current;
+    const title = titleRef.current;
+    if (!slot || !title) return;
+
+    const returningFromSubpage = consumeReturnToHome();
+    const midAir = interruptActiveFlight();
+    const headerTitle = getHeaderTitle();
+
+    if (!midAir && (!returningFromSubpage || !headerTitle)) return;
+
+    const slotRect = slot.getBoundingClientRect();
+    const toCenterY = slotRect.top + slotRect.height / 2;
+    if (toCenterY <= DOCK_CENTER_Y) {
+      document.documentElement.dataset.homeTitleDocked = "true";
+      title.style.visibility = "hidden";
+      return;
+    }
+
+    const headerRect = headerTitle?.getBoundingClientRect();
+    if (!midAir && (!headerRect || headerRect.width === 0)) return;
+
+    const titleStyle = window.getComputedStyle(title);
+    const baseFontPx = parseFloat(titleStyle.fontSize) || 34;
+    const headerFontPx = headerTitle
+      ? parseFloat(window.getComputedStyle(headerTitle).fontSize) || TARGET_FONT_PX
+      : TARGET_FONT_PX;
+
+    // Account for scroll-morph scale if the user landed slightly scrolled
+    let targetScale = 1;
+    if (toCenterY < MORPH_START_Y) {
+      const progress = Math.min(
+        1,
+        Math.max(0, (MORPH_START_Y - toCenterY) / (MORPH_START_Y - DOCK_CENTER_Y)),
+      );
+      targetScale = 1 - (1 - TARGET_FONT_PX / baseFontPx) * progress;
+      title.style.transform = `scale(${targetScale.toFixed(4)})`;
+      title.style.zIndex = "55";
+    }
+    currentScaleRef.current = targetScale;
+    dockedRef.current = false;
+    document.documentElement.dataset.homeTitleDocked = "false";
+
+    const fromLeft = midAir ? midAir.left : headerRect!.left;
+    const fromCenterY = midAir ? midAir.centerY : headerRect!.top + headerRect!.height / 2;
+    const fromFontPx = midAir ? midAir.visualFontPx : headerFontPx;
+
+    launchTitleFlight({
+      fromLeft,
+      fromCenterY,
+      fromFontPx,
+      toLeft: slotRect.left,
+      toCenterY,
+      toFontPx: baseFontPx * targetScale,
+      baseFontPx,
+      fontWeight: titleStyle.fontWeight,
+      letterSpacing: titleStyle.letterSpacing,
+      lineHeight: titleStyle.lineHeight,
+      targetEl: title,
+    });
+  }, []);
 
   useEffect(() => {
-    const motion = window.matchMedia("(prefers-reduced-motion: reduce)");
-    let timer: number | undefined;
+    const slot = slotRef.current;
+    const title = titleRef.current;
+    if (!slot || !title) return;
 
-    const sync = () => {
-      window.clearInterval(timer);
-      if (motion.matches) setStep(0);
-      else if (!paused && !document.hidden) {
-        timer = window.setInterval(() => setStep((value) => value + 1), 5000);
+    const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
+    let rafId = 0;
+
+    const saveSnapshot = () => {
+      const slotRect = slot.getBoundingClientRect();
+      const titleStyle = window.getComputedStyle(title);
+      const baseFontPx = parseFloat(titleStyle.fontSize) || 34;
+      const centerY = slotRect.top + slotRect.height / 2;
+      const scale = currentScaleRef.current;
+      recordHomeTitleSnapshot({
+        left: slotRect.left,
+        centerY,
+        visualFontPx: baseFontPx * scale,
+        baseFontPx,
+        fontWeight: titleStyle.fontWeight,
+        letterSpacing: titleStyle.letterSpacing,
+        lineHeight: titleStyle.lineHeight,
+        docked: dockedRef.current,
+      });
+    };
+
+    const syncTitleMorph = (fromScrollEvent = false) => {
+      rafId = 0;
+      if (fromScrollEvent) {
+        interruptActiveFlight();
       }
+
+      const rect = slot.getBoundingClientRect();
+      const centerY = rect.top + rect.height / 2;
+
+      if (centerY <= DOCK_CENTER_Y) {
+        dockedRef.current = true;
+        currentScaleRef.current =
+          TARGET_FONT_PX / (parseFloat(window.getComputedStyle(title).fontSize) || 34);
+        document.documentElement.dataset.homeTitleDocked = "true";
+        title.style.visibility = "hidden";
+        title.style.transform = "";
+        title.style.zIndex = "";
+        saveSnapshot();
+        return;
+      }
+
+      dockedRef.current = false;
+      document.documentElement.dataset.homeTitleDocked = "false";
+      // Don't unhide while a landing flight animation is actively owning visibility
+      if (!document.querySelector('[data-title-flight="true"]')) {
+        title.style.visibility = "visible";
+      }
+
+      if (reducedMotion.matches || centerY >= MORPH_START_Y) {
+        currentScaleRef.current = 1;
+        title.style.transform = "";
+        title.style.zIndex = "";
+        saveSnapshot();
+        return;
+      }
+
+      const progress = Math.min(
+        1,
+        Math.max(0, (MORPH_START_Y - centerY) / (MORPH_START_Y - DOCK_CENTER_Y)),
+      );
+      const baseFontPx = parseFloat(window.getComputedStyle(title).fontSize) || 34;
+      const targetScale = TARGET_FONT_PX / baseFontPx;
+      const scale = 1 - (1 - targetScale) * progress;
+      currentScaleRef.current = scale;
+
+      // Stay above ActionBar's translucent blur while smoothly scaling into the top slot
+      title.style.transform = `scale(${scale.toFixed(4)})`;
+      title.style.zIndex = "55";
+      saveSnapshot();
     };
 
-    sync();
-    motion.addEventListener("change", sync);
-    document.addEventListener("visibilitychange", sync);
-    return () => {
-      window.clearInterval(timer);
-      motion.removeEventListener("change", sync);
-      document.removeEventListener("visibilitychange", sync);
+    const scheduleScrollSync = () => {
+      if (rafId !== 0) return;
+      rafId = window.requestAnimationFrame(() => syncTitleMorph(true));
     };
-  }, [paused]);
+
+    const scheduleResizeSync = () => {
+      if (rafId !== 0) return;
+      rafId = window.requestAnimationFrame(() => syncTitleMorph(false));
+    };
+
+    syncTitleMorph(false);
+    window.addEventListener("scroll", scheduleScrollSync, { passive: true });
+    window.addEventListener("resize", scheduleResizeSync, { passive: true });
+
+    return () => {
+      window.removeEventListener("scroll", scheduleScrollSync);
+      window.removeEventListener("resize", scheduleResizeSync);
+      if (rafId !== 0) window.cancelAnimationFrame(rafId);
+      delete document.documentElement.dataset.homeTitleDocked;
+    };
+  }, []);
 
   return (
-    <HeroFrame paused={paused}>
-      <div className={`${styles.intro} ${saira.className}`} lang="en">
-        <h1 className={styles.headline} aria-live="off">
-          {headlines.map(([lead, accent], index) => (
-            <span
-              key={accent}
-              className={styles.line}
-              aria-hidden={index !== current}
-              data-leaving={step > 0 && index === (step - 1) % headlines.length}
-            >
-              <span>{lead}</span> <span className="hero__accent">{accent}</span>
-            </span>
-          ))}
+    <section aria-label="Introduction" className={styles.intro}>
+      <div ref={slotRef} className={styles.titleSlot}>
+        <h1 ref={titleRef} className={styles.name}>
+          Timothy Yin
         </h1>
-        <p className={styles.subtitle}>Turning little ideas into real things.</p>
-        <HeroSignature />
       </div>
-      <div className={styles.controls}>
-        <SocialLinks />
-        <button
-          className={styles.down}
-          type="button"
-          onClick={scrollToContent}
-          aria-label={t("latest")}
-        >
-          <svg
-            aria-hidden="true"
-            width="22"
-            height="22"
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
-            strokeWidth="1.8"
-            strokeLinecap="round"
-            strokeLinejoin="round"
-          >
-            <path d="M12 3v17m-7-7 7 7 7-7" />
-          </svg>
-        </button>
-        <button
-          type="button"
-          className={styles.playback}
-          aria-label={paused ? t("resume_titles") : t("pause_titles")}
-          onClick={() => setPaused(!paused)}
-        >
-          {paused ? <TablerPlay aria-hidden="true" /> : <TablerPause aria-hidden="true" />}
-        </button>
+
+      <div className={styles.bio}>
+        <p>{t("bio.p1")}</p>
+        <p>{t("bio.p2")}</p>
+        <p>{t("bio.p3")}</p>
+        <p>{t("bio.p4")}</p>
+        <p>
+          {t.rich("bio.p5", {
+            lens: (chunks) => (
+              <a
+                href="https://lens.bh8.ga/"
+                target="_blank"
+                rel="noopener noreferrer"
+                className={styles.inlineLink}
+              >
+                <span>{chunks}</span>
+                <TablerArrowUpRight aria-hidden="true" className={styles.inlineLinkArrow} />
+              </a>
+            ),
+          })}
+        </p>
       </div>
-    </HeroFrame>
+    </section>
   );
 }

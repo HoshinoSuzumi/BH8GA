@@ -12,7 +12,6 @@ import {
 import { ReactNode } from "react";
 import { usePathname, useRouter } from "@/navigation";
 import { useTranslations } from "next-intl";
-import { noto_sc } from "@/app/[locale]/fonts";
 import TablerLayoutDashboard from "@/components/Icons/TablerLayoutDashboard";
 import TablerMailFast from "@/components/Icons/TablerMailFast";
 import TablerCards from "@/components/Icons/TablerCards";
@@ -139,7 +138,7 @@ export function DashboardShell({ children }: { children: ReactNode }) {
   );
 
   return (
-    <div className={`min-h-screen pt-16 ${noto_sc.className}`}>
+    <div className="min-h-screen pt-16 font-sans">
       <div className="sticky top-16 z-30 flex items-center gap-2 border-b border-neutral-200 bg-neutral-50 px-4 py-2 md:hidden dark:border-neutral-800 dark:bg-neutral-900">
         <Button isIconOnly aria-label={t("menu")} variant="ghost" onPress={drawer.open}>
           <TablerMenu2 className="text-xl" />

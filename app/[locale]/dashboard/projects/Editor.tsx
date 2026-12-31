@@ -18,7 +18,7 @@ import { library, type Project } from "@/lib/projects";
 import { locales } from "@/navigation";
 import type { changeProject } from "./actions";
 
-const languages: Record<string, string> = { zh: "简体中文", en: "English", ja: "日本語" };
+const languages: Record<string, string> = { zh: "简体中文", en: "English" };
 
 type Props = {
   project: Project | null;

@@ -50,23 +50,16 @@ export function RouteContent({ children }: { children: ReactNode }) {
     previous.current = pathname;
     if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
 
-    // Animate after React commits the route, without remounting shared layouts.
+    // Fade gently after React commits without shifting layout height or triggering scrollbar flicker.
     const target = content.current?.querySelector("[data-dashboard-content]") ?? content.current;
-    const animation = target?.animate(
-      [
-        { opacity: 0.65, transform: "translateY(6px)" },
-        { opacity: 1, transform: "none" },
-      ],
-      { duration: 220, easing: "cubic-bezier(0.22, 1, 0.36, 1)" },
-    );
+    const animation = target?.animate([{ opacity: 0.72 }, { opacity: 1 }], {
+      duration: 180,
+      easing: "cubic-bezier(0.22, 1, 0.36, 1)",
+    });
     return () => animation?.cancel();
   }, [pathname]);
 
-  return (
-    <div ref={content} className="px-0 sm:px-2">
-      {children}
-    </div>
-  );
+  return <div ref={content}>{children}</div>;
 }
 
 export function Providers({ children }: { children: ReactNode }) {

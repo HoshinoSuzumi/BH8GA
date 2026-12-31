@@ -10,7 +10,6 @@ import { markdown } from "@codemirror/lang-markdown";
 import { Button, Spinner } from "@heroui/react";
 import { useTranslations } from "next-intl";
 import { renderMarkdown } from "@/app/actions/posts";
-import { noto_sc } from "@/app/[locale]/fonts";
 
 type ViewMode = "edit" | "split" | "preview";
 
@@ -207,7 +206,7 @@ export function MarkdownEditor({
   const modes: ViewMode[] = ["edit", "split", "preview"];
 
   return (
-    <div className={`markdown-editor flex flex-col gap-2 ${noto_sc.className}`}>
+    <div className="markdown-editor flex flex-col gap-2 font-sans">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex flex-wrap items-center gap-1">
           {tools.map((tool) => (

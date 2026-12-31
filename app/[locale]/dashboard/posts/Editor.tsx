@@ -19,7 +19,6 @@ import { createPost, deletePost, updatePost } from "@/app/actions/posts";
 import { PostRecord } from "@/app/actions/types";
 import { DEFAULT_TIME_ZONE } from "@/app/dayjs";
 import { MarkdownEditor } from "@/components/MarkdownEditor";
-import { noto_sc, saira } from "@/app/[locale]/fonts";
 import TablerDeviceFloppy from "@/components/Icons/TablerDeviceFloppy";
 import TablerPlay from "@/components/Icons/TablerPlay";
 import TablerPause from "@/components/Icons/TablerPause";
@@ -36,7 +35,6 @@ const slugify = (value: string) =>
 const dateLocales: Record<string, string> = {
   zh: "zh-CN",
   en: "en-US",
-  ja: "ja-JP",
 };
 
 const toBlogDateTime = (value: Date | string): CalendarDateTime =>
@@ -137,12 +135,10 @@ export function Editor({
   };
 
   return (
-    <div className={`space-y-4 ${noto_sc.className}`}>
+    <div className="space-y-4 font-sans">
       <div className="flex items-start justify-between gap-3">
         <div>
-          <h1 className={`text-2xl font-semibold ${saira.className}`}>
-            {post ? t("edit_post") : t("new_post")}
-          </h1>
+          <h1 className="text-2xl font-semibold">{post ? t("edit_post") : t("new_post")}</h1>
           {post && <p className="mt-1 text-xs text-muted">{post.slug}</p>}
         </div>
         <div className="flex items-center gap-2">

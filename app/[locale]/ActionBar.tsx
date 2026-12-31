@@ -1,60 +1,90 @@
 "use client";
 
 import "./ActionBar.scss";
-import { useEffect, useRef, useState } from "react";
-import Image from "next/image";
+import { type MouseEvent, useEffect, useLayoutEffect, useRef, useState } from "react";
+import Lenis from "lenis";
 import { useTranslations } from "next-intl";
-import { useOverlay } from "react-aria";
-import { saira } from "@/app/[locale]/fonts";
 import { Link, usePathname } from "@/navigation";
-import { LanguageChanger } from "@/components/LanguageChanger";
-import { SignIn } from "@/components/auth-components";
+import { ThemeToggle } from "@/components/ThemeToggle";
 import TablerArticle from "@/components/Icons/TablerArticle";
+import TablerBoxSeam from "@/components/Icons/TablerBoxSeam";
+import TablerBrandGithub from "@/components/Icons/TablerBrandGithub";
 import TablerCards from "@/components/Icons/TablerCards";
+import TablerLivePhoto from "@/components/Icons/TablerLivePhoto";
+import {
+  consumeHomeTitleSnapshot,
+  interruptActiveFlight,
+  launchTitleFlight,
+  noteRouteCommit,
+  registerHeaderTitle,
+} from "@/lib/titleMorph";
 
-export const ActionBar = ({ locale }: { locale: string }) => {
+export const ActionBar = () => {
   const t = useTranslations();
   const pathname = usePathname();
   const [scrolled, setScrolled] = useState(false);
   const [hidden, setHidden] = useState(false);
-  const [menuOpen, setMenuOpen] = useState(false);
-  const menu = useRef<HTMLDivElement>(null);
-  const toggle = useRef<HTMLButtonElement>(null);
+  const brandTitleRef = useRef<HTMLSpanElement>(null);
+  const isHome = pathname === "/";
   const inBlog = pathname === "/posts" || pathname.startsWith("/posts/");
 
-  const closeMenu = () => setMenuOpen(false);
-  const { overlayProps } = useOverlay(
-    {
-      isOpen: menuOpen,
-      isDismissable: true,
-      shouldCloseOnBlur: true,
-      onClose() {
-        if (menu.current?.contains(document.activeElement)) toggle.current?.focus();
-        closeMenu();
-      },
-    },
-    menu,
-  );
-
-  useEffect(() => {
-    const desktop = window.matchMedia("(min-width: 40rem)");
-    desktop.addEventListener("change", closeMenu);
-    return () => desktop.removeEventListener("change", closeMenu);
+  useLayoutEffect(() => {
+    registerHeaderTitle(brandTitleRef.current);
+    return () => registerHeaderTitle(null);
   }, []);
 
+  // Fly "Timothy Yin" from Homepage hero position up into the ActionBar slot on Home -> Subpage navigation
+  useLayoutEffect(() => {
+    const { isInitial, wasHome } = noteRouteCommit(isHome);
+    if (isInitial || isHome || !wasHome) return;
+
+    const midAir = interruptActiveFlight();
+    const heroSnap = consumeHomeTitleSnapshot();
+    const targetEl = brandTitleRef.current;
+    if (!targetEl) return;
+
+    if (!midAir && (!heroSnap || heroSnap.docked)) return;
+
+    const targetRect = targetEl.getBoundingClientRect();
+    if (targetRect.width === 0) return;
+
+    const targetFontPx = parseFloat(window.getComputedStyle(targetEl).fontSize) || 15;
+    const fromLeft = midAir ? midAir.left : heroSnap!.left;
+    const fromCenterY = midAir ? midAir.centerY : heroSnap!.centerY;
+    const fromFontPx = midAir ? midAir.visualFontPx : heroSnap!.visualFontPx;
+    const baseFontPx = heroSnap?.baseFontPx ?? Math.max(fromFontPx, 30);
+
+    launchTitleFlight({
+      fromLeft,
+      fromCenterY,
+      fromFontPx,
+      toLeft: targetRect.left,
+      toCenterY: targetRect.top + targetRect.height / 2,
+      toFontPx: targetFontPx,
+      baseFontPx,
+      fontWeight: heroSnap?.fontWeight ?? "600",
+      letterSpacing: heroSnap?.letterSpacing ?? "-0.025em",
+      lineHeight: heroSnap?.lineHeight ?? "1.2",
+      targetEl,
+    });
+  }, [pathname, isHome]);
+
   useEffect(() => {
+    const scrollThreshold = isHome ? 64 : 12;
     let previousY = Math.max(0, window.scrollY);
     let travel = 0;
-    setScrolled(previousY > 12);
+    setScrolled(previousY > scrollThreshold);
     setHidden(false);
-    setMenuOpen(false);
+
+    if (!isHome) {
+      delete document.documentElement.dataset.homeTitleDocked;
+    }
 
     const handleScroll = () => {
       const y = Math.max(0, window.scrollY);
-      setScrolled(y > 12);
+      setScrolled(y > scrollThreshold);
       if (!pathname.startsWith("/posts/")) return;
 
-      // Accumulate small movements so trackpad jitter won't toggle the bar.
       const delta = y - previousY;
       previousY = y;
       if (travel * delta < 0) travel = 0;
@@ -65,103 +95,91 @@ export const ActionBar = ({ locale }: { locale: string }) => {
 
     window.addEventListener("scroll", handleScroll, { passive: true });
     return () => window.removeEventListener("scroll", handleScroll);
-  }, [pathname, locale]);
+  }, [pathname, isHome]);
+
+  const handleBrandClick = (event: MouseEvent<HTMLAnchorElement>) => {
+    if (!isHome) return;
+    event.preventDefault();
+    const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const lenis = Lenis.get(document.documentElement);
+    if (lenis) {
+      lenis.scrollTo(0, { immediate: reduced });
+    } else {
+      window.scrollTo({ top: 0, behavior: reduced ? "auto" : "smooth" });
+    }
+  };
+
+  const navItems = [
+    { href: "/posts", label: t("home.blog.title"), active: inBlog, Icon: TablerArticle },
+    {
+      href: "/projects",
+      label: t("projects.title"),
+      active: pathname === "/projects",
+      Icon: TablerBoxSeam,
+    },
+    {
+      href: "/gallery",
+      label: t("gallery.title"),
+      active: pathname === "/gallery",
+      Icon: TablerCards,
+    },
+  ] as const;
 
   return (
     <header className="action-bar" data-scrolled={scrolled} data-hidden={hidden}>
-      {menuOpen && (
-        <div aria-hidden="true" className="fixed inset-0 -z-10 sm:hidden" onPointerUp={closeMenu} />
-      )}
       <div className="action-bar__inner">
         <Link
           prefetch
-          className={`action-bar__brand ${saira.className}`}
+          className="action-bar__brand"
+          data-home={isHome}
           href="/"
-          onNavigate={closeMenu}
+          onClick={handleBrandClick}
           aria-label={`Timothy Yin · ${t("home.blog.home")}`}
-          title={t("home.my_internet_oasis")}
         >
-          <Image src="/avatar.jpg" alt="" width={28} height={28} loading="eager" unoptimized />
-          Timothy Yin
+          <span ref={brandTitleRef} className="action-bar__title">
+            Timothy Yin
+          </span>
         </Link>
-        <div className="action-bar__menu" ref={menu} {...(menuOpen ? overlayProps : {})}>
-          <button
-            ref={toggle}
-            className="action-bar__toggle"
-            type="button"
-            aria-label={t("dash.nav.menu")}
-            aria-controls="site-navigation"
-            aria-expanded={menuOpen}
-            onClick={() => setMenuOpen(!menuOpen)}
-          >
-            <span />
-            <span />
-          </button>
-          <div id="site-navigation" className="action-bar__panel">
-            <nav className="action-bar__nav">
+
+        <div id="site-navigation" className="action-bar__panel">
+          <nav aria-label="Primary navigation" className="action-bar__nav">
+            {navItems.map(({ href, label, active, Icon }) => (
               <Link
+                key={href}
                 prefetch
-                href="/"
-                onNavigate={closeMenu}
-                aria-current={pathname === "/" ? "page" : undefined}
+                href={href}
+                aria-label={label}
+                title={label}
+                aria-current={active ? "page" : undefined}
               >
-                <svg
-                  aria-hidden="true"
-                  className="sm:hidden"
-                  viewBox="0 0 24 24"
-                  fill="none"
-                  stroke="currentColor"
-                  strokeWidth="2"
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                >
-                  <path d="m3 11 9-8 9 8m-16-1v10h5v-6h4v6h5V10" />
-                </svg>
-                {t("home.blog.home")}
+                <Icon aria-hidden="true" className="size-[16px] shrink-0 sm:hidden" />
+                <span className="hidden sm:inline">{label}</span>
               </Link>
-              <Link
-                prefetch
-                href="/posts"
-                onNavigate={closeMenu}
-                aria-current={inBlog ? "page" : undefined}
-              >
-                <TablerArticle aria-hidden="true" className="sm:hidden" />
-                {t("home.blog.title")}
-              </Link>
-              <Link
-                prefetch
-                href="/gallery"
-                onNavigate={closeMenu}
-                aria-current={pathname === "/gallery" ? "page" : undefined}
-              >
-                <TablerCards aria-hidden="true" className="sm:hidden" />
-                {t("gallery.title")}
-              </Link>
-              <Link
-                prefetch
-                href="/about"
-                onNavigate={closeMenu}
-                aria-current={pathname === "/about" ? "page" : undefined}
-              >
-                <svg
-                  aria-hidden="true"
-                  className="sm:hidden"
-                  viewBox="0 0 24 24"
-                  fill="none"
-                  stroke="currentColor"
-                  strokeWidth="2"
-                  strokeLinecap="round"
-                >
-                  <circle cx="12" cy="7" r="4" />
-                  <path d="M4 21v-2a5 5 0 0 1 5-5h6a5 5 0 0 1 5 5v2" />
-                </svg>
-                {t("home.aboutNav")}
-              </Link>
-            </nav>
-            <div className="action-bar__tools">
-              <LanguageChanger locale={locale} />
-              <SignIn />
-            </div>
+            ))}
+          </nav>
+
+          <div className="action-bar__actions">
+            <a
+              href="https://lens.bh8.ga"
+              target="_blank"
+              rel="noopener noreferrer"
+              aria-label={t("home.photos")}
+              title={t("home.photos")}
+              className="action-bar__icon-btn"
+            >
+              <TablerLivePhoto aria-hidden="true" className="size-[16px]" />
+            </a>
+            <a
+              href="https://github.com/HoshinoSuzumi"
+              target="_blank"
+              rel="noopener noreferrer"
+              aria-label="GitHub"
+              title="GitHub"
+              className="action-bar__icon-btn"
+            >
+              <TablerBrandGithub aria-hidden="true" className="size-[16px]" />
+            </a>
+            <ThemeToggle />
           </div>
         </div>
       </div>

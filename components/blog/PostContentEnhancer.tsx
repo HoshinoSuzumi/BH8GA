@@ -1,0 +1,290 @@
+"use client";
+
+import { type ReactNode, useEffect, useRef, useState } from "react";
+import Lenis from "lenis";
+import { useTranslations } from "next-intl";
+
+type LightboxState = {
+  src: string;
+  alt: string;
+};
+
+async function copyText(text: string): Promise<boolean> {
+  try {
+    if (navigator.clipboard?.writeText) {
+      await navigator.clipboard.writeText(text);
+      return true;
+    }
+  } catch {
+    // Fall back to execCommand below.
+  }
+
+  try {
+    const textarea = document.createElement("textarea");
+    textarea.value = text;
+    textarea.setAttribute("readonly", "");
+    textarea.style.position = "fixed";
+    textarea.style.opacity = "0";
+    document.body.appendChild(textarea);
+    textarea.select();
+    const ok = document.execCommand("copy");
+    document.body.removeChild(textarea);
+    return ok;
+  } catch {
+    return false;
+  }
+}
+
+function detectCodeLanguage(pre: HTMLPreElement): string {
+  const fromAttr = pre.dataset.language?.trim();
+  if (fromAttr) return fromAttr;
+
+  const code = pre.querySelector("code");
+  const match = code?.className.match(/language-([\w-]+)/);
+  if (match?.[1]) return match[1];
+
+  return "text";
+}
+
+export function PostContentEnhancer({ children }: { children: ReactNode }) {
+  const t = useTranslations("home.blog");
+  const containerRef = useRef<HTMLDivElement>(null);
+  const closeButtonRef = useRef<HTMLButtonElement>(null);
+  const lastFocusedRef = useRef<HTMLElement | null>(null);
+  const [lightbox, setLightbox] = useState<LightboxState | null>(null);
+
+  const copyCodeLabel = t("copy_code");
+  const copiedLabel = t("copied");
+  const copyLinkLabel = t("copy_link");
+
+  // Idempotent DOM enhancement + delegated event handling (Strict Mode safe).
+  useEffect(() => {
+    const container = containerRef.current;
+    if (!container) return;
+
+    const activeTimers = new Set<number>();
+
+    // 1. Enhance code blocks with slim language header & Copy button.
+    const preElements = container.querySelectorAll<HTMLPreElement>(".post-prose pre");
+    for (const pre of preElements) {
+      const existingFrame = pre.parentElement?.classList.contains("code-frame")
+        ? pre.parentElement
+        : null;
+
+      if (pre.dataset.enhanced === "true" || existingFrame) {
+        const existingBtn = existingFrame?.querySelector<HTMLButtonElement>(".code-frame__copy");
+        if (existingBtn && existingBtn.dataset.copied !== "true") {
+          existingBtn.textContent = copyCodeLabel;
+          existingBtn.setAttribute("aria-label", copyCodeLabel);
+        }
+        continue;
+      }
+
+      pre.dataset.enhanced = "true";
+      const language = detectCodeLanguage(pre);
+
+      const frame = document.createElement("div");
+      frame.className = "code-frame";
+
+      const bar = document.createElement("div");
+      bar.className = "code-frame__bar";
+
+      const langLabel = document.createElement("span");
+      langLabel.className = "code-frame__lang";
+      langLabel.textContent = language.toLowerCase();
+
+      const copyButton = document.createElement("button");
+      copyButton.type = "button";
+      copyButton.className = "code-frame__copy";
+      copyButton.textContent = copyCodeLabel;
+      copyButton.setAttribute("aria-label", copyCodeLabel);
+
+      bar.appendChild(langLabel);
+      bar.appendChild(copyButton);
+
+      pre.parentNode?.insertBefore(frame, pre);
+      frame.appendChild(bar);
+      frame.appendChild(pre);
+    }
+
+    // 2. Enhance headings with subtle hover-revealed `#` permalink copy button.
+    const headings = container.querySelectorAll<HTMLHeadingElement>(
+      ".post-prose h1[id], .post-prose h2[id], .post-prose h3[id], .post-prose h4[id]",
+    );
+    for (const heading of headings) {
+      const existingAnchor = heading.querySelector<HTMLButtonElement>(".heading-anchor");
+      if (heading.dataset.enhanced === "true" || existingAnchor) {
+        if (existingAnchor) {
+          existingAnchor.setAttribute("aria-label", copyLinkLabel);
+          existingAnchor.dataset.copiedLabel = copiedLabel;
+        }
+        continue;
+      }
+
+      heading.dataset.enhanced = "true";
+      const anchorButton = document.createElement("button");
+      anchorButton.type = "button";
+      anchorButton.className = "heading-anchor";
+      anchorButton.setAttribute("aria-label", copyLinkLabel);
+      anchorButton.dataset.headingId = heading.id;
+      anchorButton.dataset.copiedLabel = copiedLabel;
+      anchorButton.textContent = "#";
+      heading.appendChild(anchorButton);
+    }
+
+    // 3. Mark non-linked images as keyboard-focusable for lightbox zoom.
+    const images = container.querySelectorAll<HTMLImageElement>(".post-prose img");
+    for (const img of images) {
+      if (img.dataset.enhanced === "true" || img.closest("a")) continue;
+      img.dataset.enhanced = "true";
+      img.tabIndex = 0;
+    }
+
+    const openImageLightbox = (img: HTMLImageElement) => {
+      const src = img.currentSrc || img.src;
+      if (!src) return;
+      lastFocusedRef.current =
+        document.activeElement instanceof HTMLElement ? document.activeElement : null;
+      setLightbox({ src, alt: img.alt || "" });
+    };
+
+    const handleClick = async (event: MouseEvent) => {
+      const target = event.target;
+      if (!(target instanceof HTMLElement)) return;
+
+      const copyButton = target.closest<HTMLButtonElement>(".code-frame__copy");
+      if (copyButton && container.contains(copyButton)) {
+        const frame = copyButton.closest(".code-frame");
+        const codeElement = frame?.querySelector("pre code") ?? frame?.querySelector("pre");
+        const text = codeElement?.textContent ?? "";
+        const ok = await copyText(text);
+        if (!ok) return;
+
+        copyButton.dataset.copied = "true";
+        copyButton.textContent = copiedLabel;
+
+        const timerId = window.setTimeout(() => {
+          activeTimers.delete(timerId);
+          delete copyButton.dataset.copied;
+          copyButton.textContent = copyCodeLabel;
+        }, 1600);
+        activeTimers.add(timerId);
+        return;
+      }
+
+      const anchorButton = target.closest<HTMLButtonElement>(".heading-anchor");
+      if (anchorButton && container.contains(anchorButton)) {
+        const headingId =
+          anchorButton.dataset.headingId ?? anchorButton.closest<HTMLElement>("[id]")?.id;
+        if (!headingId) return;
+
+        const permalink = `${window.location.origin}${window.location.pathname}#${headingId}`;
+        window.history.replaceState(null, "", `#${headingId}`);
+        const ok = await copyText(permalink);
+        if (!ok) return;
+
+        anchorButton.dataset.copied = "true";
+        const timerId = window.setTimeout(() => {
+          activeTimers.delete(timerId);
+          delete anchorButton.dataset.copied;
+        }, 1400);
+        activeTimers.add(timerId);
+        return;
+      }
+
+      const image = target.closest<HTMLImageElement>(".post-prose img");
+      if (image && container.contains(image) && !image.closest("a")) {
+        openImageLightbox(image);
+      }
+    };
+
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key !== "Enter" && event.key !== " ") return;
+      const target = event.target;
+      if (!(target instanceof HTMLImageElement)) return;
+      if (!target.closest(".post-prose") || target.closest("a")) return;
+
+      event.preventDefault();
+      openImageLightbox(target);
+    };
+
+    container.addEventListener("click", handleClick);
+    container.addEventListener("keydown", handleKeyDown);
+
+    return () => {
+      container.removeEventListener("click", handleClick);
+      container.removeEventListener("keydown", handleKeyDown);
+      for (const timerId of activeTimers) {
+        window.clearTimeout(timerId);
+      }
+      activeTimers.clear();
+    };
+  }, [copyCodeLabel, copiedLabel, copyLinkLabel]);
+
+  // Lightbox Esc close, scroll lock (with Lenis sync), and focus management.
+  useEffect(() => {
+    if (!lightbox) return;
+
+    const lenis = Lenis.get(document.documentElement);
+    const previousOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    lenis?.stop();
+    closeButtonRef.current?.focus();
+
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") {
+        setLightbox(null);
+      }
+    };
+
+    window.addEventListener("keydown", handleKeyDown);
+
+    return () => {
+      window.removeEventListener("keydown", handleKeyDown);
+      document.body.style.overflow = previousOverflow;
+      lenis?.start();
+      lastFocusedRef.current?.focus();
+    };
+  }, [lightbox]);
+
+  return (
+    <div ref={containerRef}>
+      {children}
+
+      {lightbox && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-label={lightbox.alt || t("close_lightbox")}
+          onClick={() => setLightbox(null)}
+          className="fixed inset-0 z-[80] flex flex-col items-center justify-center gap-4 bg-black/85 p-4 backdrop-blur-xs sm:p-8"
+        >
+          <button
+            ref={closeButtonRef}
+            type="button"
+            onClick={() => setLightbox(null)}
+            className="fixed top-4 right-4 cursor-pointer rounded-sm px-2.5 py-1 text-xs text-white/75 transition-colors hover:bg-white/10 hover:text-white focus-visible:outline-1 focus-visible:outline-white"
+          >
+            {t("close_lightbox")}
+          </button>
+
+          <img
+            src={lightbox.src}
+            alt={lightbox.alt}
+            onClick={(event) => event.stopPropagation()}
+            className="max-h-[84vh] max-w-[92vw] rounded-sm object-contain"
+          />
+
+          {lightbox.alt && (
+            <p
+              onClick={(event) => event.stopPropagation()}
+              className="max-w-[70ch] text-center text-xs text-white/75"
+            >
+              {lightbox.alt}
+            </p>
+          )}
+        </div>
+      )}
+    </div>
+  );
+}

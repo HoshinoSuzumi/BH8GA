@@ -3,18 +3,11 @@ import { redirect } from "next/navigation";
 import { auth } from "@/auth";
 import { DashboardShell } from "@/components/dashboard/DashboardShell";
 
-export default async function DashboardLayout({
-  children,
-  params,
-}: {
-  children: ReactNode;
-  params: Promise<{ locale: string }>;
-}) {
-  const { locale } = await params;
+export default async function DashboardLayout({ children }: { children: ReactNode }) {
   const session = await auth();
 
   if (!session) {
-    redirect(`/${locale}`);
+    redirect("/");
   }
 
   return <DashboardShell>{children}</DashboardShell>;

@@ -4,7 +4,6 @@ import ThumbImage from "@/components/ThumbImage";
 import type { FormEvent, ReactNode } from "react";
 import { useState } from "react";
 import { Button, Card, Input, Label, Modal, TextArea, TextField } from "@heroui/react";
-import { saira } from "@/app/[locale]/fonts";
 import TablerCards from "@/components/Icons/TablerCards";
 import TablerGift from "@/components/Icons/TablerGift";
 import TablerId from "@/components/Icons/TablerId";
@@ -13,7 +12,7 @@ import TablerDeviceMobile from "@/components/Icons/TablerDeviceMobile";
 import TablerMailPin from "@/components/Icons/TablerMailPin";
 import TablerMailFast from "@/components/Icons/TablerMailFast";
 import { CardDesignWithImageUrl } from "@/app/actions/types";
-import dayjs from "@/app/dayjs";
+import dayjs, { DEFAULT_TIME_ZONE } from "@/app/dayjs";
 
 const ExchangeField = ({
   icon,
@@ -47,6 +46,7 @@ export const CardDetail = ({
   onClose: () => void;
 }) => {
   const [isExchangeOpen, setIsExchangeOpen] = useState(false);
+  const formattedNo = String(card.no || 0).padStart(3, "0");
 
   const submitExchange = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -61,7 +61,7 @@ export const CardDetail = ({
             if (!open) onClose();
           }}
         >
-          <Modal.Container className={saira.className} size="lg">
+          <Modal.Container className="font-sans" size="lg">
             <Modal.Dialog className="sm:max-w-4xl">
               <Modal.Body className="p-4 sm:p-6">
                 <div className="grid grid-cols-1 gap-6 sm:grid-cols-2">
@@ -69,42 +69,48 @@ export const CardDetail = ({
                     <ThumbImage
                       thumbhash={card.thumbhash}
                       alt={card.name || "Empty"}
-                      className="aspect-[14/9] w-full rounded-lg object-cover shadow-md"
+                      className="aspect-[14/9] w-full rounded-sm border border-[var(--bh-line)] object-cover"
                       height={360}
                       src={card.image_url}
                       unoptimized
                       width={560}
                     />
                   </div>
-                  <Card className="px-4 py-2 md:aspect-[14/9]">
-                    <ul className="grid grid-cols-2 gap-3">
+                  <Card className="rounded-sm border border-[var(--bh-line)] bg-[var(--bh-surface)] px-4 py-3 md:aspect-[14/9]">
+                    <ul className="grid grid-cols-2 gap-3.5">
                       <li className="col-span-2">
-                        <h2 className="text-xs font-bold text-primary-500">
-                          卡面 <span className="text-sm">#{card.no}</span>
+                        <h2 className="text-xs text-[var(--bh-muted)]">
+                          卡面 <span className="tabular-nums">#{formattedNo}</span>
                         </h2>
-                        <p className="text-sm font-semibold">
+                        <p className="mt-0.5 text-sm font-semibold text-[var(--bh-ink)]">
                           {card.name}
                           {card.status === "paused" ? (
-                            <span className="text-warning"> (监修中)</span>
+                            <span className="text-xs text-warning"> (监修中)</span>
                           ) : null}
                           {card.status === "disabled" ? (
-                            <span className="text-primary-500"> (交付中)</span>
+                            <span className="text-xs text-[var(--bh-muted)]"> (交付中)</span>
                           ) : null}
                         </p>
                       </li>
                       <li>
-                        <h2 className="text-xs font-bold text-primary-500">启用日期</h2>
-                        <p className="text-sm font-medium">
-                          {dayjs(card.create_at).format("YYYY-MM-DD HH:mm:ss")}
+                        <h2 className="text-xs text-[var(--bh-muted)]">启用日期</h2>
+                        <p className="mt-0.5 text-xs tabular-nums text-[var(--bh-ink-2)]">
+                          {dayjs(card.create_at)
+                            .tz(DEFAULT_TIME_ZONE)
+                            .format("YYYY-MM-DD HH:mm:ss")}
                         </p>
                       </li>
                       <li>
-                        <h2 className="text-xs font-bold text-primary-500">印刷批次 / 张数</h2>
-                        <p className="text-sm font-medium">1 / 100</p>
+                        <h2 className="text-xs text-[var(--bh-muted)]">印刷批次 / 张数</h2>
+                        <p className="mt-0.5 text-xs tabular-nums text-[var(--bh-ink-2)]">
+                          1 / 100
+                        </p>
                       </li>
                       <li className="relative col-span-2 overflow-hidden">
-                        <h2 className="text-xs font-bold text-primary-500">描述</h2>
-                        <p className="text-sm">{card.description}</p>
+                        <h2 className="text-xs text-[var(--bh-muted)]">描述</h2>
+                        <p className="mt-0.5 text-sm leading-relaxed text-[var(--bh-ink-2)]">
+                          {card.description}
+                        </p>
                       </li>
                     </ul>
                   </Card>
@@ -132,14 +138,16 @@ export const CardDetail = ({
       </Modal>
       <Modal>
         <Modal.Backdrop isOpen={isExchangeOpen} onOpenChange={setIsExchangeOpen} variant="blur">
-          <Modal.Container className={saira.className}>
+          <Modal.Container className="font-sans">
             <Modal.Dialog>
               <Modal.CloseTrigger aria-label="关闭换卡表单" />
               <Modal.Header className="flex flex-col gap-1">
                 <Modal.Heading>与 BH8GA 换卡</Modal.Heading>
-                <p className="flex items-center gap-0.5 text-xs font-semibold text-primary-500">
+                <p className="flex items-center gap-1 text-xs tabular-nums text-[var(--bh-muted)]">
                   <TablerGift className="inline text-base" />
-                  卡面: {card.name}
+                  <span>
+                    卡面 #{formattedNo}: {card.name}
+                  </span>
                 </p>
               </Modal.Header>
               <Modal.Body className="flex flex-col gap-4">

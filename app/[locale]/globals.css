@@ -6,57 +6,220 @@
 @source "../../app";
 @source "../../components";
 
-body {
-  @apply relative isolate text-neutral-800 dark:text-neutral-100;
-  --hero-fold: 100dvh;
-  --paper: #fdfcf9;
-  --paper-pattern: url("/assets/dot-paper.svg");
-  background-color: var(--paper);
+@theme inline {
+  --font-sans: var(--font-rubik), var(--noto), ui-sans-serif, system-ui, sans-serif;
+  --font-display: var(--font-rubik), var(--noto), ui-sans-serif, system-ui, sans-serif;
+  --font-mono:
+    ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New",
+    var(--noto), monospace;
 }
 
-.dark body {
-  --paper: #111214;
+@layer base {
+  :root,
+  .light {
+    color-scheme: light;
+
+    --bh-bg: #ffffff;
+    --bh-surface: #ffffff;
+    --bh-subtle: #f5f5f4;
+    --bh-code-bg: #f8f8f7;
+    --bh-ink: #222222;
+    --bh-ink-2: #5c5c5c;
+    --bh-item: #6e6e6e;
+    --bh-item-hover: #111111;
+    --bh-muted: #969696;
+    --bh-muted-hover: #555555;
+    --bh-line: #eaeaea;
+    --bh-line-strong: #d4d4d4;
+    --bh-signal: #111111;
+    --bh-signal-text: #111111;
+    --bh-signal-soft: rgba(17, 17, 17, 0.06);
+    --bh-rx: #16a34a;
+    --bh-scrollbar-track: #fafafa;
+    --bh-scrollbar-border: rgba(0, 0, 0, 0.05);
+    --bh-scrollbar-thumb: rgba(0, 0, 0, 0.12);
+    --bh-scrollbar-thumb-hover: rgba(0, 0, 0, 0.24);
+    --bh-scrollbar-thumb-active: rgba(0, 0, 0, 0.34);
+    --bh-year-watermark: rgba(0, 0, 0, 0.036);
+    --bh-selection-bg: rgba(17, 17, 17, 0.11);
+
+    /* Harmonize HeroUI v3 base tokens without breaking dashboard */
+    --background: var(--bh-bg);
+    --foreground: var(--bh-ink);
+    --surface: var(--bh-surface);
+    --border: var(--bh-line);
+    --separator: var(--bh-line);
+    --focus: var(--bh-ink);
+  }
+
+  .dark {
+    color-scheme: dark;
+
+    --bh-bg: #0c0c0c;
+    --bh-surface: #121212;
+    --bh-subtle: #191919;
+    --bh-code-bg: #141414;
+    --bh-ink: #e5e5e5;
+    --bh-ink-2: #a0a0a0;
+    --bh-item: #888888;
+    --bh-item-hover: #ffffff;
+    --bh-muted: #666666;
+    --bh-muted-hover: #b3b3b3;
+    --bh-line: #222222;
+    --bh-line-strong: #363636;
+    --bh-signal: #ffffff;
+    --bh-signal-text: #ffffff;
+    --bh-signal-soft: rgba(255, 255, 255, 0.1);
+    --bh-rx: #22c55e;
+    --bh-scrollbar-track: #101010;
+    --bh-scrollbar-border: rgba(255, 255, 255, 0.06);
+    --bh-scrollbar-thumb: rgba(255, 255, 255, 0.13);
+    --bh-scrollbar-thumb-hover: rgba(255, 255, 255, 0.24);
+    --bh-scrollbar-thumb-active: rgba(255, 255, 255, 0.34);
+    --bh-year-watermark: rgba(255, 255, 255, 0.042);
+    --bh-selection-bg: rgba(255, 255, 255, 0.15);
+
+    --background: var(--bh-bg);
+    --foreground: var(--bh-ink);
+    --surface: var(--bh-surface);
+    --border: var(--bh-line);
+    --separator: var(--bh-line);
+    --focus: var(--bh-ink);
+  }
+
+  html {
+    font-family: var(--font-sans);
+    background-color: var(--bh-bg);
+    color: var(--bh-ink);
+    overflow-y: scroll;
+    scroll-behavior: auto; /* Lenis handles desktop smooth scroll */
+  }
+
+  body {
+    @apply relative isolate font-sans antialiased;
+    background-color: var(--bh-bg);
+    color: var(--bh-ink);
+  }
+
+  ::selection {
+    background-color: var(--bh-selection-bg);
+    color: inherit;
+  }
 }
 
-/* Anchor the paper to the viewport independently of scrolling content and artwork. */
-body::before {
-  content: "";
-  position: fixed;
-  inset: 0;
-  z-index: -1;
-  pointer-events: none;
-  background: var(--paper-pattern) repeat center top;
-  opacity: 0.5;
-  --top-fade: linear-gradient(to bottom, #0005, #0009 6rem, transparent 18rem);
-  mask-image:
-    linear-gradient(
-      to right,
-      black,
-      black calc(50% - 34rem),
-      #0001 calc(50% - 22rem),
-      #0001 calc(50% + 22rem),
-      black calc(50% + 34rem),
-      black
-    ),
-    var(--top-fade);
+/* Permanent, low-contrast, theme-aware page scrollbar (zero layout shift across routes) */
+html::-webkit-scrollbar {
+  width: 10px;
+  height: 10px;
 }
 
-body:has(.hero)::before {
-  background-image:
-    radial-gradient(
-      ellipse min(75vw, 31rem) calc(var(--hero-fold) * 0.43) at 50%
-        calc(var(--hero-fold) / 2 + 2rem),
-      var(--paper) 15%,
-      transparent
-    ),
-    var(--paper-pattern);
-  --top-fade: linear-gradient(
-    to bottom,
-    #0005,
-    black 8rem,
-    #000c calc(var(--hero-fold) - 6rem),
-    transparent var(--hero-fold)
-  );
+html::-webkit-scrollbar-button {
+  display: none;
+  width: 0;
+  height: 0;
+}
+
+html::-webkit-scrollbar-track {
+  background-color: var(--bh-scrollbar-track);
+  border-left: 1px solid var(--bh-scrollbar-border);
+}
+
+html::-webkit-scrollbar-thumb {
+  background-color: var(--bh-scrollbar-thumb);
+  background-clip: content-box;
+  border: 2px solid transparent;
+  border-radius: 9999px;
+  min-height: 40px;
+}
+
+html::-webkit-scrollbar-thumb:hover {
+  background-color: var(--bh-scrollbar-thumb-hover);
+}
+
+html::-webkit-scrollbar-thumb:active {
+  background-color: var(--bh-scrollbar-thumb-active);
+}
+
+html::-webkit-scrollbar-corner {
+  background-color: var(--bh-scrollbar-track);
+}
+
+/* Firefox fallback kept out of Chromium so ::-webkit-scrollbar styling stays active */
+@supports not selector(::-webkit-scrollbar) {
+  html {
+    scrollbar-width: thin;
+    scrollbar-color: var(--bh-scrollbar-thumb) var(--bh-scrollbar-track);
+  }
+}
+
+/* Circular page-wide reveal for View Transitions theme switching */
+/* HeroUI v3 sets `:root { view-transition-name: none; }`; opt back in only during theme switch */
+html.theme-transitioning {
+  view-transition-name: root;
+}
+
+/* Prevent element CSS color transitions from running behind or after the View Transition snapshot */
+html.theme-transitioning *,
+html.theme-transitioning *::before,
+html.theme-transitioning *::after {
+  transition: none !important;
+}
+
+@keyframes theme-reveal-in {
+  from {
+    clip-path: circle(0px at var(--vt-x, 50%) var(--vt-y, 50%));
+  }
+  to {
+    clip-path: circle(var(--vt-r, 150vmax) at var(--vt-x, 50%) var(--vt-y, 50%));
+  }
+}
+
+@keyframes theme-reveal-out {
+  from {
+    clip-path: circle(var(--vt-r, 150vmax) at var(--vt-x, 50%) var(--vt-y, 50%));
+  }
+  to {
+    clip-path: circle(0px at var(--vt-x, 50%) var(--vt-y, 50%));
+  }
+}
+
+::view-transition-group(root),
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation: none;
+  mix-blend-mode: normal;
+}
+
+::view-transition-old(root) {
+  z-index: 1;
+}
+
+::view-transition-new(root) {
+  z-index: 9999;
+}
+
+html.theme-transition-expand::view-transition-new(root) {
+  animation: theme-reveal-in 500ms cubic-bezier(0.4, 0, 0.2, 1) both;
+}
+
+html.theme-transition-shrink::view-transition-old(root) {
+  z-index: 9999;
+  animation: theme-reveal-out 500ms cubic-bezier(0.4, 0, 0.2, 1) both;
+}
+
+html.theme-transition-shrink::view-transition-new(root) {
+  z-index: 1;
+}
+
+/* Graceful fallback for browsers without View Transitions API */
+html.theme-transition-fade,
+html.theme-transition-fade *,
+html.theme-transition-fade *::before,
+html.theme-transition-fade *::after {
+  transition:
+    background-color 280ms ease,
+    border-color 280ms ease,
+    color 220ms ease !important;
 }
 
 @layer utilities {
@@ -65,53 +228,23 @@ body:has(.hero)::before {
   }
 }
 
-.pattern {
-  background-image: var(--paper-pattern);
+/* Feather the organic growing linework gently away from the central reading column */
+.organic-backdrop {
+  mask-image: radial-gradient(ellipse 68% 62% at 50% 48%, rgba(0, 0, 0, 0.08) 0%, black 100%);
 }
 
-/* The spark centers match the gold stars in the fixed 384px paper tile. */
-.paper-effects {
-  position: fixed;
-  inset: 0;
-  z-index: -1;
-  overflow: clip;
-  pointer-events: none;
-  opacity: 0.78;
-}
-
-.paper-effects i {
-  position: absolute;
-  width: 16px;
-  height: 16px;
-  margin: -8px;
-  background: #ffb62b;
-  clip-path: polygon(50% 0, 62% 36%, 100% 50%, 62% 62%, 50% 100%, 38% 62%, 0 50%, 38% 36%);
-  animation: paper-spark 9s ease-in-out infinite;
-}
-
-@keyframes paper-spark {
-  0%,
-  32%,
-  100% {
-    opacity: 0;
-    transform: scale(0.5);
-  }
-  15% {
-    opacity: 0.85;
-    transform: scale(1.05);
-  }
-}
-
-body:not(:has(.hero)) .paper-effects {
-  mask-image: linear-gradient(to right, black, #0003 30% 70%, black);
-}
-
-body:has(.hero[data-paused="true"]) .paper-effects {
-  visibility: hidden;
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .paper-effects {
-    display: none;
+@media (min-width: 64rem) {
+  .organic-backdrop {
+    mask-image: linear-gradient(
+      to right,
+      black 0%,
+      rgba(0, 0, 0, 0.92) calc(50% - 26rem),
+      rgba(0, 0, 0, 0.24) calc(50% - 20rem),
+      transparent calc(50% - 15rem),
+      transparent calc(50% + 15rem),
+      rgba(0, 0, 0, 0.24) calc(50% + 20rem),
+      rgba(0, 0, 0, 0.92) calc(50% + 26rem),
+      black 100%
+    );
   }
 }

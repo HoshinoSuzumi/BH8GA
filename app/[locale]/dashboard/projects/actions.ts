@@ -62,6 +62,7 @@ export async function changeProject(data: FormData) {
       return "stale";
     }
     revalidatePath("/[locale]", "page");
+    revalidatePath("/[locale]/projects", "page");
     revalidatePath("/[locale]/dashboard/projects", "page");
     return "ok";
   }
@@ -261,6 +262,7 @@ export async function changeProject(data: FormData) {
     if (old && old.icon !== icon) await removeUpload(old.icon);
   } else return "invalid";
   revalidatePath("/[locale]", "page");
+  revalidatePath("/[locale]/projects", "page");
   revalidatePath("/[locale]/dashboard/projects", "page");
   return "ok";
 }

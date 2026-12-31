@@ -1,52 +1,69 @@
-import { getVisibleCards } from "@/lib/visible-cards";
 import { getTranslations, setRequestLocale } from "next-intl/server";
+import dayjs from "@/app/dayjs";
 import { visibleProjects } from "@/lib/project-store";
-import { projectCopy } from "@/lib/projects";
+import { projectCopy, type Project } from "@/lib/projects";
 import { ProjectIcon } from "@/components/ProjectIcon";
-import { saira } from "./fonts";
-import styles from "./Home.module.scss";
-import Main, { Arrow } from "./Main";
+import TablerArrowRight from "@/components/Icons/TablerArrowRight";
+import TablerArrowUpRight from "@/components/Icons/TablerArrowUpRight";
 import { getPublishedPosts } from "@/app/actions/posts";
 import { estimateReadingTime } from "@/lib/estimateReadingTime";
+import { Link } from "@/navigation";
+import styles from "./Home.module.scss";
+import Main, { type RecentPost } from "./Main";
 
 export const revalidate = 900;
 
-async function recentPosts() {
-  const posts = await getPublishedPosts(5);
-  return posts.map(({ title, slug, date, content }) => ({
-    title,
-    slug,
-    date,
-    minutes: Math.max(1, estimateReadingTime(content)),
-  }));
+function extractHost(href: string) {
+  try {
+    return new URL(href).hostname.replace(/^www\./, "");
+  } catch {
+    return href;
+  }
 }
 
-async function renderPortfolio(locale: string) {
-  const [projects, t] = await Promise.all([
-    visibleProjects(),
-    getTranslations({ locale, namespace: "home" }),
-  ]);
+function renderPortfolio(
+  projects: Project[],
+  locale: string,
+  worksLabel: string,
+  viewAllLabel: string,
+) {
   if (!projects.length) return null;
   return (
-    <section>
-      <div className={styles.heading}>
-        <h2>{t("works")}</h2>
-        <a href="https://github.com/HoshinoSuzumi" target="_blank" rel="noreferrer">
-          GitHub <Arrow external />
-        </a>
+    <section aria-labelledby="projects-heading" className={styles.section}>
+      <div className={styles.sectionHeader}>
+        <h2 id="projects-heading" className={styles.sectionTitle}>
+          {worksLabel}
+        </h2>
+        <Link href="/projects" className={styles.sectionAction}>
+          <span>{viewAllLabel}</span>
+          <TablerArrowRight aria-hidden="true" className={styles.actionArrow} />
+        </Link>
       </div>
       <ul className={styles.projects}>
         {projects.map((project) => {
           const { name, desc } = projectCopy(project, locale);
+          const host = extractHost(project.href);
           return (
             <li key={project.id}>
-              <a href={project.href} target="_blank" rel="noreferrer">
-                <div className={styles.logo}>
-                  <ProjectIcon icon={project.icon} thumbhash={project.thumbhash} />
-                </div>
-                <Arrow external />
-                <h3 className={saira.className}>{name}</h3>
-                <p>{desc}</p>
+              <a
+                href={project.href}
+                target="_blank"
+                rel="noopener noreferrer"
+                className={styles.projectRow}
+              >
+                <span className={styles.projectLead}>
+                  <span className={styles.logo}>
+                    <ProjectIcon icon={project.icon} thumbhash={project.thumbhash} />
+                  </span>
+                  <span className={styles.projectText}>
+                    <span className={styles.projectName}>{name}</span>
+                    <span className={styles.projectDesc}>{desc}</span>
+                  </span>
+                </span>
+                <span className={styles.projectHost}>
+                  <span className={styles.projectDomain}>{host}</span>
+                  <TablerArrowUpRight aria-hidden="true" className={styles.projectArrow} />
+                </span>
               </a>
             </li>
           );
@@ -55,13 +72,30 @@ async function renderPortfolio(locale: string) {
     </section>
   );
 }
+
 export default async function Home({ params }: { params: Promise<{ locale: string }> }) {
   const { locale } = await params;
   setRequestLocale(locale);
-  const [posts, portfolio, cards] = await Promise.all([
-    recentPosts(),
-    renderPortfolio(locale),
-    getVisibleCards(),
+
+  const [allPosts, projects, t, tGallery] = await Promise.all([
+    getPublishedPosts(),
+    visibleProjects(),
+    getTranslations({ locale, namespace: "home" }),
+    getTranslations({ locale, namespace: "gallery" }),
   ]);
-  return <Main posts={posts} portfolio={portfolio} cards={cards} />;
+
+  const recentPosts: RecentPost[] = allPosts
+    .slice(0, 5)
+    .map(({ title, slug, date, content, tags }) => ({
+      title,
+      slug,
+      date,
+      tags: (tags ?? []).slice(0, 2),
+      minutes: Math.max(1, estimateReadingTime(content)),
+    }));
+
+  const portfolio = renderPortfolio(projects, locale, t("works"), tGallery("viewAll"));
+  const currentYear = dayjs().tz().year();
+
+  return <Main posts={recentPosts} portfolio={portfolio} currentYear={currentYear} />;
 }
