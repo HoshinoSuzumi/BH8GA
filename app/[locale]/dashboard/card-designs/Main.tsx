@@ -23,6 +23,8 @@ import {
 import { upload } from "@vercel/blob/client";
 import { DashboardPageHeader } from "@/components/dashboard/DashboardPageHeader";
 import { DashboardFilterTabs } from "@/components/dashboard/DashboardFilterTabs";
+import TablerArrowLeft from "@/components/Icons/TablerArrowLeft";
+import TablerArrowRight from "@/components/Icons/TablerArrowRight";
 import TablerPlus from "@/components/Icons/TablerPlus";
 import TablerSearch from "@/components/Icons/TablerSearch";
 import TablerUpload from "@/components/Icons/TablerUpload";
@@ -582,7 +584,7 @@ export default function Main() {
                 variant="ghost"
                 onPress={() => setPage((value) => Math.max(1, value - 1))}
               >
-                ‹
+                <TablerArrowLeft aria-hidden="true" className="size-4" />
               </Button>
               <span className="min-w-12 text-center font-mono text-xs tabular-nums text-[var(--bh-muted)]">
                 {currentPage} / {pages}
@@ -595,7 +597,7 @@ export default function Main() {
                 variant="ghost"
                 onPress={() => setPage((value) => Math.min(pages, value + 1))}
               >
-                ›
+                <TablerArrowRight aria-hidden="true" className="size-4" />
               </Button>
             </div>
           </div>
