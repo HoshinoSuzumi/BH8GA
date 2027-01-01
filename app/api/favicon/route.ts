@@ -4,12 +4,49 @@ import { NextRequest, NextResponse } from "next/server";
 
 export const runtime = "nodejs";
 
-const FETCH_TIMEOUT_MS = 2800;
-const DNS_TIMEOUT_MS = 2000;
-const MAX_HTML_BYTES = 64 * 1024;
+const FETCH_TIMEOUT_MS = 4500;
+const DNS_TIMEOUT_MS = 3000;
+const MAX_HTML_BYTES = 128 * 1024;
 const MAX_ICON_BYTES = 256 * 1024;
 const MAX_REDIRECTS = 3;
+const FAVICON_CACHE_TTL_MS = 24 * 60 * 60 * 1000; // 24 hours
+const FAVICON_CACHE_MAX_ENTRIES = 300;
 const USER_AGENT = "Mozilla/5.0 (compatible; BH8GA-Favicon/1.0; +https://bh8.ga)";
+
+type CachedFavicon = {
+  bytes: Uint8Array;
+  contentType: string;
+  expiresAt: number;
+};
+
+const globalFavicon = globalThis as typeof globalThis & {
+  __bh8gaFaviconCache?: Map<string, CachedFavicon>;
+};
+const faviconCache = (globalFavicon.__bh8gaFaviconCache ??= new Map<string, CachedFavicon>());
+
+function readCachedFavicon(host: string): CachedFavicon | null {
+  const entry = faviconCache.get(host);
+  if (!entry) return null;
+  if (entry.expiresAt <= Date.now()) {
+    faviconCache.delete(host);
+    return null;
+  }
+  return entry;
+}
+
+function writeCachedFavicon(host: string, bytes: Uint8Array, contentType: string) {
+  if (faviconCache.size >= FAVICON_CACHE_MAX_ENTRIES) {
+    const oldestKey = faviconCache.keys().next().value;
+    if (oldestKey !== undefined) {
+      faviconCache.delete(oldestKey);
+    }
+  }
+  faviconCache.set(host, {
+    bytes,
+    contentType,
+    expiresAt: Date.now() + FAVICON_CACHE_TTL_MS,
+  });
+}
 
 const RESERVED_TLDS = [
   ".localhost",
@@ -489,6 +526,18 @@ export async function GET(request: NextRequest) {
     });
   }
 
+  const cached = readCachedFavicon(host);
+  if (cached) {
+    return new NextResponse(Buffer.from(cached.bytes), {
+      status: 200,
+      headers: {
+        ...SAFE_RESPONSE_HEADERS,
+        "Content-Type": cached.contentType,
+        "Cache-Control": "public, max-age=86400, s-maxage=604800, stale-while-revalidate=604800",
+      },
+    });
+  }
+
   // Step 1: Discover `<link rel="icon">` from the target page's `<head>`
   const triedUrls = new Set<string>();
   const pageResult = await safeFetch(`https://${host}/`, {
@@ -504,6 +553,7 @@ export async function GET(request: NextRequest) {
       triedUrls.add(candidateUrl);
       const icon = await fetchValidIcon(candidateUrl);
       if (icon) {
+        writeCachedFavicon(host, icon.bytes, icon.contentType);
         return new NextResponse(Buffer.from(icon.bytes), {
           status: 200,
           headers: {
@@ -517,11 +567,15 @@ export async function GET(request: NextRequest) {
     }
   }
 
-  // Step 2: Direct fallback to https://{host}/favicon.ico
-  const fallbackUrl = `https://${host}/favicon.ico`;
-  if (!triedUrls.has(fallbackUrl)) {
+  // Step 2: Direct fallbacks to common root icon paths
+  const fallbackPaths = ["/favicon.ico", "/favicon.svg", "/favicon.png", "/apple-touch-icon.png"];
+  for (const path of fallbackPaths) {
+    const fallbackUrl = `https://${host}${path}`;
+    if (triedUrls.has(fallbackUrl)) continue;
+    triedUrls.add(fallbackUrl);
     const icon = await fetchValidIcon(fallbackUrl);
     if (icon) {
+      writeCachedFavicon(host, icon.bytes, icon.contentType);
       return new NextResponse(Buffer.from(icon.bytes), {
         status: 200,
         headers: {
@@ -533,11 +587,12 @@ export async function GET(request: NextRequest) {
     }
   }
 
+  // Never cache transient upstream failures in the browser or CDN
   return new NextResponse(null, {
     status: 404,
     headers: {
       ...SAFE_RESPONSE_HEADERS,
-      "Cache-Control": "public, max-age=3600",
+      "Cache-Control": "no-store",
     },
   });
 }

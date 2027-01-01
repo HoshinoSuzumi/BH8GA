@@ -156,7 +156,9 @@ export function PostContentEnhancer({
             const rawSrc = img.getAttribute("src") ?? "";
             if (
               img.dataset.retryDone !== "true" &&
-              (rawSrc.startsWith("/api/steam/icon") || rawSrc.startsWith("/api/music/cover"))
+              (rawSrc.startsWith("/api/steam/icon") ||
+                rawSrc.startsWith("/api/music/cover") ||
+                rawSrc.startsWith("/api/favicon"))
             ) {
               img.dataset.retryDone = "true";
               media.dataset.imgError = "true";

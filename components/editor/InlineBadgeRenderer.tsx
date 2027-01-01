@@ -139,10 +139,16 @@ export function InlineBadgePill({
   const [retryState, setRetryState] = useState<{ src: string; attempt: number } | null>(null);
   const imgFailed = Boolean(imgSrc && failedSrc === imgSrc);
 
-  // If a proxied Steam/Music icon hit a transient upstream timeout, silently retry once.
+  // If a proxied Steam/Music/Favicon icon hit a transient upstream timeout, silently retry once.
   useEffect(() => {
     if (!imgSrc || failedSrc !== imgSrc) return;
-    if (!imgSrc.startsWith("/api/steam/icon") && !imgSrc.startsWith("/api/music/cover")) return;
+    if (
+      !imgSrc.startsWith("/api/steam/icon") &&
+      !imgSrc.startsWith("/api/music/cover") &&
+      !imgSrc.startsWith("/api/favicon")
+    ) {
+      return;
+    }
     const currentAttempt = retryState?.src === imgSrc ? retryState.attempt : 0;
     if (currentAttempt >= 1) return;
 

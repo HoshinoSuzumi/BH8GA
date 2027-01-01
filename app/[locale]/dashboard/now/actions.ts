@@ -1,6 +1,6 @@
 "use server";
 
-import { revalidatePath, revalidateTag } from "next/cache";
+import { revalidatePath, updateTag } from "next/cache";
 import type { AdminNowData, NowEntryDTO, NowMetadataConfig } from "@/lib/now";
 import {
   createNowEntry,
@@ -13,9 +13,18 @@ import {
 } from "@/lib/now-store";
 
 function refreshNowPages() {
-  revalidateTag(NOW_CACHE_TAG, { expire: 0 });
+  updateTag(NOW_CACHE_TAG);
+  revalidatePath("/now");
+  revalidatePath("/zh/now");
+  revalidatePath("/en/now");
   revalidatePath("/[locale]/now", "page");
+  revalidatePath("/dashboard");
+  revalidatePath("/zh/dashboard");
+  revalidatePath("/en/dashboard");
   revalidatePath("/[locale]/dashboard", "page");
+  revalidatePath("/dashboard/now");
+  revalidatePath("/zh/dashboard/now");
+  revalidatePath("/en/dashboard/now");
   revalidatePath("/[locale]/dashboard/now", "page");
 }
 
