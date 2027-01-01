@@ -23,6 +23,7 @@ const NEODB_HTML_TIMEOUT_MS = 5000;
 const OPENLIBRARY_TIMEOUT_MS = 5000;
 const OPENLIBRARY_AUTHOR_TIMEOUT_MS = 3500;
 const MEMORY_CACHE_TTL_MS = 6 * 60 * 60 * 1000; // 6 hours
+const MEMORY_PARTIAL_TTL_MS = 2 * 60 * 1000; // 2m for degraded fallback results
 const MEMORY_NEGATIVE_TTL_MS = 30 * 1000; // 30s only for confirmed not-found
 const MEMORY_CACHE_MAX_ENTRIES = 500;
 const AUTHOR_CACHE_TTL_MS = 24 * 60 * 60 * 1000; // 24 hours
@@ -199,12 +200,14 @@ function dedupeAllowedImages(
   return out;
 }
 
+const PLACEHOLDER_AUTHOR_RE = /^(?:none|null|undefined|n\/a|na|unknown|无|暂无|-+|—+)$/i;
+
 function formatAuthors(names: Array<string | null | undefined>): string {
   const seen = new Set<string>();
   const out: string[] = [];
   for (const raw of names) {
     const cleaned = cleanText(raw);
-    if (!cleaned || seen.has(cleaned)) continue;
+    if (!cleaned || PLACEHOLDER_AUTHOR_RE.test(cleaned) || seen.has(cleaned)) continue;
     seen.add(cleaned);
     out.push(cleaned);
     if (out.length >= 2) break;
@@ -355,13 +358,22 @@ function extractNeoDbAuthors(rawAuthors: unknown): string {
 }
 
 function cleanNeoDbHtmlTitle(raw: string): string {
-  return raw.replace(/\s*[-–—|]\s*NeoDB$/i, "").trim();
+  return raw
+    .replace(/^NeoDB(?:\s+Book)?\s*[|:\-–—]\s*/i, "")
+    .replace(/\s*[-–—|]\s*NeoDB$/i, "")
+    .trim();
 }
+
+type BookResolveResult = {
+  metadata: BookMetadata | null;
+  transient: boolean;
+  partial?: boolean;
+};
 
 async function resolveNeoDbHtmlFallback(
   ref: ParsedBookRef,
   locale: string,
-): Promise<{ metadata: BookMetadata | null; transient: boolean }> {
+): Promise<BookResolveResult> {
   const acceptLang = locale === "en" ? "en-US,en;q=0.9" : "zh-CN,zh;q=0.9,en;q=0.5";
   const res = await fetchHtmlHead(ref.canonicalUrl, NEODB_HTML_TIMEOUT_MS, {
     "Accept-Language": acceptLang,
@@ -376,8 +388,14 @@ async function resolveNeoDbHtmlFallback(
     return { metadata: null, transient: false };
   }
 
-  const metaAuthor = extractMetaContent(res.html, "book:author") ?? "";
-  const author = /^NeoDB$/i.test(metaAuthor) ? "" : cleanText(metaAuthor);
+  const rawMetaAuthor =
+    extractMetaContent(res.html, "og:book:author") ??
+    extractMetaContent(res.html, "book:author") ??
+    "";
+  const authorParts = /^NeoDB$/i.test(rawMetaAuthor.trim())
+    ? []
+    : rawMetaAuthor.split(/[,，;；/]+/);
+  const author = formatAuthors(authorParts);
   const ogImage = extractMetaContent(res.html, "og:image");
   const twitterImage = extractMetaContent(res.html, "twitter:image");
   const coverCandidateUrls = dedupeAllowedImages([ogImage, twitterImage], "https://neodb.social");
@@ -394,13 +412,11 @@ async function resolveNeoDbHtmlFallback(
       coverCandidateUrls,
     },
     transient: false,
+    partial: !author,
   };
 }
 
-async function resolveNeoDb(
-  ref: ParsedBookRef,
-  locale: string,
-): Promise<{ metadata: BookMetadata | null; transient: boolean }> {
+async function resolveNeoDb(ref: ParsedBookRef, locale: string): Promise<BookResolveResult> {
   const apiUrl = `https://neodb.social/api/book/${encodeURIComponent(ref.id)}`;
   const res = await fetchJson<NeoDbBookResponse>(apiUrl, NEODB_TIMEOUT_MS);
   if (res.ok) {
@@ -428,7 +444,12 @@ async function resolveNeoDb(
   }
 
   const fallback = await resolveNeoDbHtmlFallback(ref, locale);
-  if (fallback.metadata) return fallback;
+  if (fallback.metadata) {
+    return {
+      ...fallback,
+      partial: fallback.partial || (!res.ok && res.transient),
+    };
+  }
   return {
     metadata: null,
     transient: (!res.ok && res.transient) || fallback.transient,
@@ -893,9 +914,7 @@ async function resolveOpenLibraryWork(
   };
 }
 
-async function resolveOpenLibrary(
-  ref: ParsedBookRef,
-): Promise<{ metadata: BookMetadata | null; transient: boolean }> {
+async function resolveOpenLibrary(ref: ParsedBookRef): Promise<BookResolveResult> {
   if (ref.itemKind === "isbn") {
     return resolveOpenLibraryIsbn(ref);
   }
@@ -918,7 +937,11 @@ export async function resolveBookLink(rawUrl: string, locale = "zh"): Promise<Bo
     ref.provider === "neodb" ? await resolveNeoDb(ref, langKey) : await resolveOpenLibrary(ref);
 
   if (result.metadata) {
-    writeCached(cacheKey, result.metadata);
+    writeCached(
+      cacheKey,
+      result.metadata,
+      result.partial ? MEMORY_PARTIAL_TTL_MS : MEMORY_CACHE_TTL_MS,
+    );
     return result.metadata;
   }
 

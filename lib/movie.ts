@@ -24,6 +24,7 @@ const BANGUMI_TIMEOUT_MS = 4500;
 const NEODB_TIMEOUT_MS = 4500;
 const HTML_TIMEOUT_MS = 5000;
 const MEMORY_CACHE_TTL_MS = 6 * 60 * 60 * 1000; // 6 hours
+const MEMORY_PARTIAL_TTL_MS = 2 * 60 * 1000; // 2m for degraded fallback results
 const MEMORY_NEGATIVE_TTL_MS = 30 * 1000; // 30s only for confirmed not-found
 const MEMORY_CACHE_MAX_ENTRIES = 500;
 const MAX_HTML_BYTES = 256 * 1024;
@@ -56,6 +57,7 @@ type CacheEntry = {
 type ResolveOutcome = {
   metadata: MovieMetadata | null;
   transient: boolean;
+  partial?: boolean;
 };
 
 const globalMovie = globalThis as typeof globalThis & {
@@ -897,6 +899,7 @@ async function resolveNeoDbHtml(ref: ParsedMovieRef, locale: string): Promise<Re
 
   const rawTitle = extractMetaContent(res.html, "og:title") ?? extractTitleTag(res.html) ?? "";
   const cleaned = decodeHtmlEntities(rawTitle)
+    .replace(/^NeoDB(?:\s+(?:Movie|TV))?\s*[|:\-–—]\s*/i, "")
     .replace(/\s*[-–—|]\s*NeoDB$/i, "")
     .trim();
   const { title, year } = splitTrailingYear(cleaned);
@@ -957,7 +960,12 @@ async function resolveNeoDb(ref: ParsedMovieRef, locale: string): Promise<Resolv
   }
 
   const fallback = await resolveNeoDbHtml(ref, locale);
-  if (fallback.metadata) return fallback;
+  if (fallback.metadata) {
+    return {
+      ...fallback,
+      partial: !fallback.metadata.year || (!res.ok && res.transient),
+    };
+  }
   return {
     metadata: null,
     transient: (!res.ok && res.transient) || fallback.transient,
@@ -993,7 +1001,11 @@ export async function resolveMovieLink(
   }
 
   if (result.metadata) {
-    writeCached(cacheKey, result.metadata);
+    writeCached(
+      cacheKey,
+      result.metadata,
+      result.partial ? MEMORY_PARTIAL_TTL_MS : MEMORY_CACHE_TTL_MS,
+    );
     return result.metadata;
   }
 
