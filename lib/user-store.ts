@@ -1,6 +1,6 @@
 import "server-only";
 
-import type { IdentraIdentity } from "@uniiem/identra/oidc";
+import type { IdentraIdentity, IdentraUserInfo } from "@uniiem/identra/oidc";
 import type { Selectable } from "kysely";
 import { getDb } from "@/lib/db";
 import { deriveDisplayName, sanitizeAvatarUrl } from "@/lib/identra";
@@ -65,6 +65,45 @@ export async function upsertIdentraUser(
     )
     .returningAll()
     .executeTakeFirstOrThrow();
+}
+
+export async function syncIdentraUserProfile(
+  identraSub: string,
+  userInfo: IdentraUserInfo,
+): Promise<LocalUserRecord | undefined> {
+  const existing = await getUserByIdentraSub(identraSub);
+  if (!existing) {
+    return undefined;
+  }
+
+  const email =
+    userInfo.email !== undefined ? userInfo.email.trim() || null : (existing.email ?? null);
+  const emailVerified =
+    userInfo.emailVerified !== undefined
+      ? userInfo.emailVerified === true
+      : existing.email_verified;
+  const name = deriveDisplayName({
+    name: userInfo.name ?? existing.name,
+    email,
+  });
+  const image =
+    "picture" in userInfo.raw
+      ? sanitizeAvatarUrl(userInfo.picture)
+      : sanitizeAvatarUrl(userInfo.picture ?? existing.image);
+  const now = new Date();
+
+  return await getDb()
+    .updateTable("ga_users")
+    .set({
+      name,
+      email,
+      email_verified: emailVerified,
+      image,
+      updated_at: now,
+    })
+    .where("identra_sub", "=", identraSub)
+    .returningAll()
+    .executeTakeFirst();
 }
 
 export async function getUserById(id: string): Promise<LocalUserRecord | undefined> {

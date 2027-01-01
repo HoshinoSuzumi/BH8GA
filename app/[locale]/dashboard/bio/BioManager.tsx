@@ -9,6 +9,7 @@ import { renderPostPreview } from "@/app/actions/posts";
 import dayjs, { DEFAULT_TIME_ZONE } from "@/app/dayjs";
 import { PostContentEnhancer } from "@/components/blog/PostContentEnhancer";
 import { DashboardPageHeader } from "@/components/dashboard/DashboardPageHeader";
+import { Tooltip } from "@/components/Tooltip";
 import { BadgePopover } from "@/components/editor/BadgePopover";
 import {
   IconCheck,
@@ -520,11 +521,12 @@ export default function BioManager({
                   <span className="relative z-10 inline-flex items-center gap-1.5">
                     <span>{tab.label}</span>
                     {tab.dirty && (
-                      <span
-                        aria-label={t("unsaved")}
-                        title={t("unsaved")}
-                        className="size-1.5 shrink-0 rounded-full bg-[var(--bh-ink)]"
-                      />
+                      <Tooltip content={t("unsaved")}>
+                        <span
+                          aria-label={t("unsaved")}
+                          className="size-1.5 shrink-0 rounded-full bg-[var(--bh-ink)]"
+                        />
+                      </Tooltip>
                     )}
                   </span>
                 </button>
@@ -540,33 +542,33 @@ export default function BioManager({
             {modeTabs.map((tab) => {
               const isActive = mode === tab.key;
               return (
-                <button
-                  key={tab.key}
-                  type="button"
-                  aria-pressed={isActive}
-                  aria-label={tab.label}
-                  title={tab.label}
-                  onClick={() => handleModeChange(tab.key)}
-                  className={`relative inline-flex h-7 shrink-0 cursor-pointer items-center gap-1.5 rounded-md px-2 text-xs whitespace-nowrap transition-colors focus-visible:outline-1 focus-visible:outline-[var(--bh-ink)] sm:px-2.5 ${
-                    tab.desktopOnly ? "hidden lg:inline-flex" : ""
-                  } ${
-                    isActive
-                      ? "font-medium text-[var(--bh-ink)]"
-                      : "text-[var(--bh-muted)] hover:text-[var(--bh-ink)]"
-                  }`}
-                >
-                  {isActive && (
-                    <motion.span
-                      layoutId="bio-mode-pill"
-                      transition={PILL_SPRING}
-                      className="absolute inset-0 rounded-md border border-[var(--bh-line)] bg-[var(--bh-surface)]"
-                    />
-                  )}
-                  <span className="relative z-10 inline-flex items-center gap-1.5">
-                    {tab.icon}
-                    <span className="hidden sm:inline">{tab.label}</span>
-                  </span>
-                </button>
+                <Tooltip key={tab.key} content={tab.label} hideAbove="sm">
+                  <button
+                    type="button"
+                    aria-pressed={isActive}
+                    aria-label={tab.label}
+                    onClick={() => handleModeChange(tab.key)}
+                    className={`relative inline-flex h-7 shrink-0 cursor-pointer items-center gap-1.5 rounded-md px-2 text-xs whitespace-nowrap transition-colors focus-visible:outline-1 focus-visible:outline-[var(--bh-ink)] sm:px-2.5 ${
+                      tab.desktopOnly ? "hidden lg:inline-flex" : ""
+                    } ${
+                      isActive
+                        ? "font-medium text-[var(--bh-ink)]"
+                        : "text-[var(--bh-muted)] hover:text-[var(--bh-ink)]"
+                    }`}
+                  >
+                    {isActive && (
+                      <motion.span
+                        layoutId="bio-mode-pill"
+                        transition={PILL_SPRING}
+                        className="absolute inset-0 rounded-md border border-[var(--bh-line)] bg-[var(--bh-surface)]"
+                      />
+                    )}
+                    <span className="relative z-10 inline-flex items-center gap-1.5">
+                      {tab.icon}
+                      <span className="hidden sm:inline">{tab.label}</span>
+                    </span>
+                  </button>
+                </Tooltip>
               );
             })}
           </nav>

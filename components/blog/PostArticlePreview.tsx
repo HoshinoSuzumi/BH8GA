@@ -7,6 +7,7 @@ import { useTranslations } from "next-intl";
 import dayjs, { DEFAULT_TIME_ZONE } from "@/app/dayjs";
 import { PostContentEnhancer } from "@/components/blog/PostContentEnhancer";
 import { PostToc } from "@/components/blog/PostToc";
+import { Tooltip } from "@/components/Tooltip";
 import { isDistinctExcerpt } from "@/components/blog/post-helpers";
 import { estimateReadingTime } from "@/lib/estimateReadingTime";
 import { formatPostDate } from "@/lib/formatDate";
@@ -121,9 +122,11 @@ export function PostArticlePreview({
             )}
 
             <div className="mt-3.5 flex flex-wrap items-center gap-x-2.5 gap-y-1 text-[13px] text-[var(--bh-muted)]">
-              <time dateTime={isoDate} title={fullDateTitle} className="tabular-nums">
-                {formattedDate}
-              </time>
+              <Tooltip content={fullDateTitle}>
+                <time dateTime={isoDate} className="tabular-nums">
+                  {formattedDate}
+                </time>
+              </Tooltip>
               <span aria-hidden="true" className="opacity-50">
                 ·
               </span>

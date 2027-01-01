@@ -7,6 +7,7 @@ import { useTranslations } from "next-intl";
 import { Link, usePathname } from "@/navigation";
 import { AccountMenu } from "@/components/auth-components";
 import { ThemeToggle } from "@/components/ThemeToggle";
+import { Tooltip } from "@/components/Tooltip";
 import TablerArticle from "@/components/Icons/TablerArticle";
 import TablerBoxSeam from "@/components/Icons/TablerBoxSeam";
 import TablerBrandGithub from "@/components/Icons/TablerBrandGithub";
@@ -153,41 +154,43 @@ export const ActionBar = () => {
         <div id="site-navigation" className="action-bar__panel">
           <nav aria-label="Primary navigation" className="action-bar__nav">
             {navItems.map(({ href, label, active, Icon }) => (
-              <Link
-                key={href}
-                prefetch
-                href={href}
-                aria-label={label}
-                title={label}
-                aria-current={active ? "page" : undefined}
-              >
-                <Icon aria-hidden="true" className="size-[16px] shrink-0 sm:hidden" />
-                <span className="hidden sm:inline">{label}</span>
-              </Link>
+              <Tooltip key={href} content={label} placement="bottom" hideAbove="sm">
+                <Link
+                  prefetch
+                  href={href}
+                  aria-label={label}
+                  aria-current={active ? "page" : undefined}
+                >
+                  <Icon aria-hidden="true" className="size-[16px] shrink-0 sm:hidden" />
+                  <span className="hidden sm:inline">{label}</span>
+                </Link>
+              </Tooltip>
             ))}
           </nav>
 
           <div className="action-bar__actions">
-            <a
-              href="https://lens.bh8.ga"
-              target="_blank"
-              rel="noopener noreferrer"
-              aria-label={t("home.photos")}
-              title={t("home.photos")}
-              className="action-bar__icon-btn"
-            >
-              <TablerLivePhoto aria-hidden="true" className="size-[16px]" />
-            </a>
-            <a
-              href="https://github.com/HoshinoSuzumi"
-              target="_blank"
-              rel="noopener noreferrer"
-              aria-label="GitHub"
-              title="GitHub"
-              className="action-bar__icon-btn"
-            >
-              <TablerBrandGithub aria-hidden="true" className="size-[16px]" />
-            </a>
+            <Tooltip content={t("home.photos")} placement="bottom">
+              <a
+                href="https://lens.bh8.ga"
+                target="_blank"
+                rel="noopener noreferrer"
+                aria-label={t("home.photos")}
+                className="action-bar__icon-btn"
+              >
+                <TablerLivePhoto aria-hidden="true" className="size-[16px]" />
+              </a>
+            </Tooltip>
+            <Tooltip content="GitHub" placement="bottom">
+              <a
+                href="https://github.com/HoshinoSuzumi"
+                target="_blank"
+                rel="noopener noreferrer"
+                aria-label="GitHub"
+                className="action-bar__icon-btn"
+              >
+                <TablerBrandGithub aria-hidden="true" className="size-[16px]" />
+              </a>
+            </Tooltip>
             <ThemeToggle />
             <AccountMenu />
           </div>

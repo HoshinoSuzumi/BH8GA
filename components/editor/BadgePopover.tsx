@@ -5,6 +5,7 @@ import { Button } from "@heroui/react";
 import { useTranslations } from "next-intl";
 import TablerExternalLink from "@/components/Icons/TablerExternalLink";
 import { BadgeSvgIcon, InlineBadgePill } from "@/components/editor/InlineBadgeRenderer";
+import { Tooltip } from "@/components/Tooltip";
 import {
   BUILTIN_BADGE_ICONS,
   getBadgeHref,
@@ -817,25 +818,25 @@ export function BadgePopover({ state, onApply, onDelete, onClose }: BadgePopover
                   {BUILTIN_BADGE_ICONS.map((iconName) => {
                     const active = icon === iconName && !customIconUrl.trim();
                     return (
-                      <button
-                        key={iconName}
-                        type="button"
-                        title={iconName}
-                        aria-label={iconName}
-                        aria-pressed={active}
-                        onClick={() => {
-                          setIcon(iconName);
-                          setCustomIconUrl("");
-                          setValidationError(null);
-                        }}
-                        className={`inline-flex size-7 cursor-pointer items-center justify-center rounded-md border transition-colors ${
-                          active
-                            ? "border-[var(--bh-ink)] bg-[var(--bh-signal)] text-[var(--bh-bg)]"
-                            : "border-[var(--bh-line)] bg-[var(--bh-bg)] text-[var(--bh-ink-2)] hover:border-[var(--bh-line-strong)] hover:text-[var(--bh-ink)]"
-                        }`}
-                      >
-                        <BadgeSvgIcon icon={iconName} className="size-3.5" />
-                      </button>
+                      <Tooltip key={iconName} content={iconName} delay={250}>
+                        <button
+                          type="button"
+                          aria-label={iconName}
+                          aria-pressed={active}
+                          onClick={() => {
+                            setIcon(iconName);
+                            setCustomIconUrl("");
+                            setValidationError(null);
+                          }}
+                          className={`inline-flex size-7 cursor-pointer items-center justify-center rounded-md border transition-colors ${
+                            active
+                              ? "border-[var(--bh-ink)] bg-[var(--bh-signal)] text-[var(--bh-bg)]"
+                              : "border-[var(--bh-line)] bg-[var(--bh-bg)] text-[var(--bh-ink-2)] hover:border-[var(--bh-line-strong)] hover:text-[var(--bh-ink)]"
+                          }`}
+                        >
+                          <BadgeSvgIcon icon={iconName} className="size-3.5" />
+                        </button>
+                      </Tooltip>
                     );
                   })}
                 </div>

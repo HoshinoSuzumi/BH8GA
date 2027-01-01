@@ -17,6 +17,13 @@ export const engagementKeys = {
   reactions: (slug: string) => `/api/posts/${encodeURIComponent(slug)}/reactions`,
 } as const;
 
+export const nowEngagementKeys = {
+  comments: (entryId: string) => `/api/now/entries/${encodeURIComponent(entryId)}/comments`,
+  comment: (entryId: string, id: string) =>
+    `/api/now/entries/${encodeURIComponent(entryId)}/comments/${encodeURIComponent(id)}`,
+  reactions: (entryId: string) => `/api/now/entries/${encodeURIComponent(entryId)}/reactions`,
+} as const;
+
 export type EngagementErrorCode =
   | "UNAUTHORIZED"
   | "FORBIDDEN"
@@ -102,6 +109,34 @@ export interface ToggleReactionRequest {
 
 export interface ToggleReactionResponse {
   postSlug: string;
+  toggled: { type: ReactionType; reacted: boolean };
+  reactions: ReactionItemDTO[];
+  totalCount: number;
+}
+
+export interface NowEntryEngagementSummaryDTO {
+  entryId: string;
+  reactions: ReactionItemDTO[];
+  totalReactions: number;
+  commentCount: number;
+}
+
+export interface NowEntryCommentsResponse {
+  entryId: string;
+  totalCount: number;
+  comments: CommentItemDTO[];
+  maxLength: number;
+}
+
+export interface NowEntryReactionsResponse {
+  entryId: string;
+  reactions: ReactionItemDTO[];
+  totalCount: number;
+  requiresAuth: boolean;
+}
+
+export interface ToggleNowReactionResponse {
+  entryId: string;
   toggled: { type: ReactionType; reacted: boolean };
   reactions: ReactionItemDTO[];
   totalCount: number;

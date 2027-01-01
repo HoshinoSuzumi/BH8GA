@@ -9,6 +9,7 @@ import { Footer } from "@/components/Footer";
 import TablerArrowLeft from "@/components/Icons/TablerArrowLeft";
 import TablerArrowRight from "@/components/Icons/TablerArrowRight";
 import { MiniLink } from "@/components/MiniLink";
+import { Tooltip } from "@/components/Tooltip";
 import { PostComments } from "@/components/blog/PostComments";
 import { PostContentEnhancer } from "@/components/blog/PostContentEnhancer";
 import { PostReactions } from "@/components/blog/PostReactions";
@@ -137,9 +138,11 @@ export default async function Post({ params }: Params) {
                 {...routeEnterProps("meta", metaStep)}
                 className="mt-3.5 flex flex-wrap items-center gap-x-2.5 gap-y-1 text-[13px] text-[var(--bh-muted)]"
               >
-                <time dateTime={isoDate} title={fullDateTitle} className="tabular-nums">
-                  {formattedDate}
-                </time>
+                <Tooltip content={fullDateTitle}>
+                  <time dateTime={isoDate} className="tabular-nums">
+                    {formattedDate}
+                  </time>
+                </Tooltip>
                 <span aria-hidden="true" className="opacity-50">
                   ·
                 </span>

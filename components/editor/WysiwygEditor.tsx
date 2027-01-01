@@ -31,6 +31,7 @@ import { BlockMath, InlineMath } from "@tiptap/extension-mathematics";
 import { common, createLowlight } from "lowlight";
 import { useTranslations } from "next-intl";
 import { CodeBlockNodeView } from "@/components/editor/CodeBlockNodeView";
+import { Tooltip } from "@/components/Tooltip";
 import { BadgePopover, type BadgeEditState } from "@/components/editor/BadgePopover";
 import {
   IconBadge,
@@ -1234,25 +1235,26 @@ function ToolbarBtn({
   children: React.ReactNode;
 }) {
   return (
-    <button
-      type="button"
-      title={label}
-      aria-label={label}
-      aria-pressed={active}
-      disabled={disabled}
-      onMouseDown={(event) => {
-        // Keep ProseMirror selection intact when clicking formatting controls.
-        event.preventDefault();
-      }}
-      onClick={onClick}
-      className={`inline-flex h-7 min-w-7 cursor-pointer items-center justify-center rounded-sm px-1.5 transition-colors focus-visible:outline-1 focus-visible:outline-[var(--bh-ink)] disabled:cursor-not-allowed disabled:opacity-35 ${
-        active
-          ? "bg-[var(--bh-signal)] text-[var(--bh-bg)]"
-          : "text-[var(--bh-item)] hover:bg-[var(--bh-signal-soft)] hover:text-[var(--bh-ink)]"
-      }`}
-    >
-      {children}
-    </button>
+    <Tooltip content={label} delay={250} isDisabled={disabled}>
+      <button
+        type="button"
+        aria-label={label}
+        aria-pressed={active}
+        disabled={disabled}
+        onMouseDown={(event) => {
+          // Keep ProseMirror selection intact when clicking formatting controls.
+          event.preventDefault();
+        }}
+        onClick={onClick}
+        className={`inline-flex h-7 min-w-7 cursor-pointer items-center justify-center rounded-sm px-1.5 transition-colors focus-visible:outline-1 focus-visible:outline-[var(--bh-ink)] disabled:cursor-not-allowed disabled:opacity-35 ${
+          active
+            ? "bg-[var(--bh-signal)] text-[var(--bh-bg)]"
+            : "text-[var(--bh-item)] hover:bg-[var(--bh-signal-soft)] hover:text-[var(--bh-ink)]"
+        }`}
+      >
+        {children}
+      </button>
+    </Tooltip>
   );
 }
 

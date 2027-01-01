@@ -67,7 +67,7 @@ export function CommentsManager({ initialData }: { initialData: AdminCommentsOve
   const [query, setQuery] = useState("");
   const [statusFilter, setStatusFilter] = useState<StatusFilter>("all");
   const [postFilter, setPostFilter] = useState<string>("all");
-  const [busyId, setBusyId] = useState<string | null>(null);
+  const [busyKey, setBusyKey] = useState<string | null>(null);
   const [deleting, setDeleting] = useState<AdminCommentItem | null>(null);
   const [error, setError] = useState<string | null>(null);
 
@@ -75,44 +75,45 @@ export function CommentsManager({ initialData }: { initialData: AdminCommentsOve
     const normalizedQuery = query.trim().toLocaleLowerCase();
     return overview.comments.filter((item) => {
       if (statusFilter !== "all" && item.status !== statusFilter) return false;
-      if (postFilter !== "all" && item.postId !== postFilter) return false;
+      if (postFilter !== "all" && `${item.source}:${item.postId}` !== postFilter) return false;
       if (!normalizedQuery) return true;
+      const sourceText = item.source === "now" ? `${t("source_now")} now` : t("source_post");
       const haystack =
-        `${item.content} ${item.author.name} ${item.author.email ?? ""} ${item.postTitle} ${item.postSlug}`.toLocaleLowerCase();
+        `${item.content} ${item.author.name} ${item.author.email ?? ""} ${item.postTitle} ${item.postSlug} ${sourceText}`.toLocaleLowerCase();
       return haystack.includes(normalizedQuery);
     });
-  }, [overview.comments, postFilter, query, statusFilter]);
+  }, [overview.comments, postFilter, query, statusFilter, t]);
 
   const handleToggleHidden = async (item: AdminCommentItem) => {
-    if (busyId) return;
+    if (busyKey) return;
     setError(null);
-    setBusyId(item.id);
+    setBusyKey(`${item.source}:${item.id}`);
     try {
       if (item.status === "visible") {
-        await hideCommentAction(item.id);
+        await hideCommentAction(item.id, item.source);
       } else {
-        await restoreCommentAction(item.id);
+        await restoreCommentAction(item.id, item.source);
       }
       await mutate();
     } catch {
       setError(t("request_failed"));
     } finally {
-      setBusyId(null);
+      setBusyKey(null);
     }
   };
 
   const handleConfirmPermanentDelete = async () => {
-    if (!deleting || busyId) return;
+    if (!deleting || busyKey) return;
     setError(null);
-    setBusyId(deleting.id);
+    setBusyKey(`${deleting.source}:${deleting.id}`);
     try {
-      await permanentlyDeleteCommentAction(deleting.id);
+      await permanentlyDeleteCommentAction(deleting.id, deleting.source);
       setDeleting(null);
       await mutate();
     } catch {
       setError(t("request_failed"));
     } finally {
-      setBusyId(null);
+      setBusyKey(null);
     }
   };
 
@@ -224,11 +225,16 @@ export function CommentsManager({ initialData }: { initialData: AdminCommentsOve
               className="h-9 max-w-full cursor-pointer rounded-lg border border-[var(--bh-line)] bg-[var(--bh-surface)] px-3 text-xs text-[var(--bh-ink)] transition-colors hover:border-[var(--bh-line-strong)] focus:border-[var(--bh-ink)] focus:outline-none sm:max-w-[220px]"
             >
               <option value="all">{t("all_posts")}</option>
-              {overview.posts.map((post) => (
-                <option key={post.id} value={post.id}>
-                  {post.title} ({post.commentCount})
-                </option>
-              ))}
+              {overview.posts.map((post) => {
+                const optionKey = `${post.source}:${post.id}`;
+                const optionLabel =
+                  post.source === "now" ? `[${t("source_now")}] ${post.title}` : post.title;
+                return (
+                  <option key={optionKey} value={optionKey}>
+                    {optionLabel} ({post.commentCount})
+                  </option>
+                );
+              })}
             </select>
           )}
         </div>
@@ -264,7 +270,8 @@ export function CommentsManager({ initialData }: { initialData: AdminCommentsOve
       ) : (
         <ul className="divide-y divide-[var(--bh-line)] overflow-hidden rounded-xl border border-[var(--bh-line)] bg-[var(--bh-surface)]">
           {filtered.map((item) => {
-            const isRowBusy = busyId === item.id;
+            const rowKey = `${item.source}:${item.id}`;
+            const isRowBusy = busyKey === rowKey;
             const initials = getAvatarInitials(item.author.name);
             const statusLabel =
               item.status === "visible"
@@ -272,13 +279,17 @@ export function CommentsManager({ initialData }: { initialData: AdminCommentsOve
                 : item.status === "hidden"
                   ? t("status_hidden")
                   : t("status_deleted");
-            const postHref =
-              item.postStatus === "published"
+            const isNow = item.source === "now";
+            const targetHref = isNow
+              ? item.postStatus === "published"
+                ? `/now#now-${item.postId}`
+                : "/dashboard/now"
+              : item.postStatus === "published"
                 ? `/posts/${item.postSlug}#comments`
                 : `/dashboard/posts/${item.postId}`;
 
             return (
-              <li key={item.id} className="px-4 py-4 sm:px-5">
+              <li key={rowKey} className="px-4 py-4 sm:px-5">
                 <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between sm:gap-4">
                   {/* Left: Author + Context + Content */}
                   <div className="flex min-w-0 flex-1 gap-3">
@@ -320,10 +331,15 @@ export function CommentsManager({ initialData }: { initialData: AdminCommentsOve
                         </time>
                       </div>
 
-                      {/* Target post & thread context */}
+                      {/* Target post / now update & thread context */}
                       <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1 text-xs text-[var(--bh-muted)]">
+                        {isNow && (
+                          <span className="inline-flex h-[18px] shrink-0 items-center justify-center rounded-full border border-[var(--bh-line)] bg-[var(--bh-subtle)] px-2 text-[10.5px] leading-none font-medium text-[var(--bh-ink-2)]">
+                            {t("source_now")}
+                          </span>
+                        )}
                         <Link
-                          href={postHref}
+                          href={targetHref}
                           target={item.postStatus === "published" ? "_blank" : undefined}
                           rel={item.postStatus === "published" ? "noopener noreferrer" : undefined}
                           className="group inline-flex max-w-full items-center gap-1 text-[var(--bh-ink-2)] transition-colors hover:text-[var(--bh-ink)]"
@@ -373,7 +389,7 @@ export function CommentsManager({ initialData }: { initialData: AdminCommentsOve
                     <Button
                       size="sm"
                       variant="ghost"
-                      isDisabled={Boolean(busyId)}
+                      isDisabled={Boolean(busyKey)}
                       isPending={isRowBusy}
                       className="h-8 text-xs text-[var(--bh-item)] hover:text-[var(--bh-item-hover)]"
                       onPress={() => void handleToggleHidden(item)}
@@ -394,7 +410,7 @@ export function CommentsManager({ initialData }: { initialData: AdminCommentsOve
                     <Button
                       size="sm"
                       variant="ghost"
-                      isDisabled={Boolean(busyId)}
+                      isDisabled={Boolean(busyKey)}
                       className="h-8 text-xs text-danger"
                       onPress={() => {
                         setError(null);
@@ -418,7 +434,7 @@ export function CommentsManager({ initialData }: { initialData: AdminCommentsOve
           <AlertDialog.Backdrop
             isOpen
             onOpenChange={(open) => {
-              if (!open && !busyId) {
+              if (!open && !busyKey) {
                 setDeleting(null);
                 setError(null);
               }
@@ -445,12 +461,12 @@ export function CommentsManager({ initialData }: { initialData: AdminCommentsOve
                   )}
                 </AlertDialog.Body>
                 <AlertDialog.Footer>
-                  <Button slot="close" variant="secondary" isDisabled={Boolean(busyId)}>
+                  <Button slot="close" variant="secondary" isDisabled={Boolean(busyKey)}>
                     {t("cancel")}
                   </Button>
                   <Button
                     variant="danger"
-                    isPending={busyId === deleting.id}
+                    isPending={busyKey === `${deleting.source}:${deleting.id}`}
                     onPress={() => void handleConfirmPermanentDelete()}
                   >
                     {t("delete_permanently")}

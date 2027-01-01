@@ -11,6 +11,9 @@
     "management": "管理",
     "account": "账户",
     "signed_in_as": "已登录为",
+    "edit_profile": "编辑资料",
+    "sync_profile": "同步资料",
+    "syncing_profile": "正在同步…",
     "send-card": "发送卡片",
     "dashboard": "管理后台",
     "card-designs": "卡面管理",
@@ -325,7 +328,7 @@
     },
     "comments": {
       "page_title": "评论管理",
-      "subtitle": "查看、隐藏、恢复或彻底删除文章评论，并概览互动数据",
+      "subtitle": "查看、隐藏、恢复或彻底删除文章与近况评论，并概览互动数据",
       "summary_label": "评论与互动概览",
       "refresh": "刷新",
       "stats": {
@@ -334,10 +337,12 @@
         "deleted": "已软删除",
         "reactions": "累计互动"
       },
-      "search_placeholder": "搜索评论内容、作者或文章…",
+      "search_placeholder": "搜索评论内容、作者、文章或近况…",
       "clear_search": "清空搜索",
-      "post_filter": "按文章筛选",
-      "all_posts": "全部文章",
+      "post_filter": "按来源筛选",
+      "all_posts": "全部文章与近况",
+      "source_post": "文章",
+      "source_now": "近况动态",
       "status_filter": "按状态筛选",
       "all": "全部",
       "status_visible": "显示中",
@@ -765,6 +770,17 @@
       "night_coding": "深夜写码",
       "vacation": "休假中",
       "custom": "在线"
+    },
+    "engagement": {
+      "bar_label": "动态互动与评论",
+      "add_reaction": "添加表态",
+      "picker_label": "选择表态",
+      "reactions_label": "动态表态",
+      "no_comments": "暂无评论",
+      "comments_count": "{count} 条评论",
+      "expand_comments": "展开评论",
+      "collapse_comments": "收起评论",
+      "comments_panel_label": "动态评论区"
     }
   },
   "gallery": {

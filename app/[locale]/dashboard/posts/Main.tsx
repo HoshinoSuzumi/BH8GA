@@ -10,6 +10,7 @@ import { PostRecord } from "@/app/actions/types";
 import dayjs, { DEFAULT_TIME_ZONE } from "@/app/dayjs";
 import { DashboardPageHeader } from "@/components/dashboard/DashboardPageHeader";
 import { DashboardFilterTabs } from "@/components/dashboard/DashboardFilterTabs";
+import { Tooltip } from "@/components/Tooltip";
 import TablerPlus from "@/components/Icons/TablerPlus";
 import TablerSearch from "@/components/Icons/TablerSearch";
 import TablerEdit from "@/components/Icons/TablerEdit";
@@ -206,46 +207,48 @@ export default function Main() {
         const reactionsBusy = isRowBusy || busyKeys.has(`${post.id}:reactions_enabled`);
         return (
           <div className="flex items-center gap-1.5">
-            <button
-              type="button"
-              aria-pressed={commentsOn}
-              aria-label={`${post.title}: ${commentsLabel}`}
-              title={commentsLabel}
-              disabled={commentsBusy}
-              onClick={() => void toggleEngagement(post, "comments_enabled")}
-              className={`inline-flex h-7 cursor-pointer items-center gap-1 rounded-full border px-2 text-[11px] font-medium transition-colors disabled:cursor-not-allowed disabled:opacity-50 ${
-                commentsOn
-                  ? "border-[var(--bh-line-strong)] bg-[var(--bh-subtle)] text-[var(--bh-ink-2)] hover:border-[var(--bh-ink)]/50 hover:text-[var(--bh-ink)]"
-                  : "border-dashed border-[var(--bh-line)] bg-transparent text-[var(--bh-muted)]/75 hover:border-[var(--bh-line-strong)] hover:text-[var(--bh-ink-2)]"
-              }`}
-            >
-              {commentsOn ? (
-                <TablerMessageCircle aria-hidden="true" className="size-[13px] shrink-0" />
-              ) : (
-                <TablerMessageCircleOff aria-hidden="true" className="size-[13px] shrink-0" />
-              )}
-              <span>{t("comments_short")}</span>
-            </button>
-            <button
-              type="button"
-              aria-pressed={reactionsOn}
-              aria-label={`${post.title}: ${reactionsLabel}`}
-              title={reactionsLabel}
-              disabled={reactionsBusy}
-              onClick={() => void toggleEngagement(post, "reactions_enabled")}
-              className={`inline-flex h-7 cursor-pointer items-center gap-1 rounded-full border px-2 text-[11px] font-medium transition-colors disabled:cursor-not-allowed disabled:opacity-50 ${
-                reactionsOn
-                  ? "border-[var(--bh-line-strong)] bg-[var(--bh-subtle)] text-[var(--bh-ink-2)] hover:border-[var(--bh-ink)]/50 hover:text-[var(--bh-ink)]"
-                  : "border-dashed border-[var(--bh-line)] bg-transparent text-[var(--bh-muted)]/75 hover:border-[var(--bh-line-strong)] hover:text-[var(--bh-ink-2)]"
-              }`}
-            >
-              {reactionsOn ? (
-                <TablerHeart aria-hidden="true" className="size-[13px] shrink-0" />
-              ) : (
-                <TablerHeartOff aria-hidden="true" className="size-[13px] shrink-0" />
-              )}
-              <span>{t("reactions_short")}</span>
-            </button>
+            <Tooltip content={commentsLabel}>
+              <button
+                type="button"
+                aria-pressed={commentsOn}
+                aria-label={`${post.title}: ${commentsLabel}`}
+                disabled={commentsBusy}
+                onClick={() => void toggleEngagement(post, "comments_enabled")}
+                className={`inline-flex h-7 cursor-pointer items-center gap-1 rounded-full border px-2 text-[11px] font-medium transition-colors disabled:cursor-not-allowed disabled:opacity-50 ${
+                  commentsOn
+                    ? "border-[var(--bh-line-strong)] bg-[var(--bh-subtle)] text-[var(--bh-ink-2)] hover:border-[var(--bh-ink)]/50 hover:text-[var(--bh-ink)]"
+                    : "border-dashed border-[var(--bh-line)] bg-transparent text-[var(--bh-muted)]/75 hover:border-[var(--bh-line-strong)] hover:text-[var(--bh-ink-2)]"
+                }`}
+              >
+                {commentsOn ? (
+                  <TablerMessageCircle aria-hidden="true" className="size-[13px] shrink-0" />
+                ) : (
+                  <TablerMessageCircleOff aria-hidden="true" className="size-[13px] shrink-0" />
+                )}
+                <span>{t("comments_short")}</span>
+              </button>
+            </Tooltip>
+            <Tooltip content={reactionsLabel}>
+              <button
+                type="button"
+                aria-pressed={reactionsOn}
+                aria-label={`${post.title}: ${reactionsLabel}`}
+                disabled={reactionsBusy}
+                onClick={() => void toggleEngagement(post, "reactions_enabled")}
+                className={`inline-flex h-7 cursor-pointer items-center gap-1 rounded-full border px-2 text-[11px] font-medium transition-colors disabled:cursor-not-allowed disabled:opacity-50 ${
+                  reactionsOn
+                    ? "border-[var(--bh-line-strong)] bg-[var(--bh-subtle)] text-[var(--bh-ink-2)] hover:border-[var(--bh-ink)]/50 hover:text-[var(--bh-ink)]"
+                    : "border-dashed border-[var(--bh-line)] bg-transparent text-[var(--bh-muted)]/75 hover:border-[var(--bh-line-strong)] hover:text-[var(--bh-ink-2)]"
+                }`}
+              >
+                {reactionsOn ? (
+                  <TablerHeart aria-hidden="true" className="size-[13px] shrink-0" />
+                ) : (
+                  <TablerHeartOff aria-hidden="true" className="size-[13px] shrink-0" />
+                )}
+                <span>{t("reactions_short")}</span>
+              </button>
+            </Tooltip>
           </div>
         );
       }
@@ -265,16 +268,17 @@ export default function Main() {
         return (
           <div className="flex items-center justify-end gap-1">
             {isPublished && (
-              <Link
-                href={`/posts/${post.slug}`}
-                target="_blank"
-                rel="noopener noreferrer"
-                aria-label={`${t("view_live")}: ${post.title}`}
-                title={t("view_live")}
-                className="inline-flex h-8 w-8 items-center justify-center rounded-lg text-[var(--bh-muted)] transition-colors hover:bg-[var(--bh-signal-soft)] hover:text-[var(--bh-item-hover)] focus-visible:outline-1 focus-visible:outline-offset-2 focus-visible:outline-[var(--bh-ink)]"
-              >
-                <TablerArrowUpRight aria-hidden="true" className="size-[16px]" />
-              </Link>
+              <Tooltip content={t("view_live")}>
+                <Link
+                  href={`/posts/${post.slug}`}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  aria-label={`${t("view_live")}: ${post.title}`}
+                  className="inline-flex h-8 w-8 items-center justify-center rounded-lg text-[var(--bh-muted)] transition-colors hover:bg-[var(--bh-signal-soft)] hover:text-[var(--bh-item-hover)] focus-visible:outline-1 focus-visible:outline-offset-2 focus-visible:outline-[var(--bh-ink)]"
+                >
+                  <TablerArrowUpRight aria-hidden="true" className="size-[16px]" />
+                </Link>
+              </Tooltip>
             )}
             <Link
               href={`/dashboard/posts/${post.id}`}

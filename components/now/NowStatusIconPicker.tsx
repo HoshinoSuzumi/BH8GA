@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
 import { NowStatusIcon } from "@/components/now/NowStatusIcon";
+import { Tooltip } from "@/components/Tooltip";
 import TablerSearch from "@/components/Icons/TablerSearch";
 import TablerX from "@/components/Icons/TablerX";
 import {
@@ -104,54 +105,55 @@ export function NowStatusIconPicker({
 
   return (
     <div ref={rootRef} className="relative shrink-0">
-      <button
-        type="button"
-        disabled={disabled}
-        aria-haspopup="dialog"
-        aria-expanded={open}
-        aria-label={t("trigger_aria", { icon: activeLabel })}
-        title={t("trigger_title", { icon: activeLabel })}
-        onClick={() => {
-          setOpen((prev) => {
-            if (!prev) {
-              setSearch("");
-              setHoveredId(null);
-            }
-            return !prev;
-          });
-        }}
-        className={`inline-flex h-9 cursor-pointer items-center gap-1.5 rounded-lg border px-2.5 text-xs transition-colors disabled:cursor-not-allowed disabled:opacity-50 ${
-          open
-            ? "border-[var(--bh-ink)] bg-[var(--bh-subtle)] text-[var(--bh-ink)]"
-            : "border-[var(--bh-line)] bg-[var(--bh-bg)] text-[var(--bh-ink-2)] hover:border-[var(--bh-line-strong)] hover:bg-[var(--bh-subtle)] hover:text-[var(--bh-ink)]"
-        }`}
-      >
-        {value === "none" ? (
-          <span
-            aria-hidden="true"
-            className="inline-flex size-4 items-center justify-center rounded-full border border-dashed border-[var(--bh-line-strong)] text-[10px] text-[var(--bh-muted)]"
-          >
-            /
-          </span>
-        ) : (
-          <NowStatusIcon icon={value} aria-hidden="true" className="size-4 shrink-0" />
-        )}
-        <svg
-          xmlns="http://www.w3.org/2000/svg"
-          viewBox="0 0 24 24"
-          fill="none"
-          stroke="currentColor"
-          strokeWidth={1.8}
-          strokeLinecap="round"
-          strokeLinejoin="round"
-          aria-hidden="true"
-          className={`size-3 text-[var(--bh-muted)] transition-transform duration-150 ${
-            open ? "rotate-180" : ""
+      <Tooltip content={t("trigger_title", { icon: activeLabel })} isDisabled={open || disabled}>
+        <button
+          type="button"
+          disabled={disabled}
+          aria-haspopup="dialog"
+          aria-expanded={open}
+          aria-label={t("trigger_aria", { icon: activeLabel })}
+          onClick={() => {
+            setOpen((prev) => {
+              if (!prev) {
+                setSearch("");
+                setHoveredId(null);
+              }
+              return !prev;
+            });
+          }}
+          className={`inline-flex h-9 cursor-pointer items-center gap-1.5 rounded-lg border px-2.5 text-xs transition-colors disabled:cursor-not-allowed disabled:opacity-50 ${
+            open
+              ? "border-[var(--bh-ink)] bg-[var(--bh-subtle)] text-[var(--bh-ink)]"
+              : "border-[var(--bh-line)] bg-[var(--bh-bg)] text-[var(--bh-ink-2)] hover:border-[var(--bh-line-strong)] hover:bg-[var(--bh-subtle)] hover:text-[var(--bh-ink)]"
           }`}
         >
-          <path d="M6 9l6 6l6 -6" />
-        </svg>
-      </button>
+          {value === "none" ? (
+            <span
+              aria-hidden="true"
+              className="inline-flex size-4 items-center justify-center rounded-full border border-dashed border-[var(--bh-line-strong)] text-[10px] text-[var(--bh-muted)]"
+            >
+              /
+            </span>
+          ) : (
+            <NowStatusIcon icon={value} aria-hidden="true" className="size-4 shrink-0" />
+          )}
+          <svg
+            xmlns="http://www.w3.org/2000/svg"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth={1.8}
+            strokeLinecap="round"
+            strokeLinejoin="round"
+            aria-hidden="true"
+            className={`size-3 text-[var(--bh-muted)] transition-transform duration-150 ${
+              open ? "rotate-180" : ""
+            }`}
+          >
+            <path d="M6 9l6 6l6 -6" />
+          </svg>
+        </button>
+      </Tooltip>
 
       {open && (
         <div
@@ -241,24 +243,24 @@ export function NowStatusIconPicker({
                 const selected = value === item.id;
                 const itemLabel = isZh ? item.label.zh : item.label.en;
                 return (
-                  <button
-                    key={item.id}
-                    type="button"
-                    title={itemLabel}
-                    aria-label={itemLabel}
-                    aria-pressed={selected}
-                    onMouseEnter={() => setHoveredId(item.id)}
-                    onMouseLeave={() => setHoveredId(null)}
-                    onFocus={() => setHoveredId(item.id)}
-                    onClick={() => handleSelect(item.id)}
-                    className={`inline-flex size-9 cursor-pointer items-center justify-center rounded-lg border transition-colors ${
-                      selected
-                        ? "border-[var(--bh-ink)]/55 bg-[var(--bh-signal-soft)] text-[var(--bh-ink)]"
-                        : "border-transparent text-[var(--bh-ink-2)] hover:border-[var(--bh-line)] hover:bg-[var(--bh-subtle)] hover:text-[var(--bh-ink)]"
-                    }`}
-                  >
-                    <NowStatusIcon icon={item.id} aria-hidden="true" className="size-[17px]" />
-                  </button>
+                  <Tooltip key={item.id} content={itemLabel} delay={300}>
+                    <button
+                      type="button"
+                      aria-label={itemLabel}
+                      aria-pressed={selected}
+                      onMouseEnter={() => setHoveredId(item.id)}
+                      onMouseLeave={() => setHoveredId(null)}
+                      onFocus={() => setHoveredId(item.id)}
+                      onClick={() => handleSelect(item.id)}
+                      className={`inline-flex size-9 cursor-pointer items-center justify-center rounded-lg border transition-colors ${
+                        selected
+                          ? "border-[var(--bh-ink)]/55 bg-[var(--bh-signal-soft)] text-[var(--bh-ink)]"
+                          : "border-transparent text-[var(--bh-ink-2)] hover:border-[var(--bh-line)] hover:bg-[var(--bh-subtle)] hover:text-[var(--bh-ink)]"
+                      }`}
+                    >
+                      <NowStatusIcon icon={item.id} aria-hidden="true" className="size-[17px]" />
+                    </button>
+                  </Tooltip>
                 );
               })}
             </div>

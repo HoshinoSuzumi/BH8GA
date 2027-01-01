@@ -9,6 +9,7 @@ import { getAdminCommunitySummary } from "@/lib/admin-community-store";
 import { getAdminNowSummary } from "@/lib/now-store";
 import dayjs, { DEFAULT_TIME_ZONE } from "@/app/dayjs";
 import { DashboardPageHeader } from "@/components/dashboard/DashboardPageHeader";
+import { Tooltip } from "@/components/Tooltip";
 import TablerArticle from "@/components/Icons/TablerArticle";
 import TablerBoxSeam from "@/components/Icons/TablerBoxSeam";
 import TablerId from "@/components/Icons/TablerId";
@@ -353,12 +354,13 @@ export default async function Page() {
                     className="group flex items-center justify-between gap-4 px-4 py-3 transition-colors hover:bg-[var(--bh-subtle)]/70 focus-visible:outline-1 focus-visible:outline-offset-[-1px] focus-visible:outline-[var(--bh-ink)]"
                   >
                     <div className="flex min-w-0 items-center gap-3">
-                      <span
-                        title={isPublished ? tPosts("published") : tPosts("draft")}
-                        className={`size-2 shrink-0 rounded-full ${
-                          isPublished ? "bg-[var(--bh-rx)]" : "bg-[var(--bh-line-strong)]"
-                        }`}
-                      />
+                      <Tooltip content={isPublished ? tPosts("published") : tPosts("draft")}>
+                        <span
+                          className={`size-2 shrink-0 rounded-full ${
+                            isPublished ? "bg-[var(--bh-rx)]" : "bg-[var(--bh-line-strong)]"
+                          }`}
+                        />
+                      </Tooltip>
                       <div className="min-w-0">
                         <p className="truncate text-[14px] font-medium text-[var(--bh-ink)] transition-colors group-hover:text-[var(--bh-item-hover)]">
                           {post.title}

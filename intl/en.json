@@ -11,6 +11,9 @@
     "management": "Management",
     "account": "Account",
     "signed_in_as": "Signed in as",
+    "edit_profile": "Edit profile",
+    "sync_profile": "Sync profile",
+    "syncing_profile": "Syncing…",
     "send-card": "Send Card",
     "dashboard": "Dashboard",
     "card-designs": "Card Designs",
@@ -330,7 +333,7 @@
     },
     "comments": {
       "page_title": "Comments",
-      "subtitle": "Review, hide, restore, or permanently delete reader comments and track reactions",
+      "subtitle": "Review, hide, restore, or permanently delete post & Now comments and track reactions",
       "summary_label": "Comments and reactions summary",
       "refresh": "Refresh",
       "stats": {
@@ -339,10 +342,12 @@
         "deleted": "Soft-deleted",
         "reactions": "Reactions"
       },
-      "search_placeholder": "Search content, author, or post…",
+      "search_placeholder": "Search content, author, post, or Now update…",
       "clear_search": "Clear search",
-      "post_filter": "Filter by post",
-      "all_posts": "All posts",
+      "post_filter": "Filter by source",
+      "all_posts": "All posts & updates",
+      "source_post": "Post",
+      "source_now": "Now",
       "status_filter": "Filter by status",
       "all": "All",
       "status_visible": "Visible",
@@ -770,6 +775,17 @@
       "night_coding": "Late-Night Coding",
       "vacation": "On Vacation",
       "custom": "Online"
+    },
+    "engagement": {
+      "bar_label": "Update reactions and comments",
+      "add_reaction": "Add reaction",
+      "picker_label": "Choose a reaction",
+      "reactions_label": "Reactions",
+      "no_comments": "No comments",
+      "comments_count": "{count, plural, one {# comment} other {# comments}}",
+      "expand_comments": "Show comments",
+      "collapse_comments": "Hide comments",
+      "comments_panel_label": "Update comments"
     }
   },
   "gallery": {

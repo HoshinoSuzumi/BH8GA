@@ -55,6 +55,8 @@
     --border: var(--bh-line);
     --separator: var(--bh-line);
     --focus: var(--bh-ink);
+    --tooltip-delay: 300ms;
+    --tooltip-close-delay: 120ms;
   }
 
   .dark {
@@ -129,6 +131,123 @@ html:not([data-keyboard-nav="true"])
   outline: none !important;
   --tw-ring-shadow: 0 0 #0000 !important;
   --tw-ring-offset-shadow: 0 0 #0000 !important;
+}
+
+/* Harmonize HeroUI Dropdown popovers with BH8GA's calm monochrome editorial aesthetic */
+.dropdown__popover {
+  min-width: min(216px, calc(100svw - 2rem));
+  border-radius: 12px;
+  border: 1px solid var(--bh-line);
+  background-color: var(--bh-surface);
+  color: var(--bh-ink);
+  box-shadow:
+    0 8px 24px -4px rgba(0, 0, 0, 0.08),
+    0 2px 6px -1px rgba(0, 0, 0, 0.04);
+}
+
+.dark .dropdown__popover {
+  border-color: var(--bh-line-strong);
+  background-color: #141414;
+  box-shadow:
+    0 14px 32px -4px rgba(0, 0, 0, 0.55),
+    0 2px 8px -1px rgba(0, 0, 0, 0.35);
+}
+
+.dropdown__popover [data-slot="dropdown-menu"] {
+  padding: 5px;
+  gap: 2px;
+}
+
+.dropdown__popover [data-slot="menu-item"] {
+  min-height: 32px;
+  gap: 9px;
+  border-radius: 8px;
+  padding: 6px 10px;
+  font-size: 13px;
+  line-height: 1.35;
+  color: var(--bh-ink-2);
+  transition:
+    background-color 140ms ease,
+    color 140ms ease;
+}
+
+.dropdown__popover [data-slot="menu-item"]:active,
+.dropdown__popover [data-slot="menu-item"][data-pressed="true"] {
+  transform: none;
+}
+
+.dropdown__popover [data-slot="menu-item"] > svg {
+  color: var(--bh-muted);
+  transition: color 140ms ease;
+}
+
+.dropdown__popover [data-slot="menu-item"]:not([data-disabled="true"]):hover,
+.dropdown__popover [data-slot="menu-item"]:not([data-disabled="true"])[data-hovered="true"],
+.dropdown__popover [data-slot="menu-item"]:not([data-disabled="true"])[data-focus-visible="true"] {
+  background-color: var(--bh-subtle);
+  color: var(--bh-ink);
+}
+
+.dropdown__popover [data-slot="menu-item"]:not([data-disabled="true"]):hover > svg,
+.dropdown__popover [data-slot="menu-item"]:not([data-disabled="true"])[data-hovered="true"] > svg,
+.dropdown__popover
+  [data-slot="menu-item"]:not([data-disabled="true"])[data-focus-visible="true"]
+  > svg {
+  color: var(--bh-ink);
+}
+
+.dropdown__popover [data-slot="menu-item"].menu-item--danger {
+  color: color-mix(in srgb, var(--danger) 85%, var(--bh-ink-2));
+}
+
+.dropdown__popover [data-slot="menu-item"].menu-item--danger > svg {
+  color: color-mix(in srgb, var(--danger) 75%, var(--bh-muted));
+}
+
+.dropdown__popover [data-slot="menu-item"].menu-item--danger:not([data-disabled="true"]):hover,
+.dropdown__popover
+  [data-slot="menu-item"].menu-item--danger:not([data-disabled="true"])[data-hovered="true"],
+.dropdown__popover
+  [data-slot="menu-item"].menu-item--danger:not([data-disabled="true"])[data-focus-visible="true"] {
+  background-color: color-mix(in srgb, var(--danger) 8%, transparent);
+  color: var(--danger);
+}
+
+.dark
+  .dropdown__popover
+  [data-slot="menu-item"].menu-item--danger:not([data-disabled="true"]):hover,
+.dark
+  .dropdown__popover
+  [data-slot="menu-item"].menu-item--danger:not([data-disabled="true"])[data-hovered="true"],
+.dark
+  .dropdown__popover
+  [data-slot="menu-item"].menu-item--danger:not([data-disabled="true"])[data-focus-visible="true"] {
+  background-color: color-mix(in srgb, var(--danger) 14%, transparent);
+}
+
+.dropdown__popover
+  [data-slot="menu-item"].menu-item--danger:not([data-disabled="true"]):hover
+  > svg,
+.dropdown__popover
+  [data-slot="menu-item"].menu-item--danger:not([data-disabled="true"])[data-hovered="true"]
+  > svg,
+.dropdown__popover
+  [data-slot="menu-item"].menu-item--danger:not([data-disabled="true"])[data-focus-visible="true"]
+  > svg {
+  color: var(--danger);
+}
+
+.dropdown__popover [data-slot="separator"] {
+  margin: 4px -5px;
+  width: calc(100% + 10px);
+  background-color: var(--bh-line);
+}
+
+.dropdown__popover [data-slot="header"] {
+  padding: 4px 10px 3px;
+  font-size: 11px;
+  font-weight: 500;
+  color: var(--bh-muted);
 }
 
 /* Permanent, low-contrast, theme-aware page scrollbar (zero layout shift across routes) */

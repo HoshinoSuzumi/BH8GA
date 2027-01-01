@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { Tooltip } from "@/components/Tooltip";
 import {
   BADGE_ICON_PRIMITIVES,
   getBadgeLabel,
@@ -50,12 +51,12 @@ export function BadgeSvgIcon({
 export function InlineBadgePill({
   data,
   onClick,
-  title,
+  tooltip,
   className = "",
 }: {
   data: InlineBadgeData;
   onClick?: (event: React.MouseEvent<HTMLSpanElement>) => void;
-  title?: string;
+  tooltip?: string;
   className?: string;
 }) {
   const needsSteamLookup =
@@ -165,58 +166,59 @@ export function InlineBadgePill({
       : imgSrc;
 
   return (
-    <span
-      role={onClick ? "button" : undefined}
-      tabIndex={onClick ? 0 : undefined}
-      title={title}
-      data-inline-badge={data.kind}
-      onClick={onClick}
-      onKeyDown={
-        onClick
-          ? (event) => {
-              if (event.key === "Enter" || event.key === " ") {
-                event.preventDefault();
-                onClick(event as unknown as React.MouseEvent<HTMLSpanElement>);
-              }
-            }
-          : undefined
-      }
-      className={`post-inline-badge post-inline-badge--${data.kind} ${className}`}
-    >
+    <Tooltip content={tooltip}>
       <span
-        className="post-inline-badge__media"
-        aria-hidden="true"
-        data-img-error={imgFailed ? "true" : undefined}
-      >
-        {visual.type === "svg" ? (
-          <BadgeSvgIcon icon={visual.icon} className="post-inline-badge__svg" />
-        ) : (
-          <>
-            <img
-              key={effectiveImgSrc ?? visual.src}
-              src={effectiveImgSrc ?? visual.src}
-              alt=""
-              width={16}
-              height={16}
-              decoding="async"
-              data-no-lightbox="true"
-              onLoad={() => {
-                if (failedSrc === visual.src) {
-                  setFailedSrc(null);
+        role={onClick ? "button" : undefined}
+        tabIndex={onClick ? 0 : undefined}
+        data-inline-badge={data.kind}
+        onClick={onClick}
+        onKeyDown={
+          onClick
+            ? (event) => {
+                if (event.key === "Enter" || event.key === " ") {
+                  event.preventDefault();
+                  onClick(event as unknown as React.MouseEvent<HTMLSpanElement>);
                 }
-              }}
-              onError={() => setFailedSrc(visual.src)}
-              className={
-                visual.type === "avatar"
-                  ? "post-inline-badge__avatar"
-                  : "post-inline-badge__icon-img"
               }
-            />
-            <BadgeSvgIcon icon={visual.fallbackIcon} className="post-inline-badge__fallback" />
-          </>
-        )}
+            : undefined
+        }
+        className={`post-inline-badge post-inline-badge--${data.kind} ${className}`}
+      >
+        <span
+          className="post-inline-badge__media"
+          aria-hidden="true"
+          data-img-error={imgFailed ? "true" : undefined}
+        >
+          {visual.type === "svg" ? (
+            <BadgeSvgIcon icon={visual.icon} className="post-inline-badge__svg" />
+          ) : (
+            <>
+              <img
+                key={effectiveImgSrc ?? visual.src}
+                src={effectiveImgSrc ?? visual.src}
+                alt=""
+                width={16}
+                height={16}
+                decoding="async"
+                data-no-lightbox="true"
+                onLoad={() => {
+                  if (failedSrc === visual.src) {
+                    setFailedSrc(null);
+                  }
+                }}
+                onError={() => setFailedSrc(visual.src)}
+                className={
+                  visual.type === "avatar"
+                    ? "post-inline-badge__avatar"
+                    : "post-inline-badge__icon-img"
+                }
+              />
+              <BadgeSvgIcon icon={visual.fallbackIcon} className="post-inline-badge__fallback" />
+            </>
+          )}
+        </span>
+        <span className="post-inline-badge__label">{label}</span>
       </span>
-      <span className="post-inline-badge__label">{label}</span>
-    </span>
+    </Tooltip>
   );
 }

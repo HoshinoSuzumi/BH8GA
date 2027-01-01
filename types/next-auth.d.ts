@@ -13,6 +13,7 @@ declare module "next-auth" {
   }
 
   interface Session {
+    accountUrl?: string;
     user: {
       id: string;
       provider: AuthProviderId;
@@ -30,10 +31,13 @@ declare module "next-auth/jwt" {
     provider?: AuthProviderId;
     role?: UserRole;
     isAdmin?: boolean;
+    accessToken?: string;
+    accessTokenExpiresAt?: number;
     idToken?: string;
     identraSid?: string;
     identraAcr?: OidcAcr;
     identraMfaVerified?: boolean;
     identraAuthTime?: number;
+    profileSyncedAt?: number;
   }
 }

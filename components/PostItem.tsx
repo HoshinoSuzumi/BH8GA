@@ -5,6 +5,7 @@ import { useTranslations } from "next-intl";
 import type { Post } from "@/app/actions/posts";
 import dayjs, { DEFAULT_TIME_ZONE } from "@/app/dayjs";
 import TablerExternalLink from "@/components/Icons/TablerExternalLink";
+import { Tooltip } from "@/components/Tooltip";
 import { formatMonthDay } from "@/lib/formatDate";
 import { routeEnterProps } from "@/lib/routeParallax";
 import { Link } from "@/navigation";
@@ -48,9 +49,9 @@ export const PostItem = ({
           </h3>
 
           <span className="inline-flex items-baseline gap-1.5 text-[13px] whitespace-nowrap tabular-nums text-[var(--bh-muted)] transition-colors group-hover:text-[var(--bh-muted-hover)]">
-            <time dateTime={isoDate} title={isoDate}>
-              {formattedDate}
-            </time>
+            <Tooltip content={isoDate}>
+              <time dateTime={isoDate}>{formattedDate}</time>
+            </Tooltip>
             <span aria-hidden="true" className="opacity-50">
               ·
             </span>

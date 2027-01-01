@@ -24,6 +24,7 @@ import { createPost, deletePost, renderPostPreview, updatePost } from "@/app/act
 import type { PostRecord } from "@/app/actions/types";
 import dayjs, { DEFAULT_TIME_ZONE } from "@/app/dayjs";
 import { PostArticlePreview } from "@/components/blog/PostArticlePreview";
+import { Tooltip } from "@/components/Tooltip";
 import {
   IconCheck,
   IconColumns,
@@ -729,16 +730,17 @@ export function Editor({
         <header className="sticky top-0 z-40 grid h-14 grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-2 border-b border-[var(--bh-line)] bg-[color-mix(in_srgb,var(--bh-bg)_88%,transparent)] px-3 backdrop-blur-[10px] sm:gap-3 sm:px-4">
           {/* Left: Back + Status + Save State */}
           <div className="flex min-w-0 items-center gap-1.5 justify-self-start overflow-hidden sm:gap-2.5">
-            <button
-              type="button"
-              onClick={handleBackPress}
-              aria-label={tEditor("header.back")}
-              title={tEditor("header.back")}
-              className="inline-flex h-8 shrink-0 cursor-pointer items-center gap-1.5 rounded-md px-1.5 text-xs font-medium whitespace-nowrap text-[var(--bh-item)] transition-colors hover:bg-[var(--bh-signal-soft)] hover:text-[var(--bh-ink)] focus-visible:outline-1 focus-visible:outline-[var(--bh-ink)] sm:px-2"
-            >
-              <TablerArrowLeft className="size-3.5 shrink-0" />
-              <span className="hidden sm:inline">{tEditor("header.back")}</span>
-            </button>
+            <Tooltip content={tEditor("header.back")} placement="bottom" hideAbove="sm">
+              <button
+                type="button"
+                onClick={handleBackPress}
+                aria-label={tEditor("header.back")}
+                className="inline-flex h-8 shrink-0 cursor-pointer items-center gap-1.5 rounded-md px-1.5 text-xs font-medium whitespace-nowrap text-[var(--bh-item)] transition-colors hover:bg-[var(--bh-signal-soft)] hover:text-[var(--bh-ink)] focus-visible:outline-1 focus-visible:outline-[var(--bh-ink)] sm:px-2"
+              >
+                <TablerArrowLeft className="size-3.5 shrink-0" />
+                <span className="hidden sm:inline">{tEditor("header.back")}</span>
+              </button>
+            </Tooltip>
 
             <span
               aria-hidden="true"
@@ -746,25 +748,30 @@ export function Editor({
             />
 
             <div className="flex min-w-0 items-center gap-2 overflow-hidden text-xs">
-              <span
-                title={
+              <Tooltip
+                content={
                   status === "published" ? tEditor("status.published") : tEditor("status.draft")
                 }
-                aria-label={
-                  status === "published" ? tEditor("status.published") : tEditor("status.draft")
-                }
-                className="inline-flex shrink-0 items-center gap-1.5 rounded-full border border-[var(--bh-line)] bg-[var(--bh-subtle)] px-1.5 py-1 text-[11px] font-medium whitespace-nowrap text-[var(--bh-ink)] sm:px-2 sm:py-0.5"
+                placement="bottom"
+                hideAbove="sm"
               >
                 <span
-                  aria-hidden="true"
-                  className={`size-1.5 shrink-0 rounded-full ${
-                    status === "published" ? "bg-[var(--bh-rx)]" : "bg-[var(--bh-muted)]"
-                  }`}
-                />
-                <span className="hidden sm:inline">
-                  {status === "published" ? tEditor("status.published") : tEditor("status.draft")}
+                  aria-label={
+                    status === "published" ? tEditor("status.published") : tEditor("status.draft")
+                  }
+                  className="inline-flex shrink-0 items-center gap-1.5 rounded-full border border-[var(--bh-line)] bg-[var(--bh-subtle)] px-1.5 py-1 text-[11px] font-medium whitespace-nowrap text-[var(--bh-ink)] sm:px-2 sm:py-0.5"
+                >
+                  <span
+                    aria-hidden="true"
+                    className={`size-1.5 shrink-0 rounded-full ${
+                      status === "published" ? "bg-[var(--bh-rx)]" : "bg-[var(--bh-muted)]"
+                    }`}
+                  />
+                  <span className="hidden sm:inline">
+                    {status === "published" ? tEditor("status.published") : tEditor("status.draft")}
+                  </span>
                 </span>
-              </span>
+              </Tooltip>
 
               <span className="hidden min-w-0 items-center gap-1.5 overflow-hidden text-[11px] whitespace-nowrap tabular-nums text-[var(--bh-muted)] md:inline-flex">
                 {uploadStatus ? (
@@ -800,33 +807,33 @@ export function Editor({
             {modeTabs.map((tab) => {
               const isActive = mode === tab.key;
               return (
-                <button
-                  key={tab.key}
-                  type="button"
-                  onClick={() => handleModeChange(tab.key)}
-                  aria-pressed={isActive}
-                  aria-label={tab.label}
-                  title={tab.label}
-                  className={`relative inline-flex h-7 shrink-0 cursor-pointer items-center gap-1.5 rounded-md px-2 text-xs whitespace-nowrap transition-colors focus-visible:outline-1 focus-visible:outline-[var(--bh-ink)] md:px-2.5 ${
-                    tab.desktopOnly ? "hidden lg:inline-flex" : ""
-                  } ${
-                    isActive
-                      ? "font-medium text-[var(--bh-ink)]"
-                      : "text-[var(--bh-muted)] hover:text-[var(--bh-ink)]"
-                  }`}
-                >
-                  {isActive && (
-                    <motion.span
-                      layoutId="editor-mode-pill"
-                      transition={MODE_SPRING}
-                      className="absolute inset-0 rounded-md border border-[var(--bh-line)] bg-[var(--bh-surface)]"
-                    />
-                  )}
-                  <span className="relative z-10 inline-flex items-center gap-1.5">
-                    {tab.icon}
-                    <span className="hidden md:inline">{tab.label}</span>
-                  </span>
-                </button>
+                <Tooltip key={tab.key} content={tab.label} placement="bottom" hideAbove="md">
+                  <button
+                    type="button"
+                    onClick={() => handleModeChange(tab.key)}
+                    aria-pressed={isActive}
+                    aria-label={tab.label}
+                    className={`relative inline-flex h-7 shrink-0 cursor-pointer items-center gap-1.5 rounded-md px-2 text-xs whitespace-nowrap transition-colors focus-visible:outline-1 focus-visible:outline-[var(--bh-ink)] md:px-2.5 ${
+                      tab.desktopOnly ? "hidden lg:inline-flex" : ""
+                    } ${
+                      isActive
+                        ? "font-medium text-[var(--bh-ink)]"
+                        : "text-[var(--bh-muted)] hover:text-[var(--bh-ink)]"
+                    }`}
+                  >
+                    {isActive && (
+                      <motion.span
+                        layoutId="editor-mode-pill"
+                        transition={MODE_SPRING}
+                        className="absolute inset-0 rounded-md border border-[var(--bh-line)] bg-[var(--bh-surface)]"
+                      />
+                    )}
+                    <span className="relative z-10 inline-flex items-center gap-1.5">
+                      {tab.icon}
+                      <span className="hidden md:inline">{tab.label}</span>
+                    </span>
+                  </button>
+                </Tooltip>
               );
             })}
           </nav>
@@ -834,37 +841,39 @@ export function Editor({
           {/* Right: Outline, Inspector, ThemeToggle, Save, Publish */}
           <div className="flex min-w-0 items-center justify-end gap-1 justify-self-end sm:gap-1.5">
             {mode !== "preview" && (
-              <button
-                type="button"
-                onClick={() => setOutlineOpen((prev) => !prev)}
-                aria-expanded={outlineOpen}
-                aria-label={tEditor("header.outline")}
-                title={tEditor("header.outline")}
-                className={`hidden h-8 shrink-0 cursor-pointer items-center gap-1 rounded-md px-2 text-xs whitespace-nowrap transition-colors focus-visible:outline-1 focus-visible:outline-[var(--bh-ink)] sm:inline-flex ${
-                  outlineOpen
-                    ? "bg-[var(--bh-signal-soft)] text-[var(--bh-ink)]"
-                    : "text-[var(--bh-muted)] hover:bg-[var(--bh-signal-soft)] hover:text-[var(--bh-ink)]"
-                }`}
-              >
-                <IconOutline className="size-4 shrink-0" />
-                {displayedHeadings.length > 0 && (
-                  <span className="hidden font-mono text-[10px] tabular-nums xl:inline">
-                    {displayedHeadings.length}
-                  </span>
-                )}
-              </button>
+              <Tooltip content={tEditor("header.outline")} placement="bottom">
+                <button
+                  type="button"
+                  onClick={() => setOutlineOpen((prev) => !prev)}
+                  aria-expanded={outlineOpen}
+                  aria-label={tEditor("header.outline")}
+                  className={`hidden h-8 shrink-0 cursor-pointer items-center gap-1 rounded-md px-2 text-xs whitespace-nowrap transition-colors focus-visible:outline-1 focus-visible:outline-[var(--bh-ink)] sm:inline-flex ${
+                    outlineOpen
+                      ? "bg-[var(--bh-signal-soft)] text-[var(--bh-ink)]"
+                      : "text-[var(--bh-muted)] hover:bg-[var(--bh-signal-soft)] hover:text-[var(--bh-ink)]"
+                  }`}
+                >
+                  <IconOutline className="size-4 shrink-0" />
+                  {displayedHeadings.length > 0 && (
+                    <span className="hidden font-mono text-[10px] tabular-nums xl:inline">
+                      {displayedHeadings.length}
+                    </span>
+                  )}
+                </button>
+              </Tooltip>
             )}
 
-            <button
-              type="button"
-              onClick={inspector.open}
-              aria-label={tEditor("header.inspector")}
-              title={tEditor("header.inspector_shortcut")}
-              className="inline-flex h-8 shrink-0 cursor-pointer items-center gap-1.5 rounded-md px-1.5 text-xs whitespace-nowrap text-[var(--bh-muted)] transition-colors hover:bg-[var(--bh-signal-soft)] hover:text-[var(--bh-ink)] focus-visible:outline-1 focus-visible:outline-[var(--bh-ink)] sm:px-2"
-            >
-              <IconSliders className="size-4 shrink-0" />
-              <span className="hidden xl:inline">{tEditor("header.inspector")}</span>
-            </button>
+            <Tooltip content={tEditor("header.inspector_shortcut")} placement="bottom">
+              <button
+                type="button"
+                onClick={inspector.open}
+                aria-label={tEditor("header.inspector")}
+                className="inline-flex h-8 shrink-0 cursor-pointer items-center gap-1.5 rounded-md px-1.5 text-xs whitespace-nowrap text-[var(--bh-muted)] transition-colors hover:bg-[var(--bh-signal-soft)] hover:text-[var(--bh-ink)] focus-visible:outline-1 focus-visible:outline-[var(--bh-ink)] sm:px-2"
+              >
+                <IconSliders className="size-4 shrink-0" />
+                <span className="hidden xl:inline">{tEditor("header.inspector")}</span>
+              </button>
+            </Tooltip>
 
             <div className="shrink-0">
               <ThemeToggle />

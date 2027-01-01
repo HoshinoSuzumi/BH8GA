@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { useTranslations } from "next-intl";
 import TablerBuildingBroadcastTower from "@/components/Icons/TablerBuildingBroadcastTower";
+import { Tooltip } from "@/components/Tooltip";
 
 type MorseUnit = "." | "-";
 type MorseChar = {
@@ -200,66 +201,67 @@ export function CallsignCwButton({ showIcon = false }: { showIcon?: boolean }) {
   };
 
   return (
-    <button
-      type="button"
-      onClick={() => (isKeying ? stopKeying() : startKeying())}
-      aria-pressed={isKeying}
-      title={t("cw_hint")}
-      className="group inline-flex cursor-pointer items-center rounded-xs text-[var(--bh-item)] transition-colors duration-150 hover:text-[var(--bh-item-hover)] focus-visible:outline-1 focus-visible:outline-offset-2 focus-visible:outline-[var(--bh-item-hover)]"
-    >
-      {showIcon && (
-        <TablerBuildingBroadcastTower
-          aria-hidden="true"
-          className={`mr-1.5 size-[14px] shrink-0 transition-opacity duration-100 ${
+    <Tooltip content={t("cw_hint")}>
+      <button
+        type="button"
+        onClick={() => (isKeying ? stopKeying() : startKeying())}
+        aria-pressed={isKeying}
+        className="group inline-flex cursor-pointer items-center rounded-xs text-[var(--bh-item)] transition-colors duration-150 hover:text-[var(--bh-item-hover)] focus-visible:outline-1 focus-visible:outline-offset-2 focus-visible:outline-[var(--bh-item-hover)]"
+      >
+        {showIcon && (
+          <TablerBuildingBroadcastTower
+            aria-hidden="true"
+            className={`mr-1.5 size-[14px] shrink-0 transition-opacity duration-100 ${
+              isKeying
+                ? activeSymbol
+                  ? "text-[var(--bh-item-hover)] opacity-100"
+                  : "text-[var(--bh-item-hover)] opacity-55"
+                : "opacity-75 group-hover:opacity-100"
+            }`}
+          />
+        )}
+        <span
+          className={`underline decoration-dotted underline-offset-4 transition-colors duration-150 ${
             isKeying
-              ? activeSymbol
-                ? "text-[var(--bh-item-hover)] opacity-100"
-                : "text-[var(--bh-item-hover)] opacity-55"
-              : "opacity-75 group-hover:opacity-100"
+              ? "text-[var(--bh-item-hover)] decoration-[var(--bh-item-hover)]"
+              : "decoration-[var(--bh-line-strong)] group-hover:decoration-[var(--bh-item-hover)]"
           }`}
-        />
-      )}
-      <span
-        className={`underline decoration-dotted underline-offset-4 transition-colors duration-150 ${
-          isKeying
-            ? "text-[var(--bh-item-hover)] decoration-[var(--bh-item-hover)]"
-            : "decoration-[var(--bh-line-strong)] group-hover:decoration-[var(--bh-item-hover)]"
-        }`}
-      >
-        BH8GA
-      </span>
-      <span
-        aria-hidden="true"
-        className={`inline-grid transition-[grid-template-columns,opacity,margin] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none ${
-          isKeying ? "ml-2 grid-cols-[1fr] opacity-100" : "ml-0 grid-cols-[0fr] opacity-0"
-        }`}
-      >
-        <span className="min-w-0 overflow-hidden">
-          <span className="inline-flex items-center gap-2 whitespace-nowrap py-1">
-            {CALLSIGN_MORSE.map((item, charIdx) => (
-              <span key={item.char} className="inline-flex items-center gap-[3px]">
-                {item.units.map((unit, unitIdx) => {
-                  const active =
-                    activeSymbol?.charIdx === charIdx && activeSymbol?.unitIdx === unitIdx;
-                  return (
-                    <span
-                      key={unitIdx}
-                      className={`inline-block rounded-full bg-current transition-[color,opacity,transform] duration-75 ${
-                        unit === "-" ? "h-[2px] w-[7px]" : "size-[2.5px]"
-                      } ${
-                        active
-                          ? "scale-110 text-[var(--bh-item-hover)] opacity-100"
-                          : "text-[var(--bh-muted)] opacity-35"
-                      }`}
-                    />
-                  );
-                })}
-              </span>
-            ))}
+        >
+          BH8GA
+        </span>
+        <span
+          aria-hidden="true"
+          className={`inline-grid transition-[grid-template-columns,opacity,margin] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none ${
+            isKeying ? "ml-2 grid-cols-[1fr] opacity-100" : "ml-0 grid-cols-[0fr] opacity-0"
+          }`}
+        >
+          <span className="min-w-0 overflow-hidden">
+            <span className="inline-flex items-center gap-2 whitespace-nowrap py-1">
+              {CALLSIGN_MORSE.map((item, charIdx) => (
+                <span key={item.char} className="inline-flex items-center gap-[3px]">
+                  {item.units.map((unit, unitIdx) => {
+                    const active =
+                      activeSymbol?.charIdx === charIdx && activeSymbol?.unitIdx === unitIdx;
+                    return (
+                      <span
+                        key={unitIdx}
+                        className={`inline-block rounded-full bg-current transition-[color,opacity,transform] duration-75 ${
+                          unit === "-" ? "h-[2px] w-[7px]" : "size-[2.5px]"
+                        } ${
+                          active
+                            ? "scale-110 text-[var(--bh-item-hover)] opacity-100"
+                            : "text-[var(--bh-muted)] opacity-35"
+                        }`}
+                      />
+                    );
+                  })}
+                </span>
+              ))}
+            </span>
           </span>
         </span>
-      </span>
-    </button>
+      </button>
+    </Tooltip>
   );
 }
 

@@ -17,6 +17,7 @@ import dayjs, { DEFAULT_TIME_ZONE } from "@/app/dayjs";
 import { getAvatarInitials, UniiemSignInButton } from "@/components/auth-components";
 import TablerCornerDownRight from "@/components/Icons/TablerCornerDownRight";
 import TablerTrash from "@/components/Icons/TablerTrash";
+import { Tooltip } from "@/components/Tooltip";
 import {
   COMMENT_MAX_LENGTH,
   engagementKeys,
@@ -374,13 +375,14 @@ function CommentItemView({
           <span aria-hidden="true" className="text-xs text-[var(--bh-muted)]/60">
             ·
           </span>
-          <time
-            dateTime={comment.createdAt}
-            title={timeTitle}
-            className="text-xs tabular-nums text-[var(--bh-muted)]"
-          >
-            {timeDisplay}
-          </time>
+          <Tooltip content={timeTitle}>
+            <time
+              dateTime={comment.createdAt}
+              className="text-xs tabular-nums text-[var(--bh-muted)]"
+            >
+              {timeDisplay}
+            </time>
+          </Tooltip>
         </header>
 
         <p className="mt-1.5 whitespace-pre-wrap break-words text-[14px] leading-[1.75] text-[var(--bh-ink-2)]">

@@ -16,9 +16,11 @@ import {
   assertAssurancePolicy,
   buildOidcEndSessionUrl,
   extractIdentraIdentity,
+  fetchOidcUserInfo,
   type AssurancePolicy,
   type ClientAuthMethod,
   type IdentraIdentity,
+  type IdentraUserInfo,
 } from "@uniiem/identra/oidc";
 import type { OIDCConfig } from "next-auth/providers";
 import type { UserRole } from "@/types/next-auth";
@@ -242,6 +244,35 @@ export function getIdentraConfig(): IdentraConfig {
     postLogoutRedirectUri,
     allowInsecureRequests: parsedIssuer.protocol === "http:",
   };
+}
+
+/**
+ * Returns the Uniiem ID account management URL where users edit their profile.
+ * Defaults to `${IDENTRA_ISSUER}/account` (i.e. `https://id.uniiem.com/account`)
+ * and can be overridden via `IDENTRA_ACCOUNT_URL`.
+ */
+export function getIdentraAccountUrl(): string {
+  const override = process.env.IDENTRA_ACCOUNT_URL?.trim();
+  if (override) {
+    try {
+      const parsed = new URL(override);
+      if (
+        (parsed.protocol === "https:" || parsed.protocol === "http:") &&
+        !parsed.username &&
+        !parsed.password
+      ) {
+        return parsed.toString();
+      }
+    } catch {
+      // Fall through to issuer default if override is malformed.
+    }
+  }
+
+  try {
+    return `${getIdentraConfig().issuer}/account`;
+  } catch {
+    return `${IDENTRA_DEFAULT_ISSUER}/account`;
+  }
 }
 
 /**
@@ -514,6 +545,26 @@ function getDiscoveryCache(
   });
   cachedDiscovery = { key, cache };
   return cache;
+}
+
+export async function fetchIdentraUserInfo(
+  accessToken: string,
+  expectedSubject: string,
+): Promise<{ ok: true; userInfo: IdentraUserInfo } | { ok: false; reason: string }> {
+  try {
+    const config = getIdentraConfig();
+    if (!config.clientId) {
+      return { ok: false, reason: "MISSING_CLIENT_ID" };
+    }
+
+    const cache = getDiscoveryCache(config.issuer, config.clientId, config.allowInsecureRequests);
+    const userInfo = await fetchOidcUserInfo(cache, accessToken, expectedSubject);
+    return { ok: true, userInfo };
+  } catch (error) {
+    const reason = formatErrorReason(error);
+    console.warn(`[auth/uniiem] Failed to fetch UserInfo: ${reason}`);
+    return { ok: false, reason };
+  }
 }
 
 export async function buildIdentraEndSessionUrl(options?: {

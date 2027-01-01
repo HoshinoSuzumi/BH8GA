@@ -1,17 +1,24 @@
 import "@/components/blog/post-prose.scss";
 import "./now.scss";
 import type { Metadata } from "next";
+import { cookies } from "next/headers";
 import { connection } from "next/server";
 import { getTranslations, setRequestLocale } from "next-intl/server";
 import dayjs, { DEFAULT_TIME_ZONE } from "@/app/dayjs";
 import { PostContentEnhancer } from "@/components/blog/PostContentEnhancer";
 import { Footer } from "@/components/Footer";
+import { Tooltip } from "@/components/Tooltip";
 import TablerMapPin from "@/components/Icons/TablerMapPin";
+import { NowEntryEngagement } from "@/components/now/NowEntryEngagement";
 import { NowStatusIcon } from "@/components/now/NowStatusIcon";
+import { getSession } from "@/lib/auth-guards";
+import { REACTION_TYPES, type NowEntryEngagementSummaryDTO } from "@/lib/engagement-types";
 import { formatPostDate } from "@/lib/formatDate";
 import { renderPostMarkdown } from "@/lib/md2html";
 import { pickNowLocalized } from "@/lib/now";
+import { getNowEntriesEngagementMap } from "@/lib/now-engagement-store";
 import { getPublicNowData } from "@/lib/now-store";
+import { resolveReactionActor, VISITOR_COOKIE_NAME } from "@/lib/reaction-store";
 import { routeEnterProps } from "@/lib/routeParallax";
 
 export const dynamic = "force-dynamic";
@@ -22,6 +29,15 @@ async function renderInlineFragment(markdown: string): Promise<string> {
   if (!markdown.trim()) return "";
   const rendered = await renderPostMarkdown(markdown);
   return rendered.html;
+}
+
+function createEmptyEngagementSummary(entryId: string): NowEntryEngagementSummaryDTO {
+  return {
+    entryId,
+    reactions: REACTION_TYPES.map((type) => ({ type, count: 0, reacted: false })),
+    totalReactions: 0,
+    commentCount: 0,
+  };
 }
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
@@ -39,10 +55,18 @@ export default async function NowPage({ params }: Props) {
   const { locale } = await params;
   setRequestLocale(locale);
 
-  const [t, { metadata, entries }] = await Promise.all([
+  const [t, { metadata, entries }, session, cookieStore] = await Promise.all([
     getTranslations("now"),
     getPublicNowData(),
+    getSession(),
+    cookies(),
   ]);
+
+  const { actorKey } = resolveReactionActor({
+    sessionUserId: session?.user?.id ?? null,
+    guestCookieId: cookieStore.get(VISITOR_COOKIE_NAME)?.value ?? null,
+    createGuestIfMissing: false,
+  });
 
   const customStatus = pickNowLocalized(metadata.statusText, locale);
   const statusMarkdown = customStatus || t(`presets.${metadata.statusPreset}`);
@@ -60,6 +84,7 @@ export default async function NowPage({ params }: Props) {
     playingHtml,
     listeningHtml,
     renderedEntries,
+    engagementMap,
   ] = await Promise.all([
     renderInlineFragment(statusMarkdown),
     renderInlineFragment(locationMarkdown),
@@ -73,6 +98,12 @@ export default async function NowPage({ params }: Props) {
         return { ...entry, html: rendered.html };
       }),
     ),
+    entries.length > 0
+      ? getNowEntriesEngagementMap(
+          entries.map((entry) => entry.id),
+          actorKey,
+        )
+      : Promise.resolve<Record<string, NowEntryEngagementSummaryDTO>>({}),
   ]);
 
   const specItems = [
@@ -161,13 +192,16 @@ export default async function NowPage({ params }: Props) {
             </div>
 
             {updatedDisplay && latestTimestamp && (
-              <time
-                dateTime={latestTimestamp}
-                title={dayjs(latestTimestamp).tz(DEFAULT_TIME_ZONE).format("YYYY-MM-DD HH:mm")}
-                className="text-[12.5px] tabular-nums text-[var(--bh-muted)]"
+              <Tooltip
+                content={dayjs(latestTimestamp).tz(DEFAULT_TIME_ZONE).format("YYYY-MM-DD HH:mm")}
               >
-                {t("updated_at", { date: updatedDisplay })}
-              </time>
+                <time
+                  dateTime={latestTimestamp}
+                  className="text-[12.5px] tabular-nums text-[var(--bh-muted)]"
+                >
+                  {t("updated_at", { date: updatedDisplay })}
+                </time>
+              </Tooltip>
             )}
           </div>
         </PostContentEnhancer>
@@ -216,8 +250,10 @@ export default async function NowPage({ params }: Props) {
               const hasNext = index < timelineItems.length - 1;
               const isLatest = index === 0;
 
+              const engagement = engagementMap[entry.id] ?? createEmptyEngagementSummary(entry.id);
+
               return (
-                <li key={entry.id} className="group">
+                <li key={entry.id} id={`now-${entry.id}`} className="group scroll-mt-24">
                   {isNewYear && (
                     <div className="mb-3 grid grid-cols-[14px_minmax(0,1fr)] items-center gap-x-4 sm:gap-x-5">
                       <span
@@ -264,14 +300,15 @@ export default async function NowPage({ params }: Props) {
                       className={`min-w-0 ${hasNext ? "pb-7" : ""}`}
                     >
                       <div className="flex min-h-[18px] flex-wrap items-center gap-x-2 gap-y-1 text-xs text-[var(--bh-muted)]">
-                        <time
-                          dateTime={entry.createdAt}
-                          title={parsed.format("YYYY-MM-DD HH:mm")}
-                          className="tabular-nums text-[var(--bh-muted)]"
-                        >
-                          {dateLabel}
-                          <span className="ml-1.5 opacity-65">{timeLabel}</span>
-                        </time>
+                        <Tooltip content={parsed.format("YYYY-MM-DD HH:mm")}>
+                          <time
+                            dateTime={entry.createdAt}
+                            className="tabular-nums text-[var(--bh-muted)]"
+                          >
+                            {dateLabel}
+                            <span className="ml-1.5 opacity-65">{timeLabel}</span>
+                          </time>
+                        </Tooltip>
 
                         {entry.tag && (
                           <span className="inline-flex h-[18px] items-center justify-center rounded-full border border-[var(--bh-line)] bg-[var(--bh-subtle)] px-2 text-[11px] leading-none font-medium text-[var(--bh-ink-2)]">
@@ -298,6 +335,8 @@ export default async function NowPage({ params }: Props) {
                           />
                         </PostContentEnhancer>
                       </div>
+
+                      <NowEntryEngagement entryId={entry.id} initial={engagement} />
                     </div>
                   </div>
                 </li>

@@ -10,6 +10,7 @@ import TablerBroadcast from "@/components/Icons/TablerBroadcast";
 import TablerCoffee from "@/components/Icons/TablerCoffee";
 import TablerHeart from "@/components/Icons/TablerHeart";
 import TablerSparkles from "@/components/Icons/TablerSparkles";
+import { Tooltip } from "@/components/Tooltip";
 import {
   engagementKeys,
   REACTION_TYPES,
@@ -236,57 +237,57 @@ export function PostReactions({ slug }: { slug: string }) {
                   item.count > 0 ? t("pill_aria_count", { label, count: item.count }) : label;
 
                 return (
-                  <motion.button
-                    key={item.type}
-                    type="button"
-                    aria-pressed={item.reacted}
-                    aria-label={ariaLabel}
-                    title={item.type === "qsl" ? t("qsl_hint") : label}
-                    whileTap={{ scale: 0.95 }}
-                    transition={{ duration: 0.12 }}
-                    onClick={() => void handleToggle(item.type)}
-                    className={`relative inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-full border px-3 text-xs transition-colors select-none focus-visible:outline-1 focus-visible:outline-offset-2 focus-visible:outline-[var(--bh-ink)] ${
-                      item.reacted
-                        ? "border-[var(--bh-ink)]/55 bg-[var(--bh-signal-soft)] font-medium text-[var(--bh-ink)]"
-                        : "border-[var(--bh-line)] bg-transparent text-[var(--bh-item)] hover:border-[var(--bh-line-strong)] hover:bg-[var(--bh-subtle)] hover:text-[var(--bh-item-hover)]"
-                    }`}
-                  >
-                    {isPulsing && pulseState && (
-                      <motion.span
-                        key={`pulse-${pulseState.seq}`}
-                        aria-hidden="true"
-                        initial={{ opacity: 0.55, scale: 0.98 }}
-                        animate={{ opacity: 0, scale: 1.16 }}
-                        transition={{ duration: 0.38, ease: EASE_OUT }}
-                        className="pointer-events-none absolute -inset-px rounded-full border border-[var(--bh-ink)]/35"
-                      />
-                    )}
-                    <motion.span
-                      key={isPulsing ? `icon-${pulseState?.seq}` : "icon-idle"}
-                      initial={false}
-                      animate={isPulsing ? { scale: [1, 1.24, 1] } : { scale: 1 }}
-                      transition={{ type: "spring", stiffness: 520, damping: 24 }}
-                      className="inline-flex shrink-0"
+                  <Tooltip key={item.type} content={t("qsl_hint")} isDisabled={item.type !== "qsl"}>
+                    <motion.button
+                      type="button"
+                      aria-pressed={item.reacted}
+                      aria-label={ariaLabel}
+                      whileTap={{ scale: 0.95 }}
+                      transition={{ duration: 0.12 }}
+                      onClick={() => void handleToggle(item.type)}
+                      className={`relative inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-full border px-3 text-xs transition-colors select-none focus-visible:outline-1 focus-visible:outline-offset-2 focus-visible:outline-[var(--bh-ink)] ${
+                        item.reacted
+                          ? "border-[var(--bh-ink)]/55 bg-[var(--bh-signal-soft)] font-medium text-[var(--bh-ink)]"
+                          : "border-[var(--bh-line)] bg-transparent text-[var(--bh-item)] hover:border-[var(--bh-line-strong)] hover:bg-[var(--bh-subtle)] hover:text-[var(--bh-item-hover)]"
+                      }`}
                     >
-                      <ReactionGlyph type={item.type} filled={item.reacted} />
-                    </motion.span>
-                    <span>{label}</span>
-                    {item.count > 0 && (
-                      <span className="inline-flex h-[1.1em] items-center overflow-hidden font-mono text-[11.5px] leading-none tabular-nums opacity-85">
-                        <AnimatePresence mode="popLayout" initial={false}>
-                          <motion.span
-                            key={item.count}
-                            initial={{ y: item.reacted ? 6 : -6, opacity: 0 }}
-                            animate={{ y: 0, opacity: 1 }}
-                            exit={{ y: item.reacted ? -6 : 6, opacity: 0 }}
-                            transition={{ duration: 0.18, ease: EASE_OUT }}
-                          >
-                            {item.count}
-                          </motion.span>
-                        </AnimatePresence>
-                      </span>
-                    )}
-                  </motion.button>
+                      {isPulsing && pulseState && (
+                        <motion.span
+                          key={`pulse-${pulseState.seq}`}
+                          aria-hidden="true"
+                          initial={{ opacity: 0.55, scale: 0.98 }}
+                          animate={{ opacity: 0, scale: 1.16 }}
+                          transition={{ duration: 0.38, ease: EASE_OUT }}
+                          className="pointer-events-none absolute -inset-px rounded-full border border-[var(--bh-ink)]/35"
+                        />
+                      )}
+                      <motion.span
+                        key={isPulsing ? `icon-${pulseState?.seq}` : "icon-idle"}
+                        initial={false}
+                        animate={isPulsing ? { scale: [1, 1.24, 1] } : { scale: 1 }}
+                        transition={{ type: "spring", stiffness: 520, damping: 24 }}
+                        className="inline-flex shrink-0"
+                      >
+                        <ReactionGlyph type={item.type} filled={item.reacted} />
+                      </motion.span>
+                      <span>{label}</span>
+                      {item.count > 0 && (
+                        <span className="inline-flex h-[1.1em] items-center overflow-hidden font-mono text-[11.5px] leading-none tabular-nums opacity-85">
+                          <AnimatePresence mode="popLayout" initial={false}>
+                            <motion.span
+                              key={item.count}
+                              initial={{ y: item.reacted ? 6 : -6, opacity: 0 }}
+                              animate={{ y: 0, opacity: 1 }}
+                              exit={{ y: item.reacted ? -6 : 6, opacity: 0 }}
+                              transition={{ duration: 0.18, ease: EASE_OUT }}
+                            >
+                              {item.count}
+                            </motion.span>
+                          </AnimatePresence>
+                        </span>
+                      )}
+                    </motion.button>
+                  </Tooltip>
                 );
               })}
             </div>

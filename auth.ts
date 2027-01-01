@@ -1,12 +1,13 @@
 import NextAuth from "next-auth";
 import {
   createUniiemProvider,
+  getIdentraAccountUrl,
   isAuthorizedIdentraAdminClaims,
   verifyIdentraSignIn,
 } from "@/lib/identra";
-import { upsertIdentraUser } from "@/lib/user-store";
+import { getUserByIdentraSub, upsertIdentraUser } from "@/lib/user-store";
 
-export const { handlers, signIn, signOut, auth } = NextAuth({
+export const { handlers, signIn, signOut, auth, unstable_update } = NextAuth({
   providers: [createUniiemProvider()],
   callbacks: {
     signIn({ account, profile }) {
@@ -15,7 +16,7 @@ export const { handlers, signIn, signOut, auth } = NextAuth({
       }
       return verifyIdentraSignIn(profile).ok;
     },
-    async jwt({ token, account, profile }) {
+    async jwt({ token, account, profile, trigger }) {
       if (account && profile) {
         if (account.provider !== "uniiem") {
           return null;
@@ -37,11 +38,16 @@ export const { handlers, signIn, signOut, auth } = NextAuth({
         token.provider = "uniiem";
         token.role = verified.role;
         token.isAdmin = verified.isAdmin;
+        token.accessToken =
+          typeof account.access_token === "string" ? account.access_token : undefined;
+        token.accessTokenExpiresAt =
+          typeof account.expires_at === "number" ? account.expires_at : undefined;
         token.idToken = typeof account.id_token === "string" ? account.id_token : undefined;
         token.identraSid = verified.identity.sessionId;
         token.identraAcr = verified.identity.acr;
         token.identraMfaVerified = verified.identity.mfaVerified;
         token.identraAuthTime = verified.identity.authTime;
+        token.profileSyncedAt = Date.now();
         return token;
       }
 
@@ -54,6 +60,18 @@ export const { handlers, signIn, signOut, auth } = NextAuth({
         !token.identraSub
       ) {
         return null;
+      }
+
+      // Refresh JWT profile fields exclusively from authoritative `ga_users` (never trusts client update payload).
+      if (trigger === "update") {
+        const dbUser = await getUserByIdentraSub(token.identraSub);
+        if (dbUser) {
+          token.name = dbUser.name;
+          token.email = dbUser.email ?? null;
+          token.emailVerified = dbUser.email_verified === true;
+          token.picture = dbUser.image ?? null;
+          token.profileSyncedAt = Date.now();
+        }
       }
 
       // Dynamically re-evaluate single-admin status on every request so env changes take effect immediately.
@@ -81,6 +99,7 @@ export const { handlers, signIn, signOut, auth } = NextAuth({
       }
 
       const isAdmin = token.isAdmin === true && token.role === "admin";
+      session.accountUrl = getIdentraAccountUrl();
       session.user.id = token.id;
       session.user.name = typeof token.name === "string" ? token.name : session.user.name;
       session.user.email = typeof token.email === "string" ? token.email : session.user.email;

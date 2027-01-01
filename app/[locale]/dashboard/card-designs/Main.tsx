@@ -8,7 +8,6 @@ import type { SortDescriptor } from "@heroui/react";
 import {
   AlertDialog,
   Button,
-  Dropdown,
   Input,
   Label,
   ListBox,
@@ -20,6 +19,7 @@ import {
   TextField,
   useOverlayState,
 } from "@heroui/react";
+import { Dropdown } from "@/components/Dropdown";
 import { upload } from "@vercel/blob/client";
 import { DashboardPageHeader } from "@/components/dashboard/DashboardPageHeader";
 import { DashboardFilterTabs } from "@/components/dashboard/DashboardFilterTabs";
@@ -375,7 +375,7 @@ export default function Main() {
               >
                 <TablerDotsVertical className="text-lg text-[var(--bh-muted)]" />
               </Button>
-              <Dropdown.Popover isNonModal className="min-w-[200px]">
+              <Dropdown.Popover className="min-w-[196px]">
                 <Dropdown.Menu
                   aria-label={t("row_actions", { name: item.name })}
                   onAction={(key) => void onAction(key, item)}

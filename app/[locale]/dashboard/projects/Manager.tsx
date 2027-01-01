@@ -3,7 +3,8 @@
 import { useRef, useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
 import { DropIndicator, useDragAndDrop } from "react-aria-components";
-import { AlertDialog, Button, Dropdown, Input, Label, Table, TextField } from "@heroui/react";
+import { AlertDialog, Button, Input, Label, Table, TextField } from "@heroui/react";
+import { Dropdown } from "@/components/Dropdown";
 import { DashboardPageHeader } from "@/components/dashboard/DashboardPageHeader";
 import { DashboardFilterTabs } from "@/components/dashboard/DashboardFilterTabs";
 import TablerPlus from "@/components/Icons/TablerPlus";
@@ -409,7 +410,7 @@ export default function Manager({ projects, mutate }: Props) {
                           >
                             <TablerDotsVertical className="text-lg text-[var(--bh-muted)]" />
                           </Button>
-                          <Dropdown.Popover isNonModal className="min-w-[180px]">
+                          <Dropdown.Popover className="min-w-[180px]">
                             <Dropdown.Menu
                               aria-label={label}
                               onAction={(key) =>

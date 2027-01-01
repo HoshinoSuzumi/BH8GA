@@ -9,6 +9,7 @@ import { useTranslations } from "next-intl";
 import { type ReactNode, useEffect, useState } from "react";
 import type { Post } from "@/app/actions/posts";
 import { Footer } from "@/components/Footer";
+import { Tooltip } from "@/components/Tooltip";
 import { formatPostDate } from "@/lib/formatDate";
 import { routeEnterProps } from "@/lib/routeParallax";
 import { Link } from "@/navigation";
@@ -178,9 +179,11 @@ function RecentArticles({ posts, currentYear }: { posts: RecentPost[]; currentYe
           <li key={post.slug} {...routeEnterProps("item", 4 + index)}>
             <Link href={`/posts/${post.slug}`} className={styles.articleRow}>
               <span className={styles.articleTitle}>{post.title}</span>
-              <time className={styles.articleDate} dateTime={isoDate} title={isoDate}>
-                {shortDate}
-              </time>
+              <Tooltip content={isoDate}>
+                <time className={styles.articleDate} dateTime={isoDate}>
+                  {shortDate}
+                </time>
+              </Tooltip>
             </Link>
           </li>
         );

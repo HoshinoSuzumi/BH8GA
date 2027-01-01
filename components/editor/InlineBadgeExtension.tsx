@@ -186,7 +186,7 @@ function InlineBadgeNodeView({ node, getPos, selected, extension }: ReactNodeVie
     >
       <InlineBadgePill
         data={data}
-        title={href}
+        tooltip={href}
         onClick={(event) => {
           event.preventDefault();
           event.stopPropagation();

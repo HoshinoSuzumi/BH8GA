@@ -89,6 +89,30 @@ export interface GaNowEntries {
   updated_at: Generated<Date>;
 }
 
+export interface GaNowComments {
+  id: Generated<string>;
+  entry_id: string;
+  user_id: string;
+  parent_id: string | null;
+  reply_to_id: string | null;
+  content: string;
+  hidden_at: Date | null;
+  hidden_by: string | null;
+  deleted_at: Date | null;
+  deleted_by: string | null;
+  created_at: Generated<Date>;
+  updated_at: Generated<Date>;
+}
+
+export interface GaNowReactions {
+  id: Generated<string>;
+  entry_id: string;
+  reaction_type: PostReactionType;
+  actor_key: string;
+  user_id: string | null;
+  created_at: Generated<Date>;
+}
+
 export interface DB {
   ga_projects: {
     id: Generated<number>;
@@ -106,4 +130,6 @@ export interface DB {
   ga_post_comments: GaPostComments;
   ga_post_reactions: GaPostReactions;
   ga_now_entries: GaNowEntries;
+  ga_now_comments: GaNowComments;
+  ga_now_reactions: GaNowReactions;
 }

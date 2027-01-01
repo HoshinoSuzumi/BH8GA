@@ -2,13 +2,15 @@
 
 import "./dashboard.scss";
 import { type CSSProperties, type ReactNode, useEffect, useRef, useState } from "react";
-import { Avatar, Drawer, Dropdown, Header, Separator, useOverlayState } from "@heroui/react";
+import { Avatar, Drawer, Separator, useOverlayState } from "@heroui/react";
+import { Dropdown } from "@/components/Dropdown";
 import { MotionConfig, motion } from "framer-motion";
 import { useTranslations } from "next-intl";
 import { Link, usePathname, useRouter } from "@/navigation";
 import { handleSignOut } from "@/app/actions/auths";
 import { Breads } from "@/components/Breads";
 import { ThemeToggle } from "@/components/ThemeToggle";
+import { Tooltip } from "@/components/Tooltip";
 import { DashboardCommandPalette } from "@/components/dashboard/DashboardCommandPalette";
 import {
   DASHBOARD_NAV_GROUPS,
@@ -17,12 +19,15 @@ import {
 } from "@/components/dashboard/nav-config";
 import TablerArrowUpRight from "@/components/Icons/TablerArrowUpRight";
 import TablerBuildingBroadcastTower from "@/components/Icons/TablerBuildingBroadcastTower";
+import TablerEdit from "@/components/Icons/TablerEdit";
 import TablerLayoutSidebarLeftCollapse from "@/components/Icons/TablerLayoutSidebarLeftCollapse";
 import TablerLayoutSidebarLeftExpand from "@/components/Icons/TablerLayoutSidebarLeftExpand";
 import TablerLogout from "@/components/Icons/TablerLogout";
 import TablerMenu2 from "@/components/Icons/TablerMenu2";
 import TablerPlus from "@/components/Icons/TablerPlus";
+import TablerReload from "@/components/Icons/TablerReload";
 import TablerSearch from "@/components/Icons/TablerSearch";
+import { useAuthSession } from "@/lib/use-auth-session";
 
 export type DashboardUser = {
   name?: string | null;
@@ -45,6 +50,8 @@ export function DashboardShell({
   const pathname = usePathname();
   const router = useRouter();
   const drawer = useOverlayState();
+  const { user: sessionUser, isSyncingProfile, openAccountProfile, syncProfile } = useAuthSession();
+  const activeUser = sessionUser ?? user;
 
   const [collapsed, setCollapsed] = useState(false);
   const [hydrated, setHydrated] = useState(false);
@@ -136,8 +143,8 @@ export function DashboardShell({
     );
   }
 
-  const displayName = user?.name || user?.email || tMenu("account");
-  const displayEmail = user?.email || user?.name || "";
+  const displayName = activeUser?.name || activeUser?.email || tMenu("account");
+  const displayEmail = activeUser?.email || activeUser?.name || "";
   const initials = displayName.slice(0, 2).toUpperCase();
 
   const breadcrumbs =
@@ -168,60 +175,60 @@ export function DashboardShell({
             const isActive = activeItem?.id === item.id;
 
             return (
-              <Link
-                key={item.id}
-                href={item.href}
-                prefetch
-                aria-current={isActive ? "page" : undefined}
-                aria-label={isRail ? label : undefined}
-                title={isRail ? label : undefined}
-                onClick={inDrawer ? drawer.close : undefined}
-                className={`group relative flex h-9 items-center rounded-lg text-[13.5px] transition-colors focus-visible:outline-1 focus-visible:outline-offset-2 focus-visible:outline-[var(--bh-ink)] ${
-                  isRail ? "justify-center px-0" : "gap-2.5 px-2.5"
-                } ${
-                  isActive
-                    ? "font-medium text-[var(--bh-ink)]"
-                    : "text-[var(--bh-item)] hover:bg-[var(--bh-signal-soft)]/50 hover:text-[var(--bh-item-hover)]"
-                }`}
-              >
-                {isActive &&
-                  (inDrawer ? (
-                    <>
-                      <span
-                        aria-hidden="true"
-                        className="absolute inset-0 rounded-lg bg-[var(--bh-signal-soft)]"
-                      />
-                      <span
-                        aria-hidden="true"
-                        className="absolute top-1/2 left-0 h-4 w-[2px] -translate-y-1/2 rounded-full bg-[var(--bh-ink)]"
-                      />
-                    </>
-                  ) : (
-                    <>
-                      <motion.span
-                        layoutId="dash-nav-active"
-                        transition={NAV_SPRING}
-                        aria-hidden="true"
-                        className="absolute inset-0 rounded-lg bg-[var(--bh-signal-soft)]"
-                      />
-                      <motion.span
-                        layoutId="dash-nav-indicator"
-                        transition={NAV_SPRING}
-                        aria-hidden="true"
-                        className="absolute top-1/2 left-0 h-4 w-[2px] -translate-y-1/2 rounded-full bg-[var(--bh-ink)]"
-                      />
-                    </>
-                  ))}
-                <Icon
-                  aria-hidden="true"
-                  className={`relative z-10 size-[17px] shrink-0 transition-colors ${
+              <Tooltip key={item.id} content={label} placement="right" isDisabled={!isRail}>
+                <Link
+                  href={item.href}
+                  prefetch
+                  aria-current={isActive ? "page" : undefined}
+                  aria-label={isRail ? label : undefined}
+                  onClick={inDrawer ? drawer.close : undefined}
+                  className={`group relative flex h-9 items-center rounded-lg text-[13.5px] transition-colors focus-visible:outline-1 focus-visible:outline-offset-2 focus-visible:outline-[var(--bh-ink)] ${
+                    isRail ? "justify-center px-0" : "gap-2.5 px-2.5"
+                  } ${
                     isActive
-                      ? "text-[var(--bh-ink)]"
-                      : "text-[var(--bh-muted)] group-hover:text-[var(--bh-item-hover)]"
+                      ? "font-medium text-[var(--bh-ink)]"
+                      : "text-[var(--bh-item)] hover:bg-[var(--bh-signal-soft)]/50 hover:text-[var(--bh-item-hover)]"
                   }`}
-                />
-                {!isRail && <span className="relative z-10 truncate">{label}</span>}
-              </Link>
+                >
+                  {isActive &&
+                    (inDrawer ? (
+                      <>
+                        <span
+                          aria-hidden="true"
+                          className="absolute inset-0 rounded-lg bg-[var(--bh-signal-soft)]"
+                        />
+                        <span
+                          aria-hidden="true"
+                          className="absolute top-1/2 left-0 h-4 w-[2px] -translate-y-1/2 rounded-full bg-[var(--bh-ink)]"
+                        />
+                      </>
+                    ) : (
+                      <>
+                        <motion.span
+                          layoutId="dash-nav-active"
+                          transition={NAV_SPRING}
+                          aria-hidden="true"
+                          className="absolute inset-0 rounded-lg bg-[var(--bh-signal-soft)]"
+                        />
+                        <motion.span
+                          layoutId="dash-nav-indicator"
+                          transition={NAV_SPRING}
+                          aria-hidden="true"
+                          className="absolute top-1/2 left-0 h-4 w-[2px] -translate-y-1/2 rounded-full bg-[var(--bh-ink)]"
+                        />
+                      </>
+                    ))}
+                  <Icon
+                    aria-hidden="true"
+                    className={`relative z-10 size-[17px] shrink-0 transition-colors ${
+                      isActive
+                        ? "text-[var(--bh-ink)]"
+                        : "text-[var(--bh-muted)] group-hover:text-[var(--bh-item-hover)]"
+                    }`}
+                  />
+                  {!isRail && <span className="relative z-10 truncate">{label}</span>}
+                </Link>
+              </Tooltip>
             );
           })}
         </div>
@@ -238,7 +245,7 @@ export function DashboardShell({
         }`}
       >
         <Avatar className="size-7 shrink-0 rounded-full border border-[var(--bh-line)]" size="sm">
-          <Avatar.Image alt={displayName} src={user?.image || undefined} />
+          <Avatar.Image alt={displayName} src={activeUser?.image || undefined} />
           <Avatar.Fallback className="bg-[var(--bh-subtle)] text-[11px] font-medium text-[var(--bh-ink)]">
             {initials}
           </Avatar.Fallback>
@@ -256,24 +263,39 @@ export function DashboardShell({
           </div>
         )}
       </Dropdown.Trigger>
-      <Dropdown.Popover isNonModal placement="top start" className="min-w-[228px] font-sans">
+      <Dropdown.Popover placement="top start" className="min-w-[224px] font-sans">
+        <div className="border-b border-[var(--bh-line)] px-3 py-2.5">
+          <p className="truncate text-[13px] leading-snug font-medium text-[var(--bh-ink)]">
+            {displayName}
+          </p>
+          {displayEmail && (
+            <p className="truncate text-[11.5px] leading-snug text-[var(--bh-muted)]">
+              {displayEmail}
+            </p>
+          )}
+        </div>
         <Dropdown.Menu aria-label={tMenu("account")}>
           <Dropdown.Section>
-            <Header>{tMenu("signed_in_as")}</Header>
             <Dropdown.Item
-              id="identity"
-              textValue={displayName}
-              isDisabled
-              className="cursor-default opacity-100"
+              id="edit-profile"
+              textValue={tMenu("edit_profile")}
+              onAction={openAccountProfile}
             >
-              <div className="min-w-0">
-                <p className="truncate text-[13px] font-medium text-[var(--bh-ink)]">
-                  {displayName}
-                </p>
-                {displayEmail && (
-                  <p className="truncate text-xs text-[var(--bh-muted)]">{displayEmail}</p>
-                )}
-              </div>
+              <TablerEdit aria-hidden="true" className="size-[15px] shrink-0" />
+              <span className="flex-1">{tMenu("edit_profile")}</span>
+              <TablerArrowUpRight aria-hidden="true" className="size-[13px] shrink-0 opacity-60" />
+            </Dropdown.Item>
+            <Dropdown.Item
+              id="sync-profile"
+              textValue={tMenu("sync_profile")}
+              isDisabled={isSyncingProfile}
+              onAction={() => void syncProfile()}
+            >
+              <TablerReload
+                aria-hidden="true"
+                className={`size-[15px] shrink-0 ${isSyncingProfile ? "animate-spin" : ""}`}
+              />
+              <span>{isSyncingProfile ? tMenu("syncing_profile") : tMenu("sync_profile")}</span>
             </Dropdown.Item>
           </Dropdown.Section>
           <Separator />
@@ -284,7 +306,7 @@ export function DashboardShell({
             isDisabled={signingOut}
             onAction={() => void onSignOut()}
           >
-            <TablerLogout className="size-4 shrink-0" />
+            <TablerLogout className="size-[15px] shrink-0" />
             <span>{tMenu("sign_out")}</span>
           </Dropdown.Item>
         </Dropdown.Menu>
@@ -327,19 +349,23 @@ export function DashboardShell({
               </Link>
             )}
 
-            <button
-              type="button"
-              onClick={toggleCollapsed}
-              aria-label={collapsed ? t("expand_sidebar") : t("collapse_sidebar")}
-              title={collapsed ? t("expand_sidebar") : t("collapse_sidebar")}
-              className="inline-flex size-8 shrink-0 cursor-pointer items-center justify-center rounded-md text-[var(--bh-muted)] transition-colors hover:bg-[var(--bh-signal-soft)] hover:text-[var(--bh-item-hover)] focus-visible:outline-1 focus-visible:outline-offset-2 focus-visible:outline-[var(--bh-ink)]"
+            <Tooltip
+              content={collapsed ? t("expand_sidebar") : t("collapse_sidebar")}
+              placement="right"
             >
-              {collapsed ? (
-                <TablerLayoutSidebarLeftExpand aria-hidden="true" className="size-[17px]" />
-              ) : (
-                <TablerLayoutSidebarLeftCollapse aria-hidden="true" className="size-[17px]" />
-              )}
-            </button>
+              <button
+                type="button"
+                onClick={toggleCollapsed}
+                aria-label={collapsed ? t("expand_sidebar") : t("collapse_sidebar")}
+                className="inline-flex size-8 shrink-0 cursor-pointer items-center justify-center rounded-md text-[var(--bh-muted)] transition-colors hover:bg-[var(--bh-signal-soft)] hover:text-[var(--bh-item-hover)] focus-visible:outline-1 focus-visible:outline-offset-2 focus-visible:outline-[var(--bh-ink)]"
+              >
+                {collapsed ? (
+                  <TablerLayoutSidebarLeftExpand aria-hidden="true" className="size-[17px]" />
+                ) : (
+                  <TablerLayoutSidebarLeftCollapse aria-hidden="true" className="size-[17px]" />
+                )}
+              </button>
+            </Tooltip>
           </div>
 
           {/* Primary Navigation */}
@@ -349,29 +375,30 @@ export function DashboardShell({
 
           {/* Sidebar Footer: Back to Site + Account */}
           <div className="shrink-0 space-y-1.5 border-t border-[var(--bh-line)] p-2.5">
-            <Link
-              href="/"
-              prefetch
-              aria-label={collapsed ? t("items.home") : undefined}
-              title={collapsed ? t("items.home") : undefined}
-              className={`group flex h-9 items-center rounded-lg text-[13px] text-[var(--bh-item)] transition-colors hover:bg-[var(--bh-signal-soft)]/60 hover:text-[var(--bh-item-hover)] focus-visible:outline-1 focus-visible:outline-offset-2 focus-visible:outline-[var(--bh-ink)] ${
-                collapsed ? "justify-center px-0" : "justify-between gap-2 px-2.5"
-              }`}
-            >
-              <span className="flex min-w-0 items-center gap-2.5">
-                <TablerBuildingBroadcastTower
-                  aria-hidden="true"
-                  className="size-[16px] shrink-0 text-[var(--bh-muted)] transition-colors group-hover:text-[var(--bh-item-hover)]"
-                />
-                {!collapsed && <span className="truncate">{t("items.home")}</span>}
-              </span>
-              {!collapsed && (
-                <TablerArrowUpRight
-                  aria-hidden="true"
-                  className="size-[13px] shrink-0 text-[var(--bh-muted)] transition-transform duration-150 group-hover:translate-x-[1.5px] group-hover:-translate-y-[1.5px] group-hover:text-[var(--bh-item-hover)]"
-                />
-              )}
-            </Link>
+            <Tooltip content={t("items.home")} placement="right" isDisabled={!collapsed}>
+              <Link
+                href="/"
+                prefetch
+                aria-label={collapsed ? t("items.home") : undefined}
+                className={`group flex h-9 items-center rounded-lg text-[13px] text-[var(--bh-item)] transition-colors hover:bg-[var(--bh-signal-soft)]/60 hover:text-[var(--bh-item-hover)] focus-visible:outline-1 focus-visible:outline-offset-2 focus-visible:outline-[var(--bh-ink)] ${
+                  collapsed ? "justify-center px-0" : "justify-between gap-2 px-2.5"
+                }`}
+              >
+                <span className="flex min-w-0 items-center gap-2.5">
+                  <TablerBuildingBroadcastTower
+                    aria-hidden="true"
+                    className="size-[16px] shrink-0 text-[var(--bh-muted)] transition-colors group-hover:text-[var(--bh-item-hover)]"
+                  />
+                  {!collapsed && <span className="truncate">{t("items.home")}</span>}
+                </span>
+                {!collapsed && (
+                  <TablerArrowUpRight
+                    aria-hidden="true"
+                    className="size-[13px] shrink-0 text-[var(--bh-muted)] transition-transform duration-150 group-hover:translate-x-[1.5px] group-hover:-translate-y-[1.5px] group-hover:text-[var(--bh-item-hover)]"
+                  />
+                )}
+              </Link>
+            </Tooltip>
 
             {renderAccountMenu(collapsed)}
           </div>
@@ -400,30 +427,32 @@ export function DashboardShell({
             </div>
 
             <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">
-              <button
-                type="button"
-                onClick={() => setCommandOpen(true)}
-                aria-label={t("open_command")}
-                title={t("open_command")}
-                className="inline-flex h-8 cursor-pointer items-center gap-2 rounded-lg border border-[var(--bh-line)] bg-[var(--bh-surface)] px-2 text-xs text-[var(--bh-muted)] transition-colors hover:border-[var(--bh-line-strong)] hover:text-[var(--bh-item-hover)] focus-visible:outline-1 focus-visible:outline-offset-2 focus-visible:outline-[var(--bh-ink)] sm:px-2.5"
-              >
-                <TablerSearch aria-hidden="true" className="size-[14px] shrink-0" />
-                <span className="hidden sm:inline">{t("search_shortcut")}</span>
-                <kbd className="hidden rounded border border-[var(--bh-line)] bg-[var(--bh-subtle)] px-1 py-0.5 font-mono text-[10px] leading-none text-[var(--bh-muted)] sm:inline-block">
-                  {isMac ? "⌘K" : "Ctrl K"}
-                </kbd>
-              </button>
+              <Tooltip content={t("open_command")} placement="bottom">
+                <button
+                  type="button"
+                  onClick={() => setCommandOpen(true)}
+                  aria-label={t("open_command")}
+                  className="inline-flex h-8 cursor-pointer items-center gap-2 rounded-lg border border-[var(--bh-line)] bg-[var(--bh-surface)] px-2 text-xs text-[var(--bh-muted)] transition-colors hover:border-[var(--bh-line-strong)] hover:text-[var(--bh-item-hover)] focus-visible:outline-1 focus-visible:outline-offset-2 focus-visible:outline-[var(--bh-ink)] sm:px-2.5"
+                >
+                  <TablerSearch aria-hidden="true" className="size-[14px] shrink-0" />
+                  <span className="hidden sm:inline">{t("search_shortcut")}</span>
+                  <kbd className="hidden rounded border border-[var(--bh-line)] bg-[var(--bh-subtle)] px-1 py-0.5 font-mono text-[10px] leading-none text-[var(--bh-muted)] sm:inline-block">
+                    {isMac ? "⌘K" : "Ctrl K"}
+                  </kbd>
+                </button>
+              </Tooltip>
 
-              <Link
-                href="/dashboard/posts/new"
-                prefetch
-                aria-label={t("new_post")}
-                title={t("new_post")}
-                className="inline-flex h-8 items-center gap-1.5 rounded-lg bg-[var(--bh-signal)] px-2.5 text-xs font-medium text-[var(--bh-bg)] transition-opacity hover:opacity-88 focus-visible:outline-1 focus-visible:outline-offset-2 focus-visible:outline-[var(--bh-ink)]"
-              >
-                <TablerPlus aria-hidden="true" className="size-[14px] shrink-0" />
-                <span className="hidden sm:inline">{t("new_post")}</span>
-              </Link>
+              <Tooltip content={t("new_post")} placement="bottom" hideAbove="sm">
+                <Link
+                  href="/dashboard/posts/new"
+                  prefetch
+                  aria-label={t("new_post")}
+                  className="inline-flex h-8 items-center gap-1.5 rounded-lg bg-[var(--bh-signal)] px-2.5 text-xs font-medium text-[var(--bh-bg)] transition-opacity hover:opacity-88 focus-visible:outline-1 focus-visible:outline-offset-2 focus-visible:outline-[var(--bh-ink)]"
+                >
+                  <TablerPlus aria-hidden="true" className="size-[14px] shrink-0" />
+                  <span className="hidden sm:inline">{t("new_post")}</span>
+                </Link>
+              </Tooltip>
 
               <div className="ml-0.5 flex items-center">
                 <ThemeToggle />
@@ -479,7 +508,7 @@ export function DashboardShell({
                   <div className="flex items-center justify-between gap-2 rounded-lg border border-[var(--bh-line)] bg-[var(--bh-subtle)]/50 px-2.5 py-2">
                     <div className="flex min-w-0 items-center gap-2.5">
                       <Avatar className="size-7 shrink-0 rounded-full" size="sm">
-                        <Avatar.Image alt={displayName} src={user?.image || undefined} />
+                        <Avatar.Image alt={displayName} src={activeUser?.image || undefined} />
                         <Avatar.Fallback className="bg-[var(--bh-surface)] text-[11px] font-medium text-[var(--bh-ink)]">
                           {initials}
                         </Avatar.Fallback>
@@ -495,16 +524,17 @@ export function DashboardShell({
                         )}
                       </div>
                     </div>
-                    <button
-                      type="button"
-                      disabled={signingOut}
-                      onClick={() => void onSignOut()}
-                      aria-label={tMenu("sign_out")}
-                      title={tMenu("sign_out")}
-                      className="inline-flex size-7 shrink-0 cursor-pointer items-center justify-center rounded-md text-[var(--bh-muted)] transition-colors hover:bg-[var(--bh-signal-soft)] hover:text-danger"
-                    >
-                      <TablerLogout aria-hidden="true" className="size-[15px]" />
-                    </button>
+                    <Tooltip content={tMenu("sign_out")}>
+                      <button
+                        type="button"
+                        disabled={signingOut}
+                        onClick={() => void onSignOut()}
+                        aria-label={tMenu("sign_out")}
+                        className="inline-flex size-7 shrink-0 cursor-pointer items-center justify-center rounded-md text-[var(--bh-muted)] transition-colors hover:bg-[var(--bh-signal-soft)] hover:text-danger"
+                      >
+                        <TablerLogout aria-hidden="true" className="size-[15px]" />
+                      </button>
+                    </Tooltip>
                   </div>
                 </Drawer.Footer>
               </Drawer.Dialog>

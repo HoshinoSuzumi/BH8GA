@@ -18,6 +18,7 @@ import {
   updateInlineBadgeInEditor,
 } from "@/components/editor/InlineBadgeExtension";
 import { LinkPopover } from "@/components/editor/LinkPopover";
+import { Tooltip } from "@/components/Tooltip";
 import {
   parseAutoBadgeFromClipboard,
   serializeInlineBadge,
@@ -240,43 +241,46 @@ export function InlineMarkdownInput({
       <div className="flex items-center justify-between gap-2">
         <span className="text-xs font-medium text-[var(--bh-ink-2)]">{label}</span>
         <div className="flex items-center gap-0.5">
-          <button
-            type="button"
-            disabled={disabled}
-            title={tEditor("toolbar.inline_badge")}
-            aria-label={`${label}: ${tEditor("toolbar.inline_badge")}`}
-            onClick={() => openBadgeEditor({ initialKind: defaultBadgeKind })}
-            className="inline-flex size-6 cursor-pointer items-center justify-center rounded-md text-[var(--bh-muted)] transition-colors hover:bg-[var(--bh-subtle)] hover:text-[var(--bh-ink)] disabled:opacity-40"
-          >
-            <IconBadge className="size-3.5" />
-          </button>
-          {!sourceMode && (
+          <Tooltip content={tEditor("toolbar.inline_badge")} delay={250}>
             <button
               type="button"
               disabled={disabled}
-              title={tEditor("toolbar.link")}
-              aria-label={`${label}: ${tEditor("toolbar.link")}`}
-              onClick={openLinkEditor}
+              aria-label={`${label}: ${tEditor("toolbar.inline_badge")}`}
+              onClick={() => openBadgeEditor({ initialKind: defaultBadgeKind })}
               className="inline-flex size-6 cursor-pointer items-center justify-center rounded-md text-[var(--bh-muted)] transition-colors hover:bg-[var(--bh-subtle)] hover:text-[var(--bh-ink)] disabled:opacity-40"
             >
-              <IconLink className="size-3.5" />
+              <IconBadge className="size-3.5" />
             </button>
+          </Tooltip>
+          {!sourceMode && (
+            <Tooltip content={tEditor("toolbar.link")} delay={250}>
+              <button
+                type="button"
+                disabled={disabled}
+                aria-label={`${label}: ${tEditor("toolbar.link")}`}
+                onClick={openLinkEditor}
+                className="inline-flex size-6 cursor-pointer items-center justify-center rounded-md text-[var(--bh-muted)] transition-colors hover:bg-[var(--bh-subtle)] hover:text-[var(--bh-ink)] disabled:opacity-40"
+              >
+                <IconLink className="size-3.5" />
+              </button>
+            </Tooltip>
           )}
-          <button
-            type="button"
-            disabled={disabled}
-            aria-pressed={sourceMode}
-            title={tEditor("modes.source")}
-            aria-label={`${label}: ${tEditor("modes.source")}`}
-            onClick={() => setSourceMode((prev) => !prev)}
-            className={`inline-flex size-6 cursor-pointer items-center justify-center rounded-md transition-colors disabled:opacity-40 ${
-              sourceMode
-                ? "bg-[var(--bh-signal-soft)] text-[var(--bh-ink)]"
-                : "text-[var(--bh-muted)] hover:bg-[var(--bh-subtle)] hover:text-[var(--bh-ink)]"
-            }`}
-          >
-            <IconMarkdown className="size-3.5" />
-          </button>
+          <Tooltip content={tEditor("modes.source")} delay={250}>
+            <button
+              type="button"
+              disabled={disabled}
+              aria-pressed={sourceMode}
+              aria-label={`${label}: ${tEditor("modes.source")}`}
+              onClick={() => setSourceMode((prev) => !prev)}
+              className={`inline-flex size-6 cursor-pointer items-center justify-center rounded-md transition-colors disabled:opacity-40 ${
+                sourceMode
+                  ? "bg-[var(--bh-signal-soft)] text-[var(--bh-ink)]"
+                  : "text-[var(--bh-muted)] hover:bg-[var(--bh-subtle)] hover:text-[var(--bh-ink)]"
+              }`}
+            >
+              <IconMarkdown className="size-3.5" />
+            </button>
+          </Tooltip>
         </div>
       </div>
 

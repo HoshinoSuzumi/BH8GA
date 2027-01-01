@@ -1,13 +1,17 @@
 "use client";
 
 import { type MouseEvent, type PointerEvent, useRef, useState } from "react";
-import { Avatar, Button, Dropdown, Header, Modal, Separator } from "@heroui/react";
+import { Avatar, Button, Modal, Separator } from "@heroui/react";
+import { Dropdown } from "@/components/Dropdown";
 import { useTranslations } from "next-intl";
 import { useRouter } from "@/navigation";
 import { getAvatarInitials, UniiemSignInButton } from "@/components/auth-components";
+import TablerArrowUpRight from "@/components/Icons/TablerArrowUpRight";
+import TablerEdit from "@/components/Icons/TablerEdit";
 import TablerLayoutDashboard from "@/components/Icons/TablerLayoutDashboard";
 import TablerLogout from "@/components/Icons/TablerLogout";
 import TablerMailFast from "@/components/Icons/TablerMailFast";
+import TablerReload from "@/components/Icons/TablerReload";
 import { useAuthSession } from "@/lib/use-auth-session";
 
 const SIGNATURE_PATH =
@@ -30,7 +34,8 @@ function SignatureSvg() {
 export function FooterSignatureAuth() {
   const t = useTranslations();
   const router = useRouter();
-  const { user, isAdmin, signOut } = useAuthSession();
+  const { user, isAdmin, isSyncingProfile, openAccountProfile, syncProfile, signOut } =
+    useAuthSession();
   const [loginModalOpen, setLoginModalOpen] = useState(false);
   const [signingOut, setSigningOut] = useState(false);
 
@@ -116,56 +121,45 @@ export function FooterSignatureAuth() {
             <SignatureSvg />
           </span>
         </Button>
-        <Dropdown.Popover isNonModal placement="top end" className="min-w-[240px] font-sans">
-          <Dropdown.Menu aria-label={t("menu.account")}>
-            <Dropdown.Section>
-              <Header>{t("menu.signed_in_as")}</Header>
-              <Dropdown.Item
-                id="profile"
-                textValue={displayName}
-                isDisabled
-                className="cursor-default opacity-100"
-              >
-                <div className="flex min-w-0 items-center gap-2.5">
-                  <Avatar
-                    className="size-7 shrink-0 rounded-full border border-[var(--bh-line)]"
-                    size="sm"
-                  >
-                    <Avatar.Image alt={displayName} src={user.image || undefined} />
-                    <Avatar.Fallback className="bg-[var(--bh-subtle)] text-[11px] font-medium text-[var(--bh-ink)]">
-                      {initials}
-                    </Avatar.Fallback>
-                  </Avatar>
-                  <div className="min-w-0 flex-1">
-                    <div className="flex items-center gap-1.5">
-                      <p className="truncate text-[13px] font-medium text-[var(--bh-ink)]">
-                        {displayName}
-                      </p>
-                      {isAdmin && (
-                        <span className="shrink-0 rounded border border-[var(--bh-line-strong)] bg-[var(--bh-subtle)] px-1 py-[0.5px] font-mono text-[9.5px] leading-tight font-medium tracking-[0.06em] uppercase text-[var(--bh-ink-2)]">
-                          {t("menu.admin_badge")}
-                        </span>
-                      )}
-                    </div>
-                    {displayEmail && (
-                      <p className="truncate text-[11.5px] text-[var(--bh-muted)]">
-                        {displayEmail}
-                      </p>
-                    )}
-                  </div>
-                </div>
-              </Dropdown.Item>
-            </Dropdown.Section>
+        <Dropdown.Popover placement="top end" className="min-w-[232px] font-sans">
+          <div className="flex items-center gap-2.5 border-b border-[var(--bh-line)] px-3 py-2.5">
+            <Avatar
+              className="size-7 shrink-0 rounded-full border border-[var(--bh-line)]"
+              size="sm"
+            >
+              <Avatar.Image alt={displayName} src={user.image || undefined} />
+              <Avatar.Fallback className="bg-[var(--bh-subtle)] text-[11px] font-medium text-[var(--bh-ink)]">
+                {initials}
+              </Avatar.Fallback>
+            </Avatar>
+            <div className="min-w-0 flex-1">
+              <div className="flex items-center gap-1.5">
+                <p className="truncate text-[13px] leading-snug font-medium text-[var(--bh-ink)]">
+                  {displayName}
+                </p>
+                {isAdmin && (
+                  <span className="inline-flex h-[17px] shrink-0 items-center justify-center rounded-full border border-[var(--bh-line)] bg-[var(--bh-subtle)] px-1.5 font-sans text-[10px] leading-none font-medium text-[var(--bh-ink-2)] select-none">
+                    {t("menu.admin_badge")}
+                  </span>
+                )}
+              </div>
+              {displayEmail && (
+                <p className="truncate text-[11.5px] leading-snug text-[var(--bh-muted)]">
+                  {displayEmail}
+                </p>
+              )}
+            </div>
+          </div>
 
+          <Dropdown.Menu aria-label={t("menu.account")}>
             {isAdmin ? (
               <Dropdown.Section>
-                <Separator />
                 <Dropdown.Item
                   id="dashboard"
                   textValue={t("menu.dashboard")}
                   onAction={() => router.push("/dashboard")}
                 >
-                  <TablerLayoutDashboard aria-hidden="true" className="size-4 shrink-0" />
+                  <TablerLayoutDashboard aria-hidden="true" className="size-[15px] shrink-0" />
                   <span>{t("menu.dashboard")}</span>
                 </Dropdown.Item>
                 <Dropdown.Item
@@ -173,11 +167,39 @@ export function FooterSignatureAuth() {
                   textValue={t("menu.send-card")}
                   onAction={() => router.push("/dashboard/send-card")}
                 >
-                  <TablerMailFast aria-hidden="true" className="size-4 shrink-0" />
+                  <TablerMailFast aria-hidden="true" className="size-[15px] shrink-0" />
                   <span>{t("menu.send-card")}</span>
                 </Dropdown.Item>
               </Dropdown.Section>
             ) : null}
+
+            {isAdmin ? <Separator /> : null}
+            <Dropdown.Section>
+              <Dropdown.Item
+                id="edit-profile"
+                textValue={t("menu.edit_profile")}
+                onAction={openAccountProfile}
+              >
+                <TablerEdit aria-hidden="true" className="size-[15px] shrink-0" />
+                <span className="flex-1">{t("menu.edit_profile")}</span>
+                <TablerArrowUpRight
+                  aria-hidden="true"
+                  className="size-[13px] shrink-0 opacity-60"
+                />
+              </Dropdown.Item>
+              <Dropdown.Item
+                id="sync-profile"
+                textValue={t("menu.sync_profile")}
+                isDisabled={isSyncingProfile}
+                onAction={() => void syncProfile()}
+              >
+                <TablerReload
+                  aria-hidden="true"
+                  className={`size-[15px] shrink-0 ${isSyncingProfile ? "animate-spin" : ""}`}
+                />
+                <span>{isSyncingProfile ? t("menu.syncing_profile") : t("menu.sync_profile")}</span>
+              </Dropdown.Item>
+            </Dropdown.Section>
 
             <Separator />
             <Dropdown.Item
@@ -187,7 +209,7 @@ export function FooterSignatureAuth() {
               isDisabled={signingOut}
               onAction={() => void handleLogout()}
             >
-              <TablerLogout aria-hidden="true" className="size-4 shrink-0" />
+              <TablerLogout aria-hidden="true" className="size-[15px] shrink-0" />
               <span>{t("menu.sign_out")}</span>
             </Dropdown.Item>
           </Dropdown.Menu>

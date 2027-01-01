@@ -7,6 +7,7 @@ import { EditorView, keymap, placeholder as cmPlaceholder } from "@codemirror/vi
 import { defaultKeymap, history, historyKeymap, indentWithTab } from "@codemirror/commands";
 import { markdown } from "@codemirror/lang-markdown";
 import { useTranslations } from "next-intl";
+import { Tooltip } from "@/components/Tooltip";
 import {
   IconBadge,
   IconBold,
@@ -465,15 +466,16 @@ function ToolbarBtn({
   children: React.ReactNode;
 }) {
   return (
-    <button
-      type="button"
-      title={label}
-      aria-label={label}
-      onClick={onClick}
-      className="inline-flex h-7 min-w-7 cursor-pointer items-center justify-center rounded-sm px-1.5 text-[var(--bh-item)] transition-colors hover:bg-[var(--bh-signal-soft)] hover:text-[var(--bh-ink)] focus-visible:outline-1 focus-visible:outline-[var(--bh-ink)]"
-    >
-      {children}
-    </button>
+    <Tooltip content={label} delay={250}>
+      <button
+        type="button"
+        aria-label={label}
+        onClick={onClick}
+        className="inline-flex h-7 min-w-7 cursor-pointer items-center justify-center rounded-sm px-1.5 text-[var(--bh-item)] transition-colors hover:bg-[var(--bh-signal-soft)] hover:text-[var(--bh-ink)] focus-visible:outline-1 focus-visible:outline-[var(--bh-ink)]"
+      >
+        {children}
+      </button>
+    </Tooltip>
   );
 }
 

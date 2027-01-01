@@ -4,6 +4,7 @@ import { type MouseEvent, useEffect, useRef, useState } from "react";
 import { flushSync } from "react-dom";
 import { useTheme } from "next-themes";
 import { useTranslations } from "next-intl";
+import { Tooltip } from "@/components/Tooltip";
 
 type ViewTransitionLike = {
   ready: Promise<void>;
@@ -94,54 +95,55 @@ export const ThemeToggle = () => {
   };
 
   return (
-    <button
-      type="button"
-      onClick={handleToggle}
-      aria-label={t("toggle_theme")}
-      title={nextLabel}
-      className="action-bar__theme-btn inline-flex size-7 cursor-pointer items-center justify-center rounded-sm text-[var(--bh-muted)] transition-colors hover:text-[var(--bh-item-hover)] focus-visible:outline-1 focus-visible:outline-offset-2 focus-visible:outline-[var(--bh-item-hover)] sm:size-7.5"
-    >
-      {!mounted ? (
-        <svg
-          aria-hidden="true"
-          className="size-[16px] opacity-0"
-          viewBox="0 0 24 24"
-          fill="none"
-          stroke="currentColor"
-          strokeWidth="1.8"
-          strokeLinecap="round"
-          strokeLinejoin="round"
-        >
-          <circle cx="12" cy="12" r="4" />
-        </svg>
-      ) : isDark ? (
-        <svg
-          aria-hidden="true"
-          className="size-[16px]"
-          viewBox="0 0 24 24"
-          fill="none"
-          stroke="currentColor"
-          strokeWidth="1.8"
-          strokeLinecap="round"
-          strokeLinejoin="round"
-        >
-          <circle cx="12" cy="12" r="4" />
-          <path d="M12 3v2m0 14v2M4.93 4.93l1.41 1.41m11.32 11.32 1.41 1.41M3 12h2m14 0h2M4.93 19.07l1.41-1.41m11.32-11.32 1.41-1.41" />
-        </svg>
-      ) : (
-        <svg
-          aria-hidden="true"
-          className="size-[16px]"
-          viewBox="0 0 24 24"
-          fill="none"
-          stroke="currentColor"
-          strokeWidth="1.8"
-          strokeLinecap="round"
-          strokeLinejoin="round"
-        >
-          <path d="M12 3c.132 0 .263 0 .393 0a7.5 7.5 0 0 0 7.92 12.446a9 9 0 1 1 -8.313 -12.454z" />
-        </svg>
-      )}
-    </button>
+    <Tooltip content={nextLabel} placement="bottom">
+      <button
+        type="button"
+        onClick={handleToggle}
+        aria-label={t("toggle_theme")}
+        className="action-bar__theme-btn inline-flex size-7 cursor-pointer items-center justify-center rounded-sm text-[var(--bh-muted)] transition-colors hover:text-[var(--bh-item-hover)] focus-visible:outline-1 focus-visible:outline-offset-2 focus-visible:outline-[var(--bh-item-hover)] sm:size-7.5"
+      >
+        {!mounted ? (
+          <svg
+            aria-hidden="true"
+            className="size-[16px] opacity-0"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="1.8"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+          >
+            <circle cx="12" cy="12" r="4" />
+          </svg>
+        ) : isDark ? (
+          <svg
+            aria-hidden="true"
+            className="size-[16px]"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="1.8"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+          >
+            <circle cx="12" cy="12" r="4" />
+            <path d="M12 3v2m0 14v2M4.93 4.93l1.41 1.41m11.32 11.32 1.41 1.41M3 12h2m14 0h2M4.93 19.07l1.41-1.41m11.32-11.32 1.41-1.41" />
+          </svg>
+        ) : (
+          <svg
+            aria-hidden="true"
+            className="size-[16px]"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="1.8"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+          >
+            <path d="M12 3c.132 0 .263 0 .393 0a7.5 7.5 0 0 0 7.92 12.446a9 9 0 1 1 -8.313 -12.454z" />
+          </svg>
+        )}
+      </button>
+    </Tooltip>
   );
 };
