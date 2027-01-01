@@ -5,6 +5,7 @@ import { type MouseEvent, useEffect, useLayoutEffect, useRef, useState } from "r
 import Lenis from "lenis";
 import { useTranslations } from "next-intl";
 import { Link, usePathname } from "@/navigation";
+import { AccountMenu } from "@/components/auth-components";
 import { ThemeToggle } from "@/components/ThemeToggle";
 import TablerArticle from "@/components/Icons/TablerArticle";
 import TablerBoxSeam from "@/components/Icons/TablerBoxSeam";
@@ -181,6 +182,7 @@ export const ActionBar = () => {
               <TablerBrandGithub aria-hidden="true" className="size-[16px]" />
             </a>
             <ThemeToggle />
+            <AccountMenu />
           </div>
         </div>
       </div>

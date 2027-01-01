@@ -1,10 +1,12 @@
-import { createKysely } from "@vercel/postgres-kysely";
-import type { DB } from "@/types/database";
-import { auth } from "@/auth";
-let db: ReturnType<typeof createKysely<DB>> | undefined;
+import "server-only";
+
+import { getSession, isAdminSession } from "@/lib/auth-guards";
+import { getDb } from "@/lib/db";
+
 export function projectsDB() {
-  return (db ??= createKysely<DB>());
+  return getDb();
 }
+
 export async function visibleProjects() {
   return projectsDB()
     .selectFrom("ga_projects")
@@ -14,8 +16,9 @@ export async function visibleProjects() {
     .orderBy("id", "asc")
     .execute();
 }
+
 export async function adminProjects() {
-  if (!(await auth())?.user) return null;
+  if (!isAdminSession(await getSession())) return null;
   return projectsDB()
     .selectFrom("ga_projects")
     .selectAll()

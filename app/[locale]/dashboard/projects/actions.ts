@@ -1,9 +1,9 @@
 "use server";
 
-import { auth } from "@/auth";
 import { revalidatePath } from "next/cache";
 import { head } from "@vercel/blob";
 import { sql } from "kysely";
+import { getSession, isAdminSession } from "@/lib/auth-guards";
 import { ALLOWED_IMAGE_TYPES, MAX_IMAGE_SIZE, PROJECT_ICON_PREFIX } from "@/lib/blob-config";
 import { deleteBlob, isBlobUrl } from "@/lib/blob";
 import { projectsDB } from "@/lib/project-store";
@@ -24,7 +24,7 @@ async function removeUpload(icon: string) {
 }
 
 export async function changeProject(data: FormData) {
-  if (!(await auth())?.user) return "unauthorized";
+  if (!isAdminSession(await getSession())) return "unauthorized";
   const field = (key: string) => String(data.get(key) ?? "").trim();
   const action = field("action");
   const db = projectsDB();

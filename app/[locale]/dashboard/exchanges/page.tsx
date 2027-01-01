@@ -1,4 +1,5 @@
 import { getTranslations } from "next-intl/server";
+import { requireAdminPage } from "@/lib/auth-guards";
 import { Link } from "@/navigation";
 import { DashboardPageHeader } from "@/components/dashboard/DashboardPageHeader";
 import TablerArrowsExchange from "@/components/Icons/TablerArrowsExchange";
@@ -9,6 +10,7 @@ export async function generateMetadata() {
 }
 
 export default async function Page() {
+  await requireAdminPage("/");
   const t = await getTranslations("dash.exchange");
 
   return (

@@ -3,7 +3,8 @@
 import type { Session } from "next-auth";
 import { getToken, type JWT } from "next-auth/jwt";
 import { cookies, headers } from "next/headers";
-import { auth, signIn, signOut } from "@/auth";
+import { signIn, signOut } from "@/auth";
+import { getSession } from "@/lib/auth-guards";
 import { buildIdentraEndSessionUrl } from "@/lib/identra";
 
 const SECURE_SESSION_COOKIE = "__Secure-authjs.session-token";
@@ -13,8 +14,19 @@ function hasSessionCookie(cookieNames: readonly string[], baseName: string): boo
   return cookieNames.some((name) => name === baseName || name.startsWith(`${baseName}.`));
 }
 
-export async function handleSignIn(provider?: "uniiem" | "github"): Promise<void> {
-  await (provider ? signIn(provider) : signIn());
+function sanitizeRedirectTo(raw?: string): string {
+  if (typeof raw !== "string") {
+    return "/";
+  }
+  const trimmed = raw.trim();
+  if (!trimmed.startsWith("/") || trimmed.startsWith("//") || /[\r\n\\]/.test(trimmed)) {
+    return "/";
+  }
+  return trimmed;
+}
+
+export async function handleSignIn(redirectTo?: string): Promise<void> {
+  await signIn("uniiem", { redirectTo: sanitizeRedirectTo(redirectTo) });
 }
 
 export async function handleSignOut(): Promise<{ redirectUrl: string | null }> {
@@ -60,5 +72,5 @@ export async function handleSignOut(): Promise<{ redirectUrl: string | null }> {
 }
 
 export async function fetchAuth(): Promise<Session | null> {
-  return await auth();
+  return await getSession();
 }

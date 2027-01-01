@@ -9,7 +9,9 @@ import { Footer } from "@/components/Footer";
 import TablerArrowLeft from "@/components/Icons/TablerArrowLeft";
 import TablerArrowRight from "@/components/Icons/TablerArrowRight";
 import { MiniLink } from "@/components/MiniLink";
+import { PostComments } from "@/components/blog/PostComments";
 import { PostContentEnhancer } from "@/components/blog/PostContentEnhancer";
+import { PostReactions } from "@/components/blog/PostReactions";
 import { PostReadingProgress } from "@/components/blog/PostReadingProgress";
 import { PostToc } from "@/components/blog/PostToc";
 import { isDistinctExcerpt } from "@/components/blog/post-helpers";
@@ -140,10 +142,16 @@ export default async function Post({ params }: Params) {
               />
             </PostContentEnhancer>
 
+            {/* Minimalist post reactions & comments (client-hydrated to preserve ISR) */}
+            {post.reactionsEnabled && <PostReactions slug={post.slug} />}
+            {post.commentsEnabled && (
+              <PostComments slug={post.slug} withTopDivider={!post.reactionsEnabled} />
+            )}
+
             {/* Clean borderless adjacent post navigation */}
             <nav
               aria-label={t("posts_archive")}
-              className="mt-14 border-t border-[var(--bh-line)] pt-7"
+              className="mt-12 border-t border-[var(--bh-line)] pt-7"
             >
               {(olderPost || newerPost) && (
                 <div className="grid grid-cols-1 gap-5 sm:grid-cols-2">

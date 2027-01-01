@@ -1,25 +1,16 @@
-import { createKysely } from "@vercel/postgres-kysely";
+import "server-only";
+
 import { sql } from "kysely";
 import { unstable_cache } from "next/cache";
-import { auth } from "@/auth";
-import type { DB } from "@/types/database";
+import { getSession, isAdminSession, requireAdmin } from "@/lib/auth-guards";
 import { DEFAULT_HOME_BIO, sanitizeHomeBio, type HomeBioConfig } from "@/lib/bio";
+import { getDb, hasDatabaseConfig } from "@/lib/db";
 
 export const HOME_BIO_CACHE_TAG = "site-home-bio";
 const HOME_BIO_KEY = "home_bio";
 
-let db: ReturnType<typeof createKysely<DB>> | undefined;
-
-function settingsDB() {
-  return (db ??= createKysely<DB>());
-}
-
-function hasDatabaseConfig(): boolean {
-  return Boolean(process.env.POSTGRES_URL || process.env.DATABASE_URL);
-}
-
 async function ensureSiteSettingsTable() {
-  const database = settingsDB();
+  const database = getDb();
   await sql`
     CREATE TABLE IF NOT EXISTS public.ga_site_settings (
       key text PRIMARY KEY,
@@ -35,7 +26,7 @@ async function readHomeBioFromDB(): Promise<HomeBioConfig> {
     return DEFAULT_HOME_BIO;
   }
   try {
-    const row = await settingsDB()
+    const row = await getDb()
       .selectFrom("ga_site_settings")
       .select("value")
       .where("key", "=", HOME_BIO_KEY)
@@ -62,11 +53,12 @@ export async function getStoredHomeBio(): Promise<HomeBioConfig> {
 }
 
 export async function getAdminHomeBio(): Promise<HomeBioConfig | null> {
-  if (!(await auth())?.user) return null;
+  if (!isAdminSession(await getSession())) return null;
   return readHomeBioFromDB();
 }
 
 export async function saveHomeBioConfig(next: HomeBioConfig): Promise<HomeBioConfig> {
+  await requireAdmin();
   const clean = sanitizeHomeBio(next);
   const database = await ensureSiteSettingsTable();
 
@@ -81,6 +73,7 @@ export async function saveHomeBioConfig(next: HomeBioConfig): Promise<HomeBioCon
 }
 
 export async function resetHomeBioConfig(): Promise<HomeBioConfig> {
+  await requireAdmin();
   const database = await ensureSiteSettingsTable();
 
   await sql`

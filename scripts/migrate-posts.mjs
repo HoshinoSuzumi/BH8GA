@@ -24,6 +24,8 @@ await client.query(`
     content text NOT NULL DEFAULT '',
     tags text[] NOT NULL DEFAULT '{}',
     status text NOT NULL DEFAULT 'draft',
+    comments_enabled boolean NOT NULL DEFAULT true,
+    reactions_enabled boolean NOT NULL DEFAULT true,
     published_at timestamptz,
     create_at timestamptz NOT NULL DEFAULT now(),
     update_at timestamptz NOT NULL DEFAULT now()

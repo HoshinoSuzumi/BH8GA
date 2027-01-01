@@ -11,6 +11,7 @@ import {
   Input,
   Label,
   Spinner,
+  Switch,
   TextArea,
   TextField,
   useOverlayState,
@@ -118,6 +119,8 @@ function buildSnapshot(fields: {
   tags: string[];
   createdAt: CalendarDateTime | null;
   content: string;
+  commentsEnabled: boolean;
+  reactionsEnabled: boolean;
 }) {
   return JSON.stringify({
     title: fields.title,
@@ -126,6 +129,8 @@ function buildSnapshot(fields: {
     tags: fields.tags,
     createdAt: fields.createdAt?.toString() ?? "",
     content: fields.content,
+    commentsEnabled: fields.commentsEnabled,
+    reactionsEnabled: fields.reactionsEnabled,
   });
 }
 
@@ -170,6 +175,8 @@ export function Editor({
     return initial ? toBlogDateTime(initial) : toCalendarDateTime(now(DEFAULT_TIME_ZONE));
   });
   const [content, setContent] = useState(post?.content ?? "");
+  const [commentsEnabled, setCommentsEnabled] = useState(post?.comments_enabled ?? true);
+  const [reactionsEnabled, setReactionsEnabled] = useState(post?.reactions_enabled ?? true);
 
   const effectiveSlug = slugEdited ? slug : slugify(title);
 
@@ -185,6 +192,8 @@ export function Editor({
             ? toBlogDateTime((post?.create_at ?? defaultCreatedAt)!)
             : null,
         content: post?.content ?? "",
+        commentsEnabled: post?.comments_enabled ?? true,
+        reactionsEnabled: post?.reactions_enabled ?? true,
       }),
     // Only compute initial baseline once on mount.
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -244,8 +253,10 @@ export function Editor({
         tags: tagList,
         createdAt,
         content,
+        commentsEnabled,
+        reactionsEnabled,
       }),
-    [title, effectiveSlug, excerpt, tagList, createdAt, content],
+    [title, effectiveSlug, excerpt, tagList, createdAt, content, commentsEnabled, reactionsEnabled],
   );
 
   const isDirty = currentSnapshot !== savedSnapshot;
@@ -403,6 +414,8 @@ export function Editor({
           content,
           tags: tagList,
           status: targetStatus,
+          comments_enabled: commentsEnabled,
+          reactions_enabled: reactionsEnabled,
           published_at: nextPublishedAt,
           create_at: createdAt.toDate(DEFAULT_TIME_ZONE),
         };
@@ -428,6 +441,8 @@ export function Editor({
             tags: tagList,
             createdAt,
             content,
+            commentsEnabled,
+            reactionsEnabled,
           }),
         );
         return true;
@@ -439,6 +454,7 @@ export function Editor({
       }
     },
     [
+      commentsEnabled,
       content,
       createdAt,
       effectiveSlug,
@@ -446,6 +462,7 @@ export function Editor({
       inspector,
       postId,
       publishedAt,
+      reactionsEnabled,
       router,
       status,
       t,
@@ -1404,6 +1421,57 @@ export function Editor({
                         </DatePicker.Popover>
                       </DatePicker>
                     </I18nProvider>
+                  </div>
+
+                  {/* Engagement Toggles: Comments & Reactions */}
+                  <div className="space-y-3 border-t border-[var(--bh-line)] pt-4">
+                    <p className="text-xs font-medium text-[var(--bh-ink)]">
+                      {tEditor("inspector.engagement_label")}
+                    </p>
+                    <div className="flex items-center justify-between gap-3">
+                      <div className="min-w-0">
+                        <p className="text-xs font-medium text-[var(--bh-ink-2)]">
+                          {tEditor("inspector.comments_enabled_label")}
+                        </p>
+                        <p className="mt-0.5 text-[11px] text-[var(--bh-muted)]">
+                          {tEditor("inspector.comments_enabled_hint")}
+                        </p>
+                      </div>
+                      <Switch
+                        aria-label={tEditor("inspector.comments_enabled_label")}
+                        isSelected={commentsEnabled}
+                        isDisabled={isSaving}
+                        onChange={setCommentsEnabled}
+                      >
+                        <Switch.Content>
+                          <Switch.Control>
+                            <Switch.Thumb />
+                          </Switch.Control>
+                        </Switch.Content>
+                      </Switch>
+                    </div>
+                    <div className="flex items-center justify-between gap-3">
+                      <div className="min-w-0">
+                        <p className="text-xs font-medium text-[var(--bh-ink-2)]">
+                          {tEditor("inspector.reactions_enabled_label")}
+                        </p>
+                        <p className="mt-0.5 text-[11px] text-[var(--bh-muted)]">
+                          {tEditor("inspector.reactions_enabled_hint")}
+                        </p>
+                      </div>
+                      <Switch
+                        aria-label={tEditor("inspector.reactions_enabled_label")}
+                        isSelected={reactionsEnabled}
+                        isDisabled={isSaving}
+                        onChange={setReactionsEnabled}
+                      >
+                        <Switch.Content>
+                          <Switch.Control>
+                            <Switch.Thumb />
+                          </Switch.Control>
+                        </Switch.Content>
+                      </Switch>
+                    </div>
                   </div>
 
                   {/* Post Timestamps Metadata */}

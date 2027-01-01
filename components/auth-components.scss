@@ -1,5 +1,29 @@
 @reference "../app/[locale]/globals.css";
 
-.auto-hidden {
-  @apply opacity-0 hover:opacity-100 transition duration-300;
+.uniiem-signin-btn {
+  @apply inline-flex cursor-pointer items-center justify-center gap-2 rounded-lg border font-medium transition-colors select-none;
+  border-color: var(--bh-line-strong);
+  background-color: var(--bh-surface);
+  color: var(--bh-ink);
+
+  &:hover:not(:disabled) {
+    border-color: var(--bh-ink);
+    background-color: var(--bh-subtle);
+  }
+
+  &:focus-visible {
+    outline: 1.5px solid var(--bh-ink);
+    outline-offset: 2px;
+  }
+
+  &:disabled {
+    cursor: wait;
+    opacity: 0.6;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .uniiem-signin-btn {
+    transition: none;
+  }
 }

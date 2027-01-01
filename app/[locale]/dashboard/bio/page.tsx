@@ -1,5 +1,6 @@
 import { redirect } from "next/navigation";
 import { getTranslations } from "next-intl/server";
+import { requireAdminPage } from "@/lib/auth-guards";
 import { resolveHomeBioLocale } from "@/lib/bio";
 import { getAdminHomeBio } from "@/lib/bio-store";
 import { renderPostMarkdown } from "@/lib/md2html";
@@ -10,6 +11,7 @@ export async function generateMetadata() {
 }
 
 export default async function Page({ params }: { params: Promise<{ locale: string }> }) {
+  await requireAdminPage("/");
   const { locale } = await params;
   const bio = await getAdminHomeBio();
   if (!bio) redirect("/");

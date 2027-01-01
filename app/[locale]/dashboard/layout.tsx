@@ -1,14 +1,9 @@
 import { ReactNode } from "react";
-import { redirect } from "next/navigation";
-import { auth } from "@/auth";
+import { requireAdminPage } from "@/lib/auth-guards";
 import { DashboardShell } from "@/components/dashboard/DashboardShell";
 
 export default async function DashboardLayout({ children }: { children: ReactNode }) {
-  const session = await auth();
-
-  if (!session) {
-    redirect("/");
-  }
+  const session = await requireAdminPage("/");
 
   const user = {
     name: session.user?.name ?? null,

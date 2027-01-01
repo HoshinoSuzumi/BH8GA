@@ -1,29 +1,20 @@
-import { createKysely } from "@vercel/postgres-kysely";
+import "server-only";
+
 import { sql } from "kysely";
 import { unstable_cache } from "next/cache";
-import { auth } from "@/auth";
-import type { DB } from "@/types/database";
 import { getAtmosphereConfig, sanitizeAtmosphere, type AtmosphereConfig } from "@/lib/atmosphere";
+import { getSession, isAdminSession, requireAdmin } from "@/lib/auth-guards";
+import { getDb, hasDatabaseConfig } from "@/lib/db";
 
 export const ATMOSPHERE_CACHE_TAG = "site-atmosphere";
 const ATMOSPHERE_KEY = "atmosphere";
-
-let db: ReturnType<typeof createKysely<DB>> | undefined;
-
-function settingsDB() {
-  return (db ??= createKysely<DB>());
-}
-
-function hasDatabaseConfig(): boolean {
-  return Boolean(process.env.POSTGRES_URL || process.env.DATABASE_URL);
-}
 
 async function readAtmosphereFromDB(): Promise<AtmosphereConfig> {
   if (!hasDatabaseConfig()) {
     return getAtmosphereConfig();
   }
   try {
-    const row = await settingsDB()
+    const row = await getDb()
       .selectFrom("ga_site_settings")
       .select("value")
       .where("key", "=", ATMOSPHERE_KEY)
@@ -51,13 +42,14 @@ export async function getStoredAtmosphere(): Promise<AtmosphereConfig> {
 }
 
 export async function getAdminAtmosphere(): Promise<AtmosphereConfig | null> {
-  if (!(await auth())?.user) return null;
+  if (!isAdminSession(await getSession())) return null;
   return readAtmosphereFromDB();
 }
 
 export async function saveAtmosphereConfig(next: AtmosphereConfig): Promise<AtmosphereConfig> {
+  await requireAdmin();
   const clean = sanitizeAtmosphere(next);
-  const database = settingsDB();
+  const database = getDb();
 
   await sql`
     CREATE TABLE IF NOT EXISTS public.ga_site_settings (

@@ -1,7 +1,7 @@
 "use server";
 
 import { revalidatePath, revalidateTag } from "next/cache";
-import { auth } from "@/auth";
+import { getSession, isAdminSession } from "@/lib/auth-guards";
 import { HOME_BIO_MAX_LENGTH, normalizeBioMarkdown, type HomeBioConfig } from "@/lib/bio";
 import { HOME_BIO_CACHE_TAG, resetHomeBioConfig, saveHomeBioConfig } from "@/lib/bio-store";
 
@@ -22,7 +22,7 @@ function revalidateHomeBioCache() {
 }
 
 export async function saveHomeBioAction(next: HomeBioConfig): Promise<HomeBioActionResult> {
-  if (!(await auth())?.user) {
+  if (!isAdminSession(await getSession())) {
     return { ok: false, error: "unauthorized" };
   }
 
@@ -43,7 +43,7 @@ export async function saveHomeBioAction(next: HomeBioConfig): Promise<HomeBioAct
 }
 
 export async function resetHomeBioAction(): Promise<HomeBioActionResult> {
-  if (!(await auth())?.user) {
+  if (!isAdminSession(await getSession())) {
     return { ok: false, error: "unauthorized" };
   }
 

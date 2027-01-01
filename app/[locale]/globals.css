@@ -92,6 +92,7 @@
     background-color: var(--bh-bg);
     color: var(--bh-ink);
     overflow-y: scroll;
+    scrollbar-gutter: stable;
     scroll-behavior: auto; /* Lenis handles desktop smooth scroll */
   }
 
@@ -105,6 +106,24 @@
     background-color: var(--bh-selection-bg);
     color: inherit;
   }
+}
+
+/* Suppress spurious focus outlines/rings on non-text interactive elements unless
+   the user is actively navigating by keyboard (Tab / Arrows), avoiding leftover
+   borders after mouse-closing HeroUI popovers or pressing Alt / OS shortcuts. */
+html:not([data-keyboard-nav="true"])
+  :is(:focus-visible, [data-focus-visible="true"]):not(
+    input:not([type="button"], [type="submit"], [type="reset"], [type="checkbox"], [type="radio"]),
+    textarea,
+    select,
+    [contenteditable="true"],
+    .input,
+    .textarea,
+    .input-group
+  ) {
+  outline: none !important;
+  --tw-ring-shadow: 0 0 #0000 !important;
+  --tw-ring-offset-shadow: 0 0 #0000 !important;
 }
 
 /* Permanent, low-contrast, theme-aware page scrollbar (zero layout shift across routes) */

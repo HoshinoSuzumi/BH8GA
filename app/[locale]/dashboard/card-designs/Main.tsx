@@ -375,7 +375,7 @@ export default function Main() {
               >
                 <TablerDotsVertical className="text-lg text-[var(--bh-muted)]" />
               </Button>
-              <Dropdown.Popover className="min-w-[200px]">
+              <Dropdown.Popover isNonModal className="min-w-[200px]">
                 <Dropdown.Menu
                   aria-label={t("row_actions", { name: item.name })}
                   onAction={(key) => void onAction(key, item)}

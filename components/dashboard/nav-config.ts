@@ -7,10 +7,14 @@ import TablerMailFast from "@/components/Icons/TablerMailFast";
 import TablerCards from "@/components/Icons/TablerCards";
 import TablerArrowsExchange from "@/components/Icons/TablerArrowsExchange";
 import TablerSnowflake from "@/components/Icons/TablerSnowflake";
+import TablerMessageCircle from "@/components/Icons/TablerMessageCircle";
+import TablerUsers from "@/components/Icons/TablerUsers";
 
 export type NavItemId =
   | "overview"
   | "posts"
+  | "comments"
+  | "users"
   | "projects"
   | "bio"
   | "send_card"
@@ -18,7 +22,7 @@ export type NavItemId =
   | "exchanges"
   | "atmosphere";
 
-export type NavGroupId = "overview" | "content" | "cards" | "system";
+export type NavGroupId = "overview" | "content" | "community" | "cards" | "system";
 
 export type DashboardNavItem = {
   id: NavItemId;
@@ -75,6 +79,35 @@ export const DASHBOARD_NAV_GROUPS: readonly DashboardNavGroup[] = [
           "首页",
           "关于",
         ],
+      },
+    ],
+  },
+  {
+    id: "community",
+    items: [
+      {
+        id: "comments",
+        href: "/dashboard/comments",
+        icon: TablerMessageCircle,
+        keywords: [
+          "comments",
+          "moderation",
+          "discussion",
+          "reactions",
+          "hide",
+          "delete",
+          "评论",
+          "留言",
+          "互动",
+          "隐藏",
+          "审核",
+        ],
+      },
+      {
+        id: "users",
+        href: "/dashboard/users",
+        icon: TablerUsers,
+        keywords: ["users", "members", "accounts", "uniiem", "用户", "成员", "账号"],
       },
     ],
   },

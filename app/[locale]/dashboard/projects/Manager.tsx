@@ -409,7 +409,7 @@ export default function Manager({ projects, mutate }: Props) {
                           >
                             <TablerDotsVertical className="text-lg text-[var(--bh-muted)]" />
                           </Button>
-                          <Dropdown.Popover className="min-w-[180px]">
+                          <Dropdown.Popover isNonModal className="min-w-[180px]">
                             <Dropdown.Menu
                               aria-label={label}
                               onAction={(key) =>

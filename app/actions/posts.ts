@@ -1,11 +1,10 @@
 "use server";
 
-import { createKysely } from "@vercel/postgres-kysely";
-import { DB } from "@/types/database";
-import { NewPost, PostRecord, PostUpdate } from "@/app/actions/types";
 import { revalidatePath } from "next/cache";
-import { auth } from "@/auth";
+import { NewPost, PostRecord, PostUpdate } from "@/app/actions/types";
 import dayjs, { DEFAULT_TIME_ZONE } from "@/app/dayjs";
+import { requireAdmin } from "@/lib/auth-guards";
+import { getDb } from "@/lib/db";
 import md2html, { renderPostMarkdown, type RenderedMarkdown } from "@/lib/md2html";
 
 export type Post = {
@@ -15,16 +14,10 @@ export type Post = {
   date: string;
   excerpt: string;
   content: string;
+  commentsEnabled: boolean;
+  reactionsEnabled: boolean;
   external?: boolean;
 };
-
-let database: ReturnType<typeof createKysely<DB>> | undefined;
-
-function getDatabase() {
-  // Defer connection creation until a request so builds do not require live credentials.
-  database ??= createKysely<DB>();
-  return database;
-}
 
 const toPost = (record: PostRecord): Post => ({
   slug: record.slug,
@@ -33,13 +26,15 @@ const toPost = (record: PostRecord): Post => ({
   excerpt: record.excerpt,
   tags: record.tags,
   content: record.content,
+  commentsEnabled: record.comments_enabled ?? true,
+  reactionsEnabled: record.reactions_enabled ?? true,
 });
 
 export const getPublishedSlugs = async () =>
-  getDatabase().selectFrom("ga_posts").select("slug").where("status", "=", "published").execute();
+  getDb().selectFrom("ga_posts").select("slug").where("status", "=", "published").execute();
 
 export const getPublishedPosts = async (limit?: number): Promise<Post[]> => {
-  const query = getDatabase()
+  const query = getDb()
     .selectFrom("ga_posts")
     .selectAll()
     .where("status", "=", "published")
@@ -49,7 +44,7 @@ export const getPublishedPosts = async (limit?: number): Promise<Post[]> => {
 };
 
 export const getPublishedPostBySlug = async (slug: string): Promise<Post | null> => {
-  const record = await getDatabase()
+  const record = await getDb()
     .selectFrom("ga_posts")
     .selectAll()
     .where("slug", "=", slug)
@@ -59,19 +54,13 @@ export const getPublishedPostBySlug = async (slug: string): Promise<Post | null>
 };
 
 export const getAllPosts = async (): Promise<PostRecord[]> => {
-  return await getDatabase()
-    .selectFrom("ga_posts")
-    .selectAll()
-    .orderBy("update_at", "desc")
-    .execute();
+  await requireAdmin();
+  return await getDb().selectFrom("ga_posts").selectAll().orderBy("create_at", "desc").execute();
 };
 
 export const getPostById = async (id: string) => {
-  return await getDatabase()
-    .selectFrom("ga_posts")
-    .selectAll()
-    .where("id", "=", id)
-    .executeTakeFirst();
+  await requireAdmin();
+  return await getDb().selectFrom("ga_posts").selectAll().where("id", "=", id).executeTakeFirst();
 };
 
 function refreshPosts() {
@@ -91,6 +80,7 @@ function normalizeDate(value: unknown, field: string): Date | undefined {
 }
 
 export const createPost = async (post: NewPost) => {
+  await requireAdmin();
   const create_at = normalizeDate(post.create_at, "create_at");
   const values: NewPost = { ...post };
   if (create_at) {
@@ -98,16 +88,17 @@ export const createPost = async (post: NewPost) => {
   } else {
     delete values.create_at;
   }
-  const result = await getDatabase()
+  const result = await getDb()
     .insertInto("ga_posts")
     .values(values)
     .returning("id")
     .executeTakeFirstOrThrow();
   refreshPosts();
-  return result;
+  return { id: result.id };
 };
 
 export const updatePost = async (id: string, post: PostUpdate) => {
+  await requireAdmin();
   const create_at = normalizeDate(post.create_at, "create_at");
   const values: PostUpdate = { ...post, update_at: new Date() };
   if (create_at) {
@@ -115,17 +106,14 @@ export const updatePost = async (id: string, post: PostUpdate) => {
   } else {
     delete values.create_at;
   }
-  const result = await getDatabase()
-    .updateTable("ga_posts")
-    .set(values)
-    .where("id", "=", id)
-    .execute();
+  await getDb().updateTable("ga_posts").set(values).where("id", "=", id).execute();
   refreshPosts();
-  return result;
+  return { ok: true as const };
 };
 
 export const setPostStatus = async (id: string, status: string) => {
-  const result = await getDatabase()
+  await requireAdmin();
+  await getDb()
     .updateTable("ga_posts")
     .set({
       status,
@@ -135,27 +123,42 @@ export const setPostStatus = async (id: string, status: string) => {
     .where("id", "=", id)
     .execute();
   refreshPosts();
-  return result;
+  return { ok: true as const };
+};
+
+export const setPostEngagement = async (
+  id: string,
+  settings: { comments_enabled?: boolean; reactions_enabled?: boolean },
+) => {
+  await requireAdmin();
+  const patch: PostUpdate = {};
+  if (typeof settings.comments_enabled === "boolean") {
+    patch.comments_enabled = settings.comments_enabled;
+  }
+  if (typeof settings.reactions_enabled === "boolean") {
+    patch.reactions_enabled = settings.reactions_enabled;
+  }
+  if (Object.keys(patch).length === 0) {
+    return { ok: true as const };
+  }
+  await getDb().updateTable("ga_posts").set(patch).where("id", "=", id).execute();
+  refreshPosts();
+  return { ok: true as const };
 };
 
 export const deletePost = async (id: string) => {
-  const result = await getDatabase().deleteFrom("ga_posts").where("id", "=", id).execute();
+  await requireAdmin();
+  await getDb().deleteFrom("ga_posts").where("id", "=", id).execute();
   refreshPosts();
-  return result;
+  return { ok: true as const };
 };
 
 export const renderMarkdown = async (markdown: string) => {
-  const session = await auth();
-  if (!session) {
-    throw new Error("Unauthorized");
-  }
+  await requireAdmin();
   return md2html(markdown);
 };
 
 export const renderPostPreview = async (markdown: string): Promise<RenderedMarkdown> => {
-  const session = await auth();
-  if (!session) {
-    throw new Error("Unauthorized");
-  }
+  await requireAdmin();
   return renderPostMarkdown(markdown);
 };

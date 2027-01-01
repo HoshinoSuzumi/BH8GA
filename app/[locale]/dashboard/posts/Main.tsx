@@ -5,7 +5,7 @@ import { AlertDialog, Button, Input, Label, Spinner, Table, TextField } from "@h
 import useSWR from "swr";
 import { useTranslations } from "next-intl";
 import { Link } from "@/navigation";
-import { deletePost, getAllPosts, setPostStatus } from "@/app/actions/posts";
+import { deletePost, getAllPosts, setPostEngagement, setPostStatus } from "@/app/actions/posts";
 import { PostRecord } from "@/app/actions/types";
 import dayjs, { DEFAULT_TIME_ZONE } from "@/app/dayjs";
 import { DashboardPageHeader } from "@/components/dashboard/DashboardPageHeader";
@@ -17,18 +17,39 @@ import TablerTrash from "@/components/Icons/TablerTrash";
 import TablerPlay from "@/components/Icons/TablerPlay";
 import TablerPause from "@/components/Icons/TablerPause";
 import TablerArrowUpRight from "@/components/Icons/TablerArrowUpRight";
+import TablerHeart from "@/components/Icons/TablerHeart";
+import TablerHeartOff from "@/components/Icons/TablerHeartOff";
+import TablerMessageCircle from "@/components/Icons/TablerMessageCircle";
+import TablerMessageCircleOff from "@/components/Icons/TablerMessageCircleOff";
 import TablerX from "@/components/Icons/TablerX";
 
 type StatusFilter = "all" | "published" | "draft";
-type ColumnKey = "title" | "status" | "created_at" | "updated_at" | "actions";
+type ColumnKey = "title" | "status" | "engagement" | "created_at" | "updated_at" | "actions";
 
 export default function Main() {
   const t = useTranslations("dash.posts");
   const [query, setQuery] = useState("");
   const [statusFilter, setStatusFilter] = useState<StatusFilter>("all");
-  const [busyId, setBusyId] = useState<string | null>(null);
+  const [busyKeys, setBusyKeys] = useState<ReadonlySet<string>>(() => new Set());
   const [deleting, setDeleting] = useState<PostRecord | null>(null);
   const [error, setError] = useState<string | null>(null);
+
+  const addBusyKey = (key: string) => {
+    setBusyKeys((prev) => {
+      const next = new Set(prev);
+      next.add(key);
+      return next;
+    });
+  };
+
+  const removeBusyKey = (key: string) => {
+    setBusyKeys((prev) => {
+      if (!prev.has(key)) return prev;
+      const next = new Set(prev);
+      next.delete(key);
+      return next;
+    });
+  };
 
   const {
     data,
@@ -50,6 +71,7 @@ export default function Main() {
   const columns: { key: ColumnKey; title: string; className?: string }[] = [
     { key: "title", title: t("title") },
     { key: "status", title: t("status") },
+    { key: "engagement", title: t("engagement"), className: "hidden md:table-cell" },
     { key: "created_at", title: t("created_at"), className: "hidden lg:table-cell" },
     { key: "updated_at", title: t("updated_at"), className: "hidden sm:table-cell" },
     { key: "actions", title: t("actions"), className: "text-right" },
@@ -69,37 +91,69 @@ export default function Main() {
   }, [data, query, statusFilter]);
 
   const toggleStatus = async (post: PostRecord) => {
-    if (busyId) return;
+    if (busyKeys.has(post.id)) return;
     setError(null);
-    setBusyId(post.id);
+    addBusyKey(post.id);
     try {
       await setPostStatus(post.id, post.status === "published" ? "draft" : "published");
       await mutate();
     } catch {
       setError(t("request_failed"));
     } finally {
-      setBusyId(null);
+      removeBusyKey(post.id);
+    }
+  };
+
+  const toggleEngagement = async (
+    post: PostRecord,
+    field: "comments_enabled" | "reactions_enabled",
+  ) => {
+    const key = `${post.id}:${field}`;
+    if (busyKeys.has(key) || busyKeys.has(post.id)) return;
+    const nextValue = !(post[field] ?? true);
+    setError(null);
+    addBusyKey(key);
+    try {
+      await mutate(
+        async () => {
+          await setPostEngagement(post.id, { [field]: nextValue });
+          return getAllPosts();
+        },
+        {
+          optimisticData: (current) =>
+            (current ?? []).map((item) =>
+              item.id === post.id ? { ...item, [field]: nextValue } : item,
+            ),
+          rollbackOnError: true,
+          revalidate: false,
+        },
+      );
+    } catch {
+      setError(t("request_failed"));
+    } finally {
+      removeBusyKey(key);
     }
   };
 
   const confirmDelete = async () => {
-    if (!deleting || busyId) return;
+    if (!deleting || busyKeys.has(deleting.id)) return;
+    const targetId = deleting.id;
     setError(null);
-    setBusyId(deleting.id);
+    addBusyKey(targetId);
     try {
-      await deletePost(deleting.id);
+      await deletePost(targetId);
       setDeleting(null);
       await mutate();
     } catch {
       setError(t("request_failed"));
     } finally {
-      setBusyId(null);
+      removeBusyKey(targetId);
     }
   };
 
   const renderCell = (post: PostRecord, key: ColumnKey) => {
     const isPublished = post.status === "published";
-    const isRowBusy = busyId === post.id;
+    const isRowBusy = busyKeys.has(post.id);
 
     switch (key) {
       case "title":
@@ -143,6 +197,58 @@ export default function Main() {
             {isPublished ? t("published") : t("draft")}
           </span>
         );
+      case "engagement": {
+        const commentsOn = post.comments_enabled ?? true;
+        const reactionsOn = post.reactions_enabled ?? true;
+        const commentsLabel = commentsOn ? t("comments_on") : t("comments_off");
+        const reactionsLabel = reactionsOn ? t("reactions_on") : t("reactions_off");
+        const commentsBusy = isRowBusy || busyKeys.has(`${post.id}:comments_enabled`);
+        const reactionsBusy = isRowBusy || busyKeys.has(`${post.id}:reactions_enabled`);
+        return (
+          <div className="flex items-center gap-1.5">
+            <button
+              type="button"
+              aria-pressed={commentsOn}
+              aria-label={`${post.title}: ${commentsLabel}`}
+              title={commentsLabel}
+              disabled={commentsBusy}
+              onClick={() => void toggleEngagement(post, "comments_enabled")}
+              className={`inline-flex h-7 cursor-pointer items-center gap-1 rounded-full border px-2 text-[11px] font-medium transition-colors disabled:cursor-not-allowed disabled:opacity-50 ${
+                commentsOn
+                  ? "border-[var(--bh-line-strong)] bg-[var(--bh-subtle)] text-[var(--bh-ink-2)] hover:border-[var(--bh-ink)]/50 hover:text-[var(--bh-ink)]"
+                  : "border-dashed border-[var(--bh-line)] bg-transparent text-[var(--bh-muted)]/75 hover:border-[var(--bh-line-strong)] hover:text-[var(--bh-ink-2)]"
+              }`}
+            >
+              {commentsOn ? (
+                <TablerMessageCircle aria-hidden="true" className="size-[13px] shrink-0" />
+              ) : (
+                <TablerMessageCircleOff aria-hidden="true" className="size-[13px] shrink-0" />
+              )}
+              <span>{t("comments_short")}</span>
+            </button>
+            <button
+              type="button"
+              aria-pressed={reactionsOn}
+              aria-label={`${post.title}: ${reactionsLabel}`}
+              title={reactionsLabel}
+              disabled={reactionsBusy}
+              onClick={() => void toggleEngagement(post, "reactions_enabled")}
+              className={`inline-flex h-7 cursor-pointer items-center gap-1 rounded-full border px-2 text-[11px] font-medium transition-colors disabled:cursor-not-allowed disabled:opacity-50 ${
+                reactionsOn
+                  ? "border-[var(--bh-line-strong)] bg-[var(--bh-subtle)] text-[var(--bh-ink-2)] hover:border-[var(--bh-ink)]/50 hover:text-[var(--bh-ink)]"
+                  : "border-dashed border-[var(--bh-line)] bg-transparent text-[var(--bh-muted)]/75 hover:border-[var(--bh-line-strong)] hover:text-[var(--bh-ink-2)]"
+              }`}
+            >
+              {reactionsOn ? (
+                <TablerHeart aria-hidden="true" className="size-[13px] shrink-0" />
+              ) : (
+                <TablerHeartOff aria-hidden="true" className="size-[13px] shrink-0" />
+              )}
+              <span>{t("reactions_short")}</span>
+            </button>
+          </div>
+        );
+      }
       case "created_at":
         return (
           <span className="text-xs tabular-nums text-[var(--bh-muted)]">
@@ -181,7 +287,7 @@ export default function Main() {
             <Button
               size="sm"
               variant="ghost"
-              isDisabled={Boolean(busyId)}
+              isDisabled={isRowBusy}
               isPending={isRowBusy}
               className="h-8 text-xs text-[var(--bh-item)] hover:text-[var(--bh-item-hover)]"
               onPress={() => void toggleStatus(post)}
@@ -201,7 +307,7 @@ export default function Main() {
               isIconOnly
               size="sm"
               variant="ghost"
-              isDisabled={Boolean(busyId)}
+              isDisabled={isRowBusy}
               onPress={() => {
                 setError(null);
                 setDeleting(post);
@@ -291,7 +397,6 @@ export default function Main() {
               ))}
             </Table.Header>
             <Table.Body
-              items={items}
               renderEmptyState={() => (
                 <div className="flex h-36 items-center justify-center">
                   {isLoading ? (
@@ -302,7 +407,7 @@ export default function Main() {
                 </div>
               )}
             >
-              {(item) => (
+              {items.map((item) => (
                 <Table.Row id={item.id} key={item.id}>
                   {columns.map((column) => (
                     <Table.Cell
@@ -313,7 +418,7 @@ export default function Main() {
                     </Table.Cell>
                   ))}
                 </Table.Row>
-              )}
+              ))}
             </Table.Body>
           </Table.Content>
         </Table.ScrollContainer>
@@ -324,7 +429,7 @@ export default function Main() {
           <AlertDialog.Backdrop
             isOpen
             onOpenChange={(open) => {
-              if (!open && !busyId) {
+              if (!open && !busyKeys.has(deleting.id)) {
                 setDeleting(null);
                 setError(null);
               }
@@ -346,12 +451,12 @@ export default function Main() {
                   )}
                 </AlertDialog.Body>
                 <AlertDialog.Footer>
-                  <Button slot="close" variant="secondary" isDisabled={Boolean(busyId)}>
+                  <Button slot="close" variant="secondary" isDisabled={busyKeys.has(deleting.id)}>
                     {t("cancel")}
                   </Button>
                   <Button
                     variant="danger"
-                    isPending={busyId === deleting.id}
+                    isPending={busyKeys.has(deleting.id)}
                     onPress={() => void confirmDelete()}
                   >
                     {t("delete")}

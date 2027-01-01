@@ -1,0 +1,29 @@
+import type { SVGProps } from "react";
+
+export function TablerCoffee({
+  filled = false,
+  ...props
+}: SVGProps<SVGSVGElement> & { filled?: boolean }) {
+  return (
+    <svg xmlns="http://www.w3.org/2000/svg" width="1em" height="1em" viewBox="0 0 24 24" {...props}>
+      <g
+        fill="none"
+        stroke="currentColor"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        strokeWidth="1.8"
+      >
+        <path
+          fill={filled ? "currentColor" : "none"}
+          fillOpacity={filled ? 0.16 : undefined}
+          d="M3 10h14v5a6 6 0 0 1 -6 6h-2a6 6 0 0 1 -6 -6v-5z"
+        />
+        <path d="M8 3a2.4 2.4 0 0 0 -1 2a2.4 2.4 0 0 0 1 2" />
+        <path d="M12 3a2.4 2.4 0 0 0 -1 2a2.4 2.4 0 0 0 1 2" />
+        <path d="M16.746 16.726a3 3 0 1 0 .252 -5.555" />
+      </g>
+    </svg>
+  );
+}
+
+export default TablerCoffee;

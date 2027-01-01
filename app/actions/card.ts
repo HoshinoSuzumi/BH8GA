@@ -1,51 +1,54 @@
-"use server";
+import "server-only";
 
-import { createKysely } from "@vercel/postgres-kysely";
-import { DB } from "@/types/database";
 import { CardDesign, CardDesignUpdate, NewCardDesign } from "@/app/actions/types";
+import { requireAdmin } from "@/lib/auth-guards";
+import { getDb } from "@/lib/db";
 
-let database: ReturnType<typeof createKysely<DB>> | undefined;
-
-function getDatabase() {
-  // Defer connection creation until a request so builds do not require live credentials.
-  database ??= createKysely<DB>();
-  return database;
-}
-
-export const newCardDesign = async (design: NewCardDesign) => {
-  return await getDatabase().insertInto("ga_card_designs").values(design).execute();
-};
-
+/**
+ * Public read: returns only non-disabled card designs for gallery / homepage display.
+ */
 export const fetchCardDesigns = async () => {
-  return await getDatabase()
+  return await getDb()
     .selectFrom("ga_card_designs")
     .selectAll()
+    .where("status", "!=", "disabled")
     .orderBy("no", "asc")
     .execute();
 };
 
+/**
+ * Admin read: returns all card designs including disabled items.
+ */
+export const fetchAllCardDesigns = async () => {
+  await requireAdmin();
+  return await getDb().selectFrom("ga_card_designs").selectAll().orderBy("no", "asc").execute();
+};
+
 export const fetchCardDesign = async (id: CardDesign["id"]) => {
-  return await getDatabase()
+  await requireAdmin();
+  return await getDb()
     .selectFrom("ga_card_designs")
     .selectAll()
     .where("id", "=", id)
     .executeTakeFirst();
 };
 
+export const newCardDesign = async (design: NewCardDesign) => {
+  await requireAdmin();
+  return await getDb().insertInto("ga_card_designs").values(design).execute();
+};
+
 export const updateCardDesign = async (id: CardDesign["id"], design: CardDesignUpdate) => {
-  console.log("updateCardDesign", id, design);
-  return await getDatabase()
-    .updateTable("ga_card_designs")
-    .set(design)
-    .where("id", "=", id)
-    .execute();
+  await requireAdmin();
+  return await getDb().updateTable("ga_card_designs").set(design).where("id", "=", id).execute();
 };
 
 export const changeCardDesignStatus = async (
   id: CardDesign["id"],
   status: CardDesign["status"],
 ) => {
-  return await getDatabase()
+  await requireAdmin();
+  return await getDb()
     .updateTable("ga_card_designs")
     .set({ status })
     .where("id", "=", id)
@@ -53,5 +56,6 @@ export const changeCardDesignStatus = async (
 };
 
 export const deleteCardDesign = async (id: CardDesign["id"]) => {
-  return await getDatabase().deleteFrom("ga_card_designs").where("id", "=", id).execute();
+  await requireAdmin();
+  return await getDb().deleteFrom("ga_card_designs").where("id", "=", id).execute();
 };

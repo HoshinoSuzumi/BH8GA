@@ -1,9 +1,11 @@
 import { getTranslations } from "next-intl/server";
 import { Link } from "@/navigation";
 import { getAllPosts } from "@/app/actions/posts";
-import { fetchCardDesigns } from "@/app/actions/card";
+import { fetchAllCardDesigns } from "@/app/actions/card";
+import { requireAdminPage } from "@/lib/auth-guards";
 import { adminProjects } from "@/lib/project-store";
 import { getAdminAtmosphere } from "@/lib/atmosphere-store";
+import { getAdminCommunitySummary } from "@/lib/admin-community-store";
 import dayjs, { DEFAULT_TIME_ZONE } from "@/app/dayjs";
 import { DashboardPageHeader } from "@/components/dashboard/DashboardPageHeader";
 import TablerArticle from "@/components/Icons/TablerArticle";
@@ -13,6 +15,8 @@ import TablerMailFast from "@/components/Icons/TablerMailFast";
 import TablerCards from "@/components/Icons/TablerCards";
 import TablerArrowsExchange from "@/components/Icons/TablerArrowsExchange";
 import TablerSnowflake from "@/components/Icons/TablerSnowflake";
+import TablerMessageCircle from "@/components/Icons/TablerMessageCircle";
+import TablerUsers from "@/components/Icons/TablerUsers";
 import TablerPlus from "@/components/Icons/TablerPlus";
 import TablerArrowUpRight from "@/components/Icons/TablerArrowUpRight";
 import TablerArrowRight from "@/components/Icons/TablerArrowRight";
@@ -22,14 +26,18 @@ export async function generateMetadata() {
 }
 
 export default async function Page() {
-  const [t, tPosts, postsRes, projectsRes, cardsRes, atmosphereRes] = await Promise.all([
-    getTranslations("dash.overview"),
-    getTranslations("dash.posts"),
-    getAllPosts().catch(() => null),
-    adminProjects().catch(() => null),
-    fetchCardDesigns().catch(() => null),
-    getAdminAtmosphere().catch(() => null),
-  ]);
+  await requireAdminPage("/");
+
+  const [t, tPosts, postsRes, projectsRes, cardsRes, atmosphereRes, communityRes] =
+    await Promise.all([
+      getTranslations("dash.overview"),
+      getTranslations("dash.posts"),
+      getAllPosts().catch(() => null),
+      adminProjects().catch(() => null),
+      fetchAllCardDesigns().catch(() => null),
+      getAdminAtmosphere().catch(() => null),
+      getAdminCommunitySummary().catch(() => null),
+    ]);
 
   const posts = postsRes ?? [];
   const publishedPosts = posts.filter((p) => p.status === "published").length;
@@ -61,6 +69,20 @@ export default async function Page() {
       description: t("posts.description"),
       badge: postsRes ? String(posts.length) : undefined,
       icon: TablerArticle,
+    },
+    {
+      href: "/dashboard/comments",
+      title: t("comments.title"),
+      description: t("comments.description"),
+      badge: communityRes ? String(communityRes.totalComments) : undefined,
+      icon: TablerMessageCircle,
+    },
+    {
+      href: "/dashboard/users",
+      title: t("users.title"),
+      description: t("users.description"),
+      badge: communityRes ? String(communityRes.totalUsers) : undefined,
+      icon: TablerUsers,
     },
     {
       href: "/dashboard/projects",

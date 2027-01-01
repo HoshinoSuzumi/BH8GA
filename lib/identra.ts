@@ -21,6 +21,7 @@ import {
   type IdentraIdentity,
 } from "@uniiem/identra/oidc";
 import type { OIDCConfig } from "next-auth/providers";
+import type { UserRole } from "@/types/next-auth";
 
 const VALID_CLIENT_AUTH_METHODS: ReadonlySet<ClientAuthMethod> = new Set([
   "client_secret_basic",
@@ -31,6 +32,10 @@ const VALID_CLIENT_AUTH_METHODS: ReadonlySet<ClientAuthMethod> = new Set([
 const VALID_ACR_VALUES: ReadonlySet<OidcAcr> = new Set(Object.values(OIDC_ACR_VALUES));
 
 const LOOPBACK_HOSTS = new Set(["localhost", "127.0.0.1", "[::1]"]);
+const ALLOWED_DEV_AVATAR_HOSTS = new Set(["localhost", "127.0.0.1"]);
+const HAS_CONTROL_OR_BIDI_RE = /[\p{Cc}\u202A-\u202E\u2066-\u2069]/u;
+const STRIP_CONTROL_AND_BIDI_RE = /[\p{Cc}\u202A-\u202E\u2066-\u2069]/gu;
+const MAX_DISPLAY_NAME_LENGTH = 80;
 
 export interface IdentraConfig {
   issuer: string;
@@ -42,8 +47,17 @@ export interface IdentraConfig {
   allowInsecureRequests: boolean;
 }
 
+export interface IdentraAdminClaimInput {
+  subject?: string;
+  email?: string;
+  emailVerified?: boolean;
+  acr?: OidcAcr;
+  mfaVerified?: boolean;
+  authTime?: number;
+}
+
 export type VerifyIdentraSignInResult =
-  | { ok: true; identity: IdentraIdentity }
+  | { ok: true; identity: IdentraIdentity; isAdmin: boolean; role: UserRole }
   | { ok: false; reason: string };
 
 let cachedDiscovery: { key: string; cache: DiscoveryCache } | null = null;
@@ -68,6 +82,27 @@ function isLoopbackHttpUrl(rawUrl: string | undefined): boolean {
   }
 }
 
+function parseBooleanEnv(
+  rawValue: string | undefined,
+  envName: string,
+  defaultValue: boolean,
+): boolean {
+  const normalized = rawValue?.trim().toLowerCase();
+  if (normalized === undefined || normalized === "") {
+    return defaultValue;
+  }
+  if (normalized === "true" || normalized === "1") {
+    return true;
+  }
+  if (normalized === "false" || normalized === "0") {
+    return false;
+  }
+  throw new IdentraConfigError(
+    "INVALID_CONFIG",
+    `${envName} must be "true", "false", "1", or "0".`,
+  );
+}
+
 function formatErrorReason(error: unknown): string {
   if (
     error instanceof IdentraAssuranceError ||
@@ -81,6 +116,63 @@ function formatErrorReason(error: unknown): string {
     return error.name || "UNEXPECTED_ERROR";
   }
   return "UNEXPECTED_ERROR";
+}
+
+export function sanitizeAvatarUrl(rawUrl: string | null | undefined): string | null {
+  if (typeof rawUrl !== "string") {
+    return null;
+  }
+  const trimmed = rawUrl.trim();
+  if (!trimmed || trimmed.length > 2048 || HAS_CONTROL_OR_BIDI_RE.test(trimmed)) {
+    return null;
+  }
+
+  // Relative same-origin path (reject protocol-relative `//` and backslashes)
+  if (trimmed.startsWith("/")) {
+    if (trimmed.startsWith("//") || trimmed.includes("\\")) {
+      return null;
+    }
+    return trimmed;
+  }
+
+  try {
+    const parsed = new URL(trimmed);
+    if (parsed.protocol === "https:") {
+      return parsed.toString();
+    }
+    if (parsed.protocol === "http:" && ALLOWED_DEV_AVATAR_HOSTS.has(parsed.hostname)) {
+      return parsed.toString();
+    }
+  } catch {
+    return null;
+  }
+
+  return null;
+}
+
+export function deriveDisplayName(input: { name?: string | null; email?: string | null }): string {
+  const cleanName = (input.name ?? "")
+    .replace(STRIP_CONTROL_AND_BIDI_RE, "")
+    .replace(/\s+/g, " ")
+    .trim();
+  if (cleanName) {
+    return cleanName.slice(0, MAX_DISPLAY_NAME_LENGTH);
+  }
+
+  // Fallback to email local-part only so the full email address is never exposed publicly as a name.
+  const rawEmail = (input.email ?? "").trim();
+  if (rawEmail) {
+    const atIndex = rawEmail.indexOf("@");
+    const localPart = (atIndex > 0 ? rawEmail.slice(0, atIndex) : rawEmail)
+      .replace(STRIP_CONTROL_AND_BIDI_RE, "")
+      .replace(/\s+/g, " ")
+      .trim();
+    if (localPart) {
+      return localPart.slice(0, MAX_DISPLAY_NAME_LENGTH);
+    }
+  }
+
+  return "Uniiem User";
 }
 
 export function getIdentraConfig(): IdentraConfig {
@@ -152,22 +244,29 @@ export function getIdentraConfig(): IdentraConfig {
   };
 }
 
+/**
+ * Base assurance policy enforced for ALL Uniiem ID users (including regular readers).
+ * `requireEmailVerified` defaults to `false` so unverified regular users can sign in
+ * when email verification is disabled in Uniiem ID center.
+ */
 export function getIdentraAssurancePolicy(): AssurancePolicy {
-  const rawRequireMfa = process.env.IDENTRA_REQUIRE_MFA?.trim().toLowerCase();
-  let requireMfa = false;
-  if (rawRequireMfa === "true" || rawRequireMfa === "1") {
-    requireMfa = true;
-  } else if (
-    rawRequireMfa !== undefined &&
-    rawRequireMfa !== "" &&
-    rawRequireMfa !== "false" &&
-    rawRequireMfa !== "0"
-  ) {
-    throw new IdentraConfigError(
-      "INVALID_CONFIG",
-      'IDENTRA_REQUIRE_MFA must be "true", "false", "1", or "0".',
-    );
-  }
+  const requireEmailVerified = parseBooleanEnv(
+    process.env.IDENTRA_REQUIRE_EMAIL_VERIFIED,
+    "IDENTRA_REQUIRE_EMAIL_VERIFIED",
+    false,
+  );
+
+  return {
+    requireEmailVerified,
+  };
+}
+
+/**
+ * Optional hardened assurance policy enforced ONLY for the single unique administrator,
+ * so enabling MFA/ACR/maxAuthAge hardening never blocks regular commenters.
+ */
+export function getIdentraAdminAssurancePolicy(): AssurancePolicy {
+  const requireMfa = parseBooleanEnv(process.env.IDENTRA_REQUIRE_MFA, "IDENTRA_REQUIRE_MFA", false);
 
   const rawMinAcr = process.env.IDENTRA_MIN_ACR?.trim();
   let minAcr: OidcAcr | undefined;
@@ -201,33 +300,114 @@ export function getIdentraAssurancePolicy(): AssurancePolicy {
   }
 
   return {
-    requireEmailVerified: true,
     requireMfa,
     ...(minAcr !== undefined ? { minAcr } : {}),
     ...(maxAuthAge !== undefined ? { maxAuthAge } : {}),
   };
 }
 
-export function isAuthorizedIdentraAdmin(identity: IdentraIdentity): boolean {
-  const allowedSubs = (process.env.ADMIN_IDENTRA_SUB ?? "")
-    .split(",")
-    .map((entry) => entry.trim())
-    .filter((entry) => entry.length > 0);
+function getConfiguredAdminSub(): string | null {
+  const raw = process.env.ADMIN_IDENTRA_SUB?.trim();
+  if (!raw) {
+    return null;
+  }
+  if (raw.includes(",") || /\s/.test(raw)) {
+    throw new IdentraConfigError(
+      "INVALID_CONFIG",
+      "ADMIN_IDENTRA_SUB must specify a single Uniiem ID subject (single-admin mode).",
+    );
+  }
+  return raw;
+}
 
-  if (allowedSubs.length > 0) {
-    return allowedSubs.includes(identity.subject);
+function matchesConfiguredAdminIdentity(
+  claims: Pick<IdentraAdminClaimInput, "subject" | "email" | "emailVerified">,
+  options?: { warnOnUnverifiedEmailMatch?: boolean },
+): boolean {
+  const adminSub = getConfiguredAdminSub();
+  if (adminSub) {
+    // Strict single-subject mode: ignores ADMIN_EMAIL and works regardless of email_verified.
+    return typeof claims.subject === "string" && claims.subject === adminSub;
   }
 
   const adminEmail = process.env.ADMIN_EMAIL?.trim();
-  if (adminEmail) {
-    return (
-      identity.emailVerified === true &&
-      typeof identity.email === "string" &&
-      identity.email.trim().toLowerCase() === adminEmail.toLowerCase()
-    );
+  if (!adminEmail) {
+    return false;
   }
 
-  return false;
+  const emailMatches =
+    typeof claims.email === "string" &&
+    claims.email.trim().toLowerCase() === adminEmail.toLowerCase();
+  if (!emailMatches) {
+    return false;
+  }
+
+  // Never allow unverified email fallback to grant administrator privileges.
+  if (claims.emailVerified !== true) {
+    if (options?.warnOnUnverifiedEmailMatch) {
+      console.warn(
+        "[auth/uniiem] Sign-in email matched ADMIN_EMAIL, but email_verified is not true; admin role withheld. Configure ADMIN_IDENTRA_SUB or verify the admin email in Uniiem ID.",
+      );
+    }
+    return false;
+  }
+
+  return true;
+}
+
+function assertAdminAssurancePolicyForClaims(claims: IdentraAdminClaimInput): void {
+  const adminPolicy = getIdentraAdminAssurancePolicy();
+  if (
+    !adminPolicy.requireMfa &&
+    adminPolicy.minAcr === undefined &&
+    adminPolicy.maxAuthAge === undefined
+  ) {
+    return;
+  }
+
+  const syntheticIdentity: IdentraIdentity = {
+    issuer: "",
+    subject: claims.subject ?? "",
+    audience: "",
+    amr: [],
+    mfaVerified: claims.mfaVerified === true,
+    ...(claims.acr !== undefined ? { acr: claims.acr } : {}),
+    ...(claims.authTime !== undefined ? { authTime: claims.authTime } : {}),
+    issuedAt: 0,
+    expiresAt: 0,
+  };
+
+  assertAssurancePolicy(syntheticIdentity, adminPolicy, {
+    clockToleranceSeconds: DEFAULT_CLOCK_TOLERANCE_SECONDS,
+  });
+}
+
+/**
+ * Evaluates whether the given verified OIDC / JWT claims belong to the single
+ * unique administrator AND satisfy any configured admin assurance policy.
+ * Always fails closed on invalid config or unmet assurance.
+ */
+export function isAuthorizedIdentraAdminClaims(
+  claims: IdentraAdminClaimInput,
+  options?: { enforceAssurance?: boolean; warnOnUnverifiedEmailMatch?: boolean },
+): boolean {
+  try {
+    if (!matchesConfiguredAdminIdentity(claims, options)) {
+      return false;
+    }
+    if (options?.enforceAssurance !== false) {
+      assertAdminAssurancePolicyForClaims(claims);
+    }
+    return true;
+  } catch (error) {
+    const reason = formatErrorReason(error);
+    console.warn(`[auth/uniiem] Admin authorization check failed closed: ${reason}`);
+    return false;
+  }
+}
+
+export function isAuthorizedIdentraAdmin(identity: IdentraIdentity): boolean {
+  return isAuthorizedIdentraAdminClaims(identity);
 }
 
 export function verifyIdentraSignIn(
@@ -257,12 +437,22 @@ export function verifyIdentraSignIn(
       clockToleranceSeconds: DEFAULT_CLOCK_TOLERANCE_SECONDS,
     });
 
-    if (!isAuthorizedIdentraAdmin(identity)) {
-      console.warn("[auth/uniiem] Sign-in rejected: NOT_AUTHORIZED_ADMIN");
-      return { ok: false, reason: "NOT_AUTHORIZED_ADMIN" };
+    const isAdminIdentity = matchesConfiguredAdminIdentity(identity, {
+      warnOnUnverifiedEmailMatch: true,
+    });
+
+    if (isAdminIdentity) {
+      assertAssurancePolicy(identity, getIdentraAdminAssurancePolicy(), {
+        clockToleranceSeconds: DEFAULT_CLOCK_TOLERANCE_SECONDS,
+      });
     }
 
-    return { ok: true, identity };
+    return {
+      ok: true,
+      identity,
+      isAdmin: isAdminIdentity,
+      role: isAdminIdentity ? "admin" : "user",
+    };
   } catch (error) {
     const reason = formatErrorReason(error);
     console.warn(`[auth/uniiem] Sign-in rejected: ${reason}`);
@@ -298,9 +488,9 @@ export function createUniiemProvider(): OIDCConfig<Record<string, unknown>> {
       const identity = extractIdentraIdentity(rawProfile);
       return {
         id: identity.subject,
-        name: identity.name ?? identity.email ?? null,
+        name: deriveDisplayName(identity),
         email: identity.email ?? null,
-        image: identity.picture ?? null,
+        image: sanitizeAvatarUrl(identity.picture),
         provider: "uniiem",
       };
     },

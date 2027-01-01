@@ -2,10 +2,17 @@ import { handleUpload, type HandleUploadBody } from "@vercel/blob/client";
 import type { NextAuthRequest } from "next-auth";
 import { NextResponse } from "next/server";
 import { auth } from "@/auth";
+import { assertApiAdmin } from "@/lib/auth-guards";
 import { ALLOWED_IMAGE_TYPES, MAX_IMAGE_SIZE } from "@/lib/blob-config";
+import { verifySameOrigin } from "@/lib/request-security";
+
 export function imageUploadHandler(prefix: string) {
   return auth(async function POST(req: NextAuthRequest) {
-    if (!req.auth) return NextResponse.json(null, { status: 401 });
+    const denied = assertApiAdmin(req.auth);
+    if (denied) return denied;
+    if (!verifySameOrigin(req)) {
+      return NextResponse.json({ error: "Cross-origin request rejected" }, { status: 403 });
+    }
 
     try {
       const body = (await req.json()) as HandleUploadBody;

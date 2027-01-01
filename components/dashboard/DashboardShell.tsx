@@ -256,7 +256,7 @@ export function DashboardShell({
           </div>
         )}
       </Dropdown.Trigger>
-      <Dropdown.Popover placement="top start" className="min-w-[228px] font-sans">
+      <Dropdown.Popover isNonModal placement="top start" className="min-w-[228px] font-sans">
         <Dropdown.Menu aria-label={tMenu("account")}>
           <Dropdown.Section>
             <Header>{tMenu("signed_in_as")}</Header>

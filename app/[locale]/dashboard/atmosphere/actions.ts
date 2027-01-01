@@ -1,7 +1,7 @@
 "use server";
 
 import { revalidatePath, revalidateTag } from "next/cache";
-import { auth } from "@/auth";
+import { getSession, isAdminSession } from "@/lib/auth-guards";
 import { sanitizeAtmosphere, type AtmosphereConfig } from "@/lib/atmosphere";
 import { ATMOSPHERE_CACHE_TAG, saveAtmosphereConfig } from "@/lib/atmosphere-store";
 
@@ -10,7 +10,7 @@ export type UpdateAtmosphereResult =
   | { ok: false; error: "unauthorized" | "error" };
 
 export async function updateAtmosphere(next: AtmosphereConfig): Promise<UpdateAtmosphereResult> {
-  if (!(await auth())?.user) {
+  if (!isAdminSession(await getSession())) {
     return { ok: false, error: "unauthorized" };
   }
 
