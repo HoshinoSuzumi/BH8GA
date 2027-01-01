@@ -46,7 +46,13 @@ function detectCodeLanguage(pre: HTMLPreElement): string {
   return "text";
 }
 
-export function PostContentEnhancer({ children }: { children: ReactNode }) {
+export function PostContentEnhancer({
+  children,
+  revision,
+}: {
+  children: ReactNode;
+  revision?: string | number;
+}) {
   const t = useTranslations("home.blog");
   const containerRef = useRef<HTMLDivElement>(null);
   const closeButtonRef = useRef<HTMLButtonElement>(null);
@@ -132,9 +138,26 @@ export function PostContentEnhancer({ children }: { children: ReactNode }) {
       heading.appendChild(anchorButton);
     }
 
-    // 3. Mark non-linked images as keyboard-focusable for lightbox zoom.
+    // 3. Mark non-linked, lightbox-eligible images as keyboard-focusable, and attach fallback on inline badge images.
     const images = container.querySelectorAll<HTMLImageElement>(".post-prose img");
+    const badgeImgErrorHandlers: Array<{ img: HTMLImageElement; listener: () => void }> = [];
+
     for (const img of images) {
+      if (img.dataset.noLightbox === "true" || img.closest(".post-inline-badge")) {
+        const media = img.closest<HTMLElement>(".post-inline-badge__media");
+        if (media) {
+          const markError = () => {
+            media.dataset.imgError = "true";
+          };
+          if (img.complete && img.naturalWidth === 0) {
+            markError();
+          } else {
+            img.addEventListener("error", markError);
+            badgeImgErrorHandlers.push({ img, listener: markError });
+          }
+        }
+        continue;
+      }
       if (img.dataset.enhanced === "true" || img.closest("a")) continue;
       img.dataset.enhanced = "true";
       img.tabIndex = 0;
@@ -193,7 +216,13 @@ export function PostContentEnhancer({ children }: { children: ReactNode }) {
       }
 
       const image = target.closest<HTMLImageElement>(".post-prose img");
-      if (image && container.contains(image) && !image.closest("a")) {
+      if (
+        image &&
+        container.contains(image) &&
+        !image.closest("a") &&
+        image.dataset.noLightbox !== "true" &&
+        !image.closest(".post-inline-badge")
+      ) {
         openImageLightbox(image);
       }
     };
@@ -202,7 +231,14 @@ export function PostContentEnhancer({ children }: { children: ReactNode }) {
       if (event.key !== "Enter" && event.key !== " ") return;
       const target = event.target;
       if (!(target instanceof HTMLImageElement)) return;
-      if (!target.closest(".post-prose") || target.closest("a")) return;
+      if (
+        !target.closest(".post-prose") ||
+        target.closest("a") ||
+        target.dataset.noLightbox === "true" ||
+        target.closest(".post-inline-badge")
+      ) {
+        return;
+      }
 
       event.preventDefault();
       openImageLightbox(target);
@@ -214,12 +250,15 @@ export function PostContentEnhancer({ children }: { children: ReactNode }) {
     return () => {
       container.removeEventListener("click", handleClick);
       container.removeEventListener("keydown", handleKeyDown);
+      for (const { img, listener } of badgeImgErrorHandlers) {
+        img.removeEventListener("error", listener);
+      }
       for (const timerId of activeTimers) {
         window.clearTimeout(timerId);
       }
       activeTimers.clear();
     };
-  }, [copyCodeLabel, copiedLabel, copyLinkLabel]);
+  }, [copyCodeLabel, copiedLabel, copyLinkLabel, revision]);
 
   // Lightbox Esc close, scroll lock (with Lenis sync), and focus management.
   useEffect(() => {

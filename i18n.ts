@@ -5,8 +5,16 @@ export default getRequestConfig(async ({ requestLocale }) => {
   const requested = await requestLocale;
   const locale = requested && locales.includes(requested) ? requested : defaultLocale;
 
+  const [baseMessages, postEditorMessages] = await Promise.all([
+    import(`./intl/${locale}.json`).then((mod) => mod.default),
+    import(`./intl/post-editor.${locale}.json`).then((mod) => mod.default),
+  ]);
+
   return {
     locale,
-    messages: (await import(`./intl/${locale}.json`)).default,
+    messages: {
+      ...baseMessages,
+      postEditor: postEditorMessages,
+    },
   };
 });

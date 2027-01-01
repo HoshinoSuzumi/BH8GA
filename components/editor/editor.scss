@@ -1,0 +1,354 @@
+/* ─── WYSIWYG Canvas & ProseMirror Extensions ─────────────────────────────────────────── */
+
+.bh-wysiwyg-prose {
+  .tiptap {
+    outline: none;
+    min-height: 22rem;
+    caret-color: var(--bh-ink);
+  }
+
+  /* Subtle placeholder on empty paragraph */
+  .tiptap p.is-editor-empty:first-child::before {
+    content: attr(data-placeholder);
+    float: left;
+    height: 0;
+    pointer-events: none;
+    color: var(--bh-muted);
+    opacity: 0.75;
+  }
+
+  /* Remove zoom-in cursor on editable images and show selection outline */
+  .tiptap img {
+    cursor: default;
+
+    &.ProseMirror-selectednode {
+      outline: 2px solid var(--bh-ink);
+      outline-offset: 2px;
+    }
+  }
+
+  /* Horizontal rule selection highlight */
+  .tiptap hr.ProseMirror-selectednode {
+    border-color: var(--bh-ink);
+  }
+
+  /* Editable inline badge pill atom wrapper */
+  .tiptap .bh-inline-badge-node {
+    display: inline;
+
+    .post-inline-badge {
+      cursor: pointer;
+    }
+
+    &.is-selected .post-inline-badge,
+    &.ProseMirror-selectednode .post-inline-badge {
+      outline: 1.5px solid var(--bh-ink);
+      outline-offset: 2px;
+    }
+  }
+
+  /* GFM Task Lists rendered cleanly inside .post-prose */
+  .tiptap ul[data-type="taskList"] {
+    list-style: none;
+    padding-left: 0;
+
+    li {
+      display: flex;
+      align-items: flex-start;
+      gap: 0.55rem;
+      margin-block: 0.35rem;
+
+      > label {
+        flex: 0 0 auto;
+        margin-top: 0.32rem;
+        user-select: none;
+
+        input[type="checkbox"] {
+          margin: 0;
+          cursor: pointer;
+          accent-color: var(--bh-ink);
+        }
+      }
+
+      > div {
+        flex: 1 1 auto;
+        min-width: 0;
+
+        > p {
+          margin-block: 0;
+        }
+      }
+
+      &[data-checked="true"] > div {
+        text-decoration: line-through;
+        color: var(--bh-muted);
+      }
+    }
+  }
+
+  /* Editable GFM Tables — inherits exact .post-prose table typography & hairlines */
+  .tiptap .tableWrapper {
+    overflow-x: auto;
+    margin-block: 1.75rem;
+  }
+
+  .tiptap table {
+    margin-block: 1.75rem;
+
+    th,
+    td {
+      position: relative;
+      min-width: 4rem;
+
+      > p {
+        margin-block: 0;
+      }
+    }
+
+    .selectedCell::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      background-color: var(--bh-signal-soft);
+    }
+  }
+
+  .tiptap .tableWrapper > table {
+    margin-block: 0;
+  }
+
+  /* Editable KaTeX Math nodes (native MathML parity with public posts) */
+  .tiptap .tiptap-mathematics-render {
+    border-radius: 0.25rem;
+    transition:
+      background-color 140ms ease,
+      outline-color 140ms ease;
+
+    &[data-type="inline-math"] {
+      display: inline-block;
+      padding: 0 0.2rem;
+      vertical-align: baseline;
+    }
+
+    &[data-type="block-math"] {
+      display: block;
+      margin-block: 1.5rem;
+      padding: 0.85rem 1rem;
+      border: 1px solid var(--bh-line);
+      background-color: var(--bh-subtle);
+      text-align: center;
+      overflow-x: auto;
+    }
+
+    &.tiptap-mathematics-render--editable {
+      cursor: pointer;
+
+      &:hover {
+        background-color: var(--bh-signal-soft);
+      }
+    }
+
+    &.ProseMirror-selectednode {
+      outline: 1.5px solid var(--bh-ink);
+      outline-offset: 2px;
+    }
+
+    &.inline-math-error,
+    &.block-math-error {
+      font-family: var(--font-mono);
+      font-size: 0.82em;
+      color: var(--danger, #dc2626);
+    }
+  }
+
+  /* CodeBlock NodeView overrides keeping .code-frame 1:1 with frontend */
+  .code-frame__lang-select {
+    appearance: none;
+    background: transparent;
+    border: 0;
+    padding: 0.1rem 1rem 0.1rem 0.15rem;
+    font-family: var(--font-mono);
+    font-size: 0.7rem;
+    color: var(--bh-muted);
+    cursor: pointer;
+    border-radius: 0.2rem;
+    transition: color 140ms ease;
+
+    &:hover,
+    &:focus-visible {
+      color: var(--bh-ink);
+      outline: none;
+    }
+
+    option {
+      background-color: var(--bh-surface);
+      color: var(--bh-ink);
+    }
+  }
+
+  .code-frame pre code {
+    white-space: pre;
+  }
+
+  /* Lowlight syntax colors harmonized to GitHub Light Default (matches Shiki) */
+  .hljs-comment,
+  .hljs-quote {
+    color: #6e7781;
+    font-style: italic;
+  }
+
+  .hljs-keyword,
+  .hljs-selector-tag,
+  .hljs-type,
+  .hljs-meta .hljs-keyword {
+    color: #cf222e;
+  }
+
+  .hljs-string,
+  .hljs-regexp,
+  .hljs-addition,
+  .hljs-attribute,
+  .hljs-meta .hljs-string {
+    color: #0a3069;
+  }
+
+  .hljs-number,
+  .hljs-literal,
+  .hljs-variable,
+  .hljs-template-variable,
+  .hljs-attr,
+  .hljs-symbol,
+  .hljs-bullet {
+    color: #0550ae;
+  }
+
+  .hljs-title,
+  .hljs-section,
+  .hljs-title.function_,
+  .hljs-title.class_ {
+    color: #8250df;
+  }
+
+  .hljs-built_in,
+  .hljs-builtin-name,
+  .hljs-class .hljs-title,
+  .hljs-params {
+    color: #953800;
+  }
+
+  .hljs-name,
+  .hljs-tag {
+    color: #116329;
+  }
+
+  .hljs-deletion {
+    color: #82071e;
+    background-color: #ffebe9;
+  }
+}
+
+/* GitHub Dark Default syntax palette for lowlight in dark mode (matches Shiki) */
+.dark .bh-wysiwyg-prose {
+  .hljs-comment,
+  .hljs-quote {
+    color: #8b949e;
+  }
+
+  .hljs-keyword,
+  .hljs-selector-tag,
+  .hljs-type,
+  .hljs-meta .hljs-keyword {
+    color: #ff7b72;
+  }
+
+  .hljs-string,
+  .hljs-regexp,
+  .hljs-addition,
+  .hljs-attribute,
+  .hljs-meta .hljs-string {
+    color: #a5d6ff;
+  }
+
+  .hljs-number,
+  .hljs-literal,
+  .hljs-variable,
+  .hljs-template-variable,
+  .hljs-attr,
+  .hljs-symbol,
+  .hljs-bullet {
+    color: #79c0ff;
+  }
+
+  .hljs-title,
+  .hljs-section,
+  .hljs-title.function_,
+  .hljs-title.class_ {
+    color: #d2a8ff;
+  }
+
+  .hljs-built_in,
+  .hljs-builtin-name,
+  .hljs-class .hljs-title,
+  .hljs-params {
+    color: #ffa657;
+  }
+
+  .hljs-name,
+  .hljs-tag {
+    color: #7ee787;
+  }
+
+  .hljs-deletion {
+    color: #ffdcd7;
+    background-color: rgba(248, 81, 73, 0.16);
+  }
+}
+
+/* ─── CodeMirror 6 Raw Markdown Source Theme ──────────────────────────────────────────── */
+
+.bh-source-editor {
+  .cm-editor {
+    height: 100%;
+    min-height: 24rem;
+    background: transparent;
+    color: var(--bh-ink);
+    font-size: 0.875rem;
+    outline: none;
+  }
+
+  .cm-scroller {
+    font-family: var(--font-mono);
+    line-height: 1.75;
+    overflow: auto;
+  }
+
+  .cm-content {
+    padding: 1.5rem 1.25rem 6rem;
+    caret-color: var(--bh-ink);
+  }
+
+  .cm-placeholder {
+    color: var(--bh-muted);
+    font-family: var(--font-sans);
+  }
+
+  .cm-line {
+    padding-inline: 0;
+  }
+
+  .cm-cursor,
+  .cm-dropCursor {
+    border-left-color: var(--bh-ink);
+  }
+
+  .cm-selectionBackground,
+  &.cm-focused .cm-selectionBackground,
+  .cm-content ::selection {
+    background-color: var(--bh-selection-bg);
+  }
+
+  .cm-activeLine {
+    background-color: var(--bh-subtle);
+  }
+}

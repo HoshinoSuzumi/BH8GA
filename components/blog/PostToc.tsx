@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { type RefObject, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Lenis from "lenis";
 import { useTranslations } from "next-intl";
 import TablerArrowUp from "@/components/Icons/TablerArrowUp";
@@ -9,12 +9,30 @@ import type { TocHeading } from "@/lib/md2html";
 export type PostTocProps = {
   headings: TocHeading[];
   variant: "desktop" | "mobile";
+  scrollContainerRef?: RefObject<HTMLElement | null>;
+  onSelectHeading?: (id: string) => void;
+  syncUrlHash?: boolean;
 };
 
 const DESKTOP_INDENT_CLASSES = ["pl-3", "pl-5", "pl-7", "pl-9"] as const;
 const MOBILE_INDENT_CLASSES = ["pl-1", "pl-4", "pl-7", "pl-9"] as const;
 
-export function PostToc({ headings, variant }: PostTocProps) {
+function findHeadingElement(id: string, container?: HTMLElement | null): HTMLElement | null {
+  if (container) {
+    const escaped = typeof CSS !== "undefined" && CSS.escape ? CSS.escape(id) : id;
+    const scoped = container.querySelector<HTMLElement>(`#${escaped}`);
+    if (scoped) return scoped;
+  }
+  return document.getElementById(id);
+}
+
+export function PostToc({
+  headings,
+  variant,
+  scrollContainerRef,
+  onSelectHeading,
+  syncUrlHash = true,
+}: PostTocProps) {
   const t = useTranslations("home.blog");
   const [activeId, setActiveId] = useState<string>(headings[0]?.id ?? "");
   const [scrolledDeep, setScrolledDeep] = useState(false);
@@ -28,10 +46,39 @@ export function PostToc({ headings, variant }: PostTocProps) {
   useEffect(() => {
     if (headings.length === 0) return;
 
+    const container = scrollContainerRef?.current ?? null;
     let rafId = 0;
 
     const syncScrollState = () => {
       rafId = 0;
+
+      if (container) {
+        const maxScroll = container.scrollHeight - container.clientHeight;
+        setScrolledDeep(maxScroll > 0 && container.scrollTop / maxScroll > 0.15);
+
+        const nearBottom =
+          container.clientHeight + container.scrollTop >= container.scrollHeight - 24;
+        if (nearBottom) {
+          setActiveId(headings[headings.length - 1].id);
+          return;
+        }
+
+        const containerTop = container.getBoundingClientRect().top;
+        const activationOffset = 96;
+        let currentId = headings[0].id;
+        for (const heading of headings) {
+          const element = findHeadingElement(heading.id, container);
+          if (!element) continue;
+          if (element.getBoundingClientRect().top - containerTop <= activationOffset) {
+            currentId = heading.id;
+          } else {
+            break;
+          }
+        }
+        setActiveId(currentId);
+        return;
+      }
+
       const doc = document.documentElement;
       const maxScroll = doc.scrollHeight - window.innerHeight;
       setScrolledDeep(maxScroll > 0 && window.scrollY / maxScroll > 0.15);
@@ -45,7 +92,7 @@ export function PostToc({ headings, variant }: PostTocProps) {
       const activationOffset = 116;
       let currentId = headings[0].id;
       for (const heading of headings) {
-        const element = document.getElementById(heading.id);
+        const element = findHeadingElement(heading.id, null);
         if (!element) continue;
         if (element.getBoundingClientRect().top <= activationOffset) {
           currentId = heading.id;
@@ -62,40 +109,71 @@ export function PostToc({ headings, variant }: PostTocProps) {
     };
 
     syncScrollState();
-    window.addEventListener("scroll", scheduleSync, { passive: true });
+    const scrollTarget: EventTarget = container ?? window;
+    scrollTarget.addEventListener("scroll", scheduleSync, { passive: true });
     window.addEventListener("resize", scheduleSync, { passive: true });
 
     return () => {
-      window.removeEventListener("scroll", scheduleSync);
+      scrollTarget.removeEventListener("scroll", scheduleSync);
       window.removeEventListener("resize", scheduleSync);
       if (rafId !== 0) {
         window.cancelAnimationFrame(rafId);
       }
     };
-  }, [headings]);
+  }, [headings, scrollContainerRef]);
 
-  const scrollToHeading = useCallback((id: string) => {
-    const target = document.getElementById(id);
-    if (!target) return;
+  const scrollToHeading = useCallback(
+    (id: string) => {
+      setActiveId(id);
+      if (onSelectHeading) {
+        onSelectHeading(id);
+        return;
+      }
 
-    const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    const lenis = Lenis.get(document.documentElement);
+      const container = scrollContainerRef?.current ?? null;
+      const target = findHeadingElement(id, container);
+      if (!target) return;
 
-    if (lenis) {
-      lenis.scrollTo(target, { offset: -88, immediate: reducedMotion });
-    } else {
-      target.scrollIntoView({
-        behavior: reducedMotion ? "auto" : "smooth",
-        block: "start",
-      });
-    }
+      const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
-    window.history.replaceState(null, "", `#${id}`);
-    setActiveId(id);
-  }, []);
+      if (container) {
+        const containerRect = container.getBoundingClientRect();
+        const targetRect = target.getBoundingClientRect();
+        const nextTop = container.scrollTop + (targetRect.top - containerRect.top) - 24;
+        container.scrollTo({
+          top: Math.max(0, nextTop),
+          behavior: reducedMotion ? "auto" : "smooth",
+        });
+        return;
+      }
+
+      const lenis = Lenis.get(document.documentElement);
+
+      if (lenis) {
+        lenis.scrollTo(target, { offset: -88, immediate: reducedMotion });
+      } else {
+        target.scrollIntoView({
+          behavior: reducedMotion ? "auto" : "smooth",
+          block: "start",
+        });
+      }
+
+      if (syncUrlHash) {
+        window.history.replaceState(null, "", `#${id}`);
+      }
+    },
+    [onSelectHeading, scrollContainerRef, syncUrlHash],
+  );
 
   const scrollToTop = useCallback(() => {
     const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const container = scrollContainerRef?.current ?? null;
+
+    if (container) {
+      container.scrollTo({ top: 0, behavior: reducedMotion ? "auto" : "smooth" });
+      return;
+    }
+
     const lenis = Lenis.get(document.documentElement);
 
     if (lenis) {
@@ -103,7 +181,7 @@ export function PostToc({ headings, variant }: PostTocProps) {
     } else {
       window.scrollTo({ top: 0, behavior: reducedMotion ? "auto" : "smooth" });
     }
-  }, []);
+  }, [scrollContainerRef]);
 
   if (headings.length === 0) {
     return null;

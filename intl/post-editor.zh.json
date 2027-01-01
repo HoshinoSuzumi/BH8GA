@@ -1,0 +1,236 @@
+{
+  "modes": {
+    "wysiwyg": "可视化",
+    "split": "分栏预览",
+    "preview": "前台预览",
+    "source": "Markdown"
+  },
+  "status": {
+    "unsaved": "未保存更改",
+    "saving": "保存中…",
+    "saved_at": "已保存于 {time}",
+    "saved": "已保存",
+    "draft": "草稿",
+    "published": "已发布",
+    "uploading_image": "正在上传图片 ({progress}%)…",
+    "upload_complete": "图片已插入",
+    "upload_failed": "图片上传失败，请检查权限或稍后重试",
+    "upload_invalid_type": "仅支持 PNG、JPG、WebP、GIF、AVIF 格式图片",
+    "upload_too_large": "图片大小不能超过 10 MB",
+    "rendering_preview": "正在同步前台渲染…"
+  },
+  "header": {
+    "back": "文章",
+    "outline": "目录大纲",
+    "inspector": "文章设置",
+    "inspector_shortcut": "文章设置 (⌘.)",
+    "save": "保存",
+    "publish": "发布",
+    "unpublish": "撤回草稿",
+    "view_live": "查看线上文章",
+    "untitled": "无标题文章"
+  },
+  "canvas": {
+    "title_placeholder": "输入文章标题…",
+    "excerpt_placeholder": "添加简短摘要（可选，若与正文首段不同将显示在标题下方）…",
+    "body_placeholder": "开始撰写正文，输入 / 打开快捷插入菜单，或直接粘贴、拖入图片…",
+    "source_placeholder": "直接撰写或微调原始 Markdown 正文（支持 GFM、代码块、LaTeX 公式、拖入图片）…",
+    "empty_preview": "正文为空，开始撰写后此处将展示与前台完全一致的渲染效果。",
+    "no_headings": "暂无标题结构，添加 H1–H4 标题后将自动生成目录。",
+    "split_editor_label": "编辑器",
+    "split_preview_label": "前台实时预览",
+    "split_toggle_source": "源码",
+    "split_toggle_wysiwyg": "可视化"
+  },
+  "toolbar": {
+    "undo": "撤销",
+    "redo": "重做",
+    "paragraph": "正文",
+    "heading1": "一级标题",
+    "heading2": "二级标题",
+    "heading3": "三级标题",
+    "heading4": "四级标题",
+    "bold": "粗体",
+    "italic": "斜体",
+    "strikethrough": "删除线",
+    "inline_code": "行内代码",
+    "link": "插入或编辑链接",
+    "bullet_list": "无序列表",
+    "ordered_list": "有序列表",
+    "task_list": "任务列表",
+    "quote": "引用",
+    "code_block": "代码块",
+    "table": "表格",
+    "divider": "分割线",
+    "image": "插入图片",
+    "inline_badge": "插入内联徽章",
+    "inline_math": "行内公式",
+    "block_math": "公式块",
+    "table_add_row_before": "上方插入行",
+    "table_add_row_after": "下方插入行",
+    "table_delete_row": "删除当前行",
+    "table_add_col_before": "左侧插入列",
+    "table_add_col_after": "右侧插入列",
+    "table_delete_col": "删除当前列",
+    "table_toggle_header": "切换表头行",
+    "table_delete": "删除表格"
+  },
+  "slash": {
+    "empty": "没有匹配的区块命令",
+    "hint": "↑↓ 选择 · Enter 插入 · Esc 关闭",
+    "items": {
+      "paragraph": {
+        "title": "正文段落",
+        "description": "切换回普通正文文本"
+      },
+      "heading1": {
+        "title": "一级标题",
+        "description": "章节主标题（带底部分割线）"
+      },
+      "heading2": {
+        "title": "二级标题",
+        "description": "主要小节标题"
+      },
+      "heading3": {
+        "title": "三级标题",
+        "description": "次级小节标题"
+      },
+      "heading4": {
+        "title": "四级标题",
+        "description": "细粒度小标题"
+      },
+      "bullet_list": {
+        "title": "无序列表",
+        "description": "创建项目符号列表"
+      },
+      "ordered_list": {
+        "title": "有序列表",
+        "description": "创建带编号的列表"
+      },
+      "task_list": {
+        "title": "任务清单",
+        "description": "带复选框的 GFM 任务列表"
+      },
+      "quote": {
+        "title": "引用块",
+        "description": "插入极简左边框引用"
+      },
+      "code_block": {
+        "title": "代码块",
+        "description": "带语言高亮与复制栏的代码块"
+      },
+      "table": {
+        "title": "表格",
+        "description": "插入 3×3 GFM 数据表格"
+      },
+      "image": {
+        "title": "图片",
+        "description": "上传图片或输入图片链接"
+      },
+      "github_user": {
+        "title": "GitHub 用户徽章",
+        "description": "插入带头像的 :gh[username] 内联胶囊"
+      },
+      "github_repo": {
+        "title": "GitHub 仓库徽章",
+        "description": "插入 :gh-repo[owner/repo] 内联胶囊"
+      },
+      "link_badge": {
+        "title": "链接徽章",
+        "description": "插入带图标的 :badge[标签]'{'href'}' 内联胶囊"
+      },
+      "inline_math": {
+        "title": "行内公式",
+        "description": "插入 KaTeX 行内 LaTeX 公式"
+      },
+      "block_math": {
+        "title": "公式块",
+        "description": "插入独立居中展示的 LaTeX 公式"
+      },
+      "divider": {
+        "title": "分割线",
+        "description": "插入极细水平分隔线"
+      }
+    }
+  },
+  "popovers": {
+    "link_title": "链接地址",
+    "link_placeholder": "https://example.com 或 /posts/...",
+    "apply": "应用",
+    "remove": "移除",
+    "cancel": "取消",
+    "image_title": "插入图片",
+    "image_upload_tab": "上传文件",
+    "image_url_tab": "外部链接",
+    "image_pick_file": "选择或拖放图片文件",
+    "image_hint": "PNG、JPG、WebP、GIF、AVIF，最大 10 MB",
+    "image_url_placeholder": "https://...",
+    "image_alt_placeholder": "图片说明文字（可选）",
+    "insert": "插入",
+    "math_inline_title": "行内 LaTeX 公式",
+    "math_block_title": "LaTeX 公式块",
+    "math_placeholder": "例如：E = mc^2 或 \\sum_'{'i=1'}'^'{'n'}' x_i",
+    "math_preview": "实时预览",
+    "math_empty_preview": "输入 LaTeX 表达式查看预览",
+    "code_language": "代码语言",
+    "badge_title": "内联徽章",
+    "badge_tab_gh": "GitHub 用户",
+    "badge_tab_gh_repo": "GitHub 仓库",
+    "badge_tab_badge": "链接徽章",
+    "badge_user_label": "GitHub 用户名或主页链接",
+    "badge_user_placeholder": "例如：HoshinoSuzumi 或 https://github.com/HoshinoSuzumi",
+    "badge_repo_label": "GitHub 仓库（owner/repo 或仓库链接）",
+    "badge_repo_placeholder": "例如：HoshinoSuzumi/ChronoFrame",
+    "badge_display_label": "显示名称（可选）",
+    "badge_display_placeholder": "留空默认使用用户名或仓库名",
+    "badge_text_label": "徽章文本",
+    "badge_text_placeholder": "例如：ChronoFrame",
+    "badge_href_label": "跳转链接",
+    "badge_href_placeholder": "https://example.com 或 /projects",
+    "badge_icon_label": "图标",
+    "badge_icon_auto": "自动",
+    "badge_custom_icon_placeholder": "或输入自定义图标图片 URL（https:// 或 /...）",
+    "badge_preview": "效果预览",
+    "badge_open_link": "打开链接",
+    "badge_invalid_user": "请输入有效的 GitHub 用户名（字母、数字、连字符）",
+    "badge_invalid_repo": "请输入有效的 owner/repo 格式",
+    "badge_invalid_badge": "请填写文本并使用安全的 http(s):// 或 / 链接",
+    "badge_invalid_icon": "自定义图标仅支持内置名称或安全的 http(s):// / 相对路径"
+  },
+  "inspector": {
+    "title": "文章设置",
+    "subtitle": "管理链接别名、摘要、标签与发布时间",
+    "slug_label": "链接别名 (Slug)",
+    "slug_auto": "自动同步标题",
+    "slug_locked": "手动编辑",
+    "slug_preview": "访问路径：/posts/{slug}",
+    "excerpt_label": "文章摘要",
+    "excerpt_hint": "用于列表卡片、SEO 描述以及标题下方导语",
+    "tags_label": "标签",
+    "tags_placeholder": "输入标签后按回车或逗号添加…",
+    "tags_empty": "暂未添加标签",
+    "remove_tag": "移除标签 {tag}",
+    "created_at_label": "创建时间",
+    "meta_published_at": "发布时间",
+    "meta_updated_at": "最后更新",
+    "danger_zone": "危险操作",
+    "delete_hint": "永久删除这篇文章，此操作无法撤销。",
+    "delete_post": "删除文章"
+  },
+  "dialogs": {
+    "unsaved_title": "有未保存的更改",
+    "unsaved_body": "离开当前编辑器将会丢失尚未保存的内容，是否先保存再离开？",
+    "unsaved_stay": "继续编辑",
+    "unsaved_discard": "放弃并离开",
+    "unsaved_save_leave": "保存并离开",
+    "delete_title": "删除这篇文章？",
+    "delete_body": "「{title}」将被永久删除且无法恢复。",
+    "delete_confirm": "确认删除"
+  },
+  "statusbar": {
+    "characters": "{count} 字符",
+    "words": "{count} 词/字",
+    "headings": "{count} 标题",
+    "shortcut_save": "保存"
+  }
+}

@@ -6,5 +6,5 @@ export const metadata: Metadata = {
 };
 
 export default function Page() {
-  return <Editor defaultCreatedAt={new Date()} />;
+  return <Editor defaultCreatedAt={new Date().toISOString()} />;
 }

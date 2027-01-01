@@ -1,4 +1,4 @@
-import "./page.scss";
+import "@/components/blog/post-prose.scss";
 import { cache } from "react";
 import type { Metadata } from "next";
 import { getTranslations, setRequestLocale } from "next-intl/server";
@@ -12,6 +12,7 @@ import { MiniLink } from "@/components/MiniLink";
 import { PostContentEnhancer } from "@/components/blog/PostContentEnhancer";
 import { PostReadingProgress } from "@/components/blog/PostReadingProgress";
 import { PostToc } from "@/components/blog/PostToc";
+import { isDistinctExcerpt } from "@/components/blog/post-helpers";
 import { estimateReadingTime } from "@/lib/estimateReadingTime";
 import { formatPostDate } from "@/lib/formatDate";
 import { renderPostMarkdown } from "@/lib/md2html";
@@ -37,17 +38,6 @@ const getArticle = cache(async (slug: string) => {
   const rendered = await renderPostMarkdown(post.content);
   return { ...post, ...rendered };
 });
-
-function isDistinctExcerpt(excerpt: string | undefined, content: string): boolean {
-  const cleanExcerpt = excerpt?.trim();
-  if (!cleanExcerpt) return false;
-  const snippet = cleanExcerpt.replace(/\s+/g, "").slice(0, 28);
-  const openingBody = content
-    .replace(/[#>*`[\]()_-]/g, "")
-    .replace(/\s+/g, "")
-    .slice(0, 240);
-  return !openingBody.includes(snippet);
-}
 
 export default async function Post({ params }: Params) {
   const { slug, locale } = await params;

@@ -1,52 +1,19 @@
 "use client";
 
+import "@/components/blog/post-prose.scss";
 import "./MarkdownEditor.scss";
-import "@/app/[locale]/posts/[slug]/page.scss";
 import { useEffect, useRef, useState } from "react";
-import { EditorState } from "@codemirror/state";
-import { EditorView, keymap } from "@codemirror/view";
-import { defaultKeymap, history, historyKeymap, indentWithTab } from "@codemirror/commands";
-import { markdown } from "@codemirror/lang-markdown";
-import { Button, Spinner } from "@heroui/react";
 import { useTranslations } from "next-intl";
-import { renderMarkdown } from "@/app/actions/posts";
+import { renderPostPreview } from "@/app/actions/posts";
+import { PostArticlePreview } from "@/components/blog/PostArticlePreview";
+import { SourceEditor } from "@/components/editor/SourceEditor";
+import { WysiwygEditor } from "@/components/editor/WysiwygEditor";
+import { uploadPostImage } from "@/components/editor/uploadPostImage";
+import type { TocHeading } from "@/lib/md2html";
 
-type ViewMode = "edit" | "split" | "preview";
+type ViewMode = "wysiwyg" | "source" | "preview";
 
 const MODE_KEY = "bh8ga:markdown-mode";
-
-const wrapSelection = (view: EditorView, before: string, after = before) => {
-  const { from, to } = view.state.selection.main;
-  const selected = view.state.sliceDoc(from, to);
-  view.dispatch({
-    changes: { from, to, insert: `${before}${selected}${after}` },
-    selection: { anchor: from + before.length, head: to + before.length },
-  });
-  view.focus();
-};
-
-const prefixLines = (view: EditorView, prefix: string) => {
-  const { from, to } = view.state.selection.main;
-  const first = view.state.doc.lineAt(from).number;
-  const last = view.state.doc.lineAt(to).number;
-  const changes = [];
-  for (let number = first; number <= last; number++) {
-    changes.push({ from: view.state.doc.line(number).from, insert: prefix });
-  }
-  view.dispatch({ changes });
-  view.focus();
-};
-
-const insertBlock = (view: EditorView, text: string) => {
-  const { from, to } = view.state.selection.main;
-  view.dispatch({
-    changes: { from, to, insert: text },
-    selection: { anchor: from + text.length },
-  });
-  view.focus();
-};
-
-type Tool = { key: string; content: string; className?: string; run: (view: EditorView) => void };
 
 export function MarkdownEditor({
   value,
@@ -58,118 +25,43 @@ export function MarkdownEditor({
   maxLength?: number;
 }) {
   const t = useTranslations("dash.posts");
-  const containerRef = useRef<HTMLDivElement>(null);
-  const viewRef = useRef<EditorView | undefined>(undefined);
-  const onChangeRef = useRef(onChange);
-  onChangeRef.current = onChange;
-  const [mode, setMode] = useState<ViewMode>("split");
-  const [preview, setPreview] = useState("");
+  const tEditor = useTranslations("postEditor");
+  const [mode, setMode] = useState<ViewMode>("wysiwyg");
+  const [previewHtml, setPreviewHtml] = useState("");
+  const [previewHeadings, setPreviewHeadings] = useState<TocHeading[]>([]);
+  const [previewRevision, setPreviewRevision] = useState(0);
   const [isRendering, setIsRendering] = useState(false);
+  const seqRef = useRef(0);
 
   useEffect(() => {
     const saved = window.localStorage.getItem(MODE_KEY);
-    if (saved === "edit" || saved === "split" || saved === "preview") {
+    if (saved === "wysiwyg" || saved === "source" || saved === "preview") {
       setMode(saved);
     }
   }, []);
 
   useEffect(() => {
-    if (!containerRef.current) {
-      return;
-    }
+    if (mode !== "preview") return;
 
-    const view = new EditorView({
-      state: EditorState.create({
-        doc: value,
-        extensions: [
-          history(),
-          markdown(),
-          EditorView.lineWrapping,
-          keymap.of([
-            {
-              key: "Mod-b",
-              run: (target) => {
-                wrapSelection(target, "**");
-                return true;
-              },
-            },
-            {
-              key: "Mod-i",
-              run: (target) => {
-                wrapSelection(target, "*");
-                return true;
-              },
-            },
-            {
-              key: "Mod-e",
-              run: (target) => {
-                wrapSelection(target, "`");
-                return true;
-              },
-            },
-            {
-              key: "Mod-k",
-              run: (target) => {
-                wrapSelection(target, "[", "](url)");
-                return true;
-              },
-            },
-            {
-              key: "Mod-s",
-              run: (target) => {
-                target.dom.closest("form")?.requestSubmit();
-                return true;
-              },
-            },
-            ...defaultKeymap,
-            ...historyKeymap,
-            indentWithTab,
-          ]),
-          EditorView.updateListener.of((update) => {
-            if (update.docChanged) {
-              onChangeRef.current(update.state.doc.toString());
-            }
-          }),
-        ],
-      }),
-      parent: containerRef.current,
-    });
-
-    viewRef.current = view;
-
-    return () => {
-      view.destroy();
-      viewRef.current = undefined;
-    };
-  }, []);
-
-  useEffect(() => {
-    const view = viewRef.current;
-    if (view && view.state.doc.toString() !== value) {
-      view.dispatch({ changes: { from: 0, to: view.state.doc.length, insert: value } });
-    }
-  }, [value]);
-
-  useEffect(() => {
-    if (mode === "edit") {
-      return;
-    }
-
-    let cancelled = false;
+    const seq = ++seqRef.current;
     setIsRendering(true);
 
     const timer = window.setTimeout(async () => {
-      const html = await renderMarkdown(value);
-      if (!cancelled) {
-        setPreview(html);
-        setIsRendering(false);
+      try {
+        const rendered = await renderPostPreview(value);
+        if (seq === seqRef.current) {
+          setPreviewHtml(rendered.html);
+          setPreviewHeadings(rendered.headings);
+          setPreviewRevision((rev) => rev + 1);
+        }
+      } finally {
+        if (seq === seqRef.current) {
+          setIsRendering(false);
+        }
       }
-    }, 400);
+    }, 300);
 
-    return () => {
-      cancelled = true;
-      window.clearTimeout(timer);
-    };
+    return () => window.clearTimeout(timer);
   }, [value, mode]);
 
   const changeMode = (next: ViewMode) => {
@@ -177,86 +69,72 @@ export function MarkdownEditor({
     window.localStorage.setItem(MODE_KEY, next);
   };
 
-  const tools: Tool[] = [
-    { key: "heading1", content: "H1", run: (view) => prefixLines(view, "# ") },
-    { key: "heading2", content: "H2", run: (view) => prefixLines(view, "## ") },
-    { key: "heading3", content: "H3", run: (view) => prefixLines(view, "### ") },
-    { key: "bold", content: "B", className: "font-bold", run: (view) => wrapSelection(view, "**") },
-    { key: "italic", content: "I", className: "italic", run: (view) => wrapSelection(view, "*") },
-    {
-      key: "strikethrough",
-      content: "S",
-      className: "line-through",
-      run: (view) => wrapSelection(view, "~~"),
-    },
-    { key: "inline_code", content: "`", run: (view) => wrapSelection(view, "`") },
-    { key: "link", content: "[]", run: (view) => wrapSelection(view, "[", "](url)") },
-    { key: "bullet_list", content: "•", run: (view) => prefixLines(view, "- ") },
-    { key: "ordered_list", content: "1.", run: (view) => prefixLines(view, "1. ") },
-    { key: "quote", content: "❝", run: (view) => prefixLines(view, "> ") },
-    { key: "code_block", content: "</>", run: (view) => insertBlock(view, "```\n\n```") },
-    {
-      key: "table",
-      content: "▦",
-      run: (view) => insertBlock(view, "| a | b |\n| --- | --- |\n|  |  |\n"),
-    },
-    { key: "divider", content: "—", run: (view) => insertBlock(view, "\n---\n") },
-  ];
+  const handleUploadImage = async (file: File) => {
+    try {
+      return await uploadPostImage(file);
+    } catch {
+      return null;
+    }
+  };
 
-  const modes: ViewMode[] = ["edit", "split", "preview"];
+  const modes: ViewMode[] = ["wysiwyg", "source", "preview"];
 
   return (
-    <div className="markdown-editor flex flex-col gap-2 font-sans">
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <div className="flex flex-wrap items-center gap-1">
-          {tools.map((tool) => (
-            <Button
-              key={tool.key}
-              isIconOnly
-              aria-label={t(`toolbar.${tool.key}`)}
-              size="sm"
-              variant="ghost"
-              onPress={() => viewRef.current && tool.run(viewRef.current)}
-            >
-              <span className={tool.className}>{tool.content}</span>
-            </Button>
-          ))}
-        </div>
-        <div className="flex items-center gap-1">
+    <div className="markdown-editor flex flex-col overflow-hidden rounded-lg border border-[var(--bh-line)] bg-[var(--bh-bg)] font-sans">
+      <div className="flex items-center justify-between border-b border-[var(--bh-line)] bg-[var(--bh-subtle)]/50 px-3 py-1.5">
+        <span className="text-xs text-[var(--bh-muted)]">{t("content")}</span>
+        <div className="inline-flex items-center gap-0.5 rounded-md border border-[var(--bh-line)] bg-[var(--bh-bg)] p-0.5">
           {modes.map((item) => (
-            <Button
+            <button
               key={item}
-              size="sm"
-              variant={mode === item ? "primary" : "ghost"}
-              onPress={() => changeMode(item)}
+              type="button"
+              onClick={() => changeMode(item)}
+              className={`cursor-pointer rounded-xs px-2.5 py-1 text-xs transition-colors ${
+                mode === item
+                  ? "bg-[var(--bh-signal)] font-medium text-[var(--bh-bg)]"
+                  : "text-[var(--bh-muted)] hover:text-[var(--bh-ink)]"
+              }`}
             >
-              {t(`${item}_mode`)}
-            </Button>
+              {tEditor(`modes.${item}`)}
+            </button>
           ))}
         </div>
       </div>
 
-      <div className={mode === "split" ? "grid gap-3 md:grid-cols-2" : "grid gap-3"}>
-        <div className={mode === "preview" ? "hidden" : "min-w-0"}>
-          <div
-            ref={containerRef}
-            className="h-full overflow-hidden rounded-lg border border-neutral-200 dark:border-neutral-800"
+      <div className="min-h-[24rem]">
+        {mode === "wysiwyg" && (
+          <WysiwygEditor
+            value={value}
+            onChange={onChange}
+            onUploadImage={handleUploadImage}
+            canvasClassName="mx-auto w-full max-w-[44rem] px-5 py-6"
           />
-        </div>
-        <div className={mode === "edit" ? "hidden" : "min-w-0"}>
-          <div className="relative h-full min-h-[320px] overflow-auto rounded-lg border border-neutral-200 bg-white p-4 dark:border-neutral-800 dark:bg-neutral-950">
-            {isRendering && <Spinner className="absolute top-3 right-3" size="sm" />}
-            <div
-              className="post-prose text-justify"
-              dangerouslySetInnerHTML={{ __html: preview }}
-            />
-          </div>
-        </div>
+        )}
+        {mode === "source" && (
+          <SourceEditor value={value} onChange={onChange} onUploadImage={handleUploadImage} />
+        )}
+        {mode === "preview" && (
+          <PostArticlePreview
+            title=""
+            date={new Date()}
+            content={value}
+            html={previewHtml}
+            headings={previewHeadings}
+            revision={previewRevision}
+            isRendering={isRendering}
+            showDesktopToc={false}
+            showMobileToc
+          />
+        )}
       </div>
 
-      <div className="flex items-center justify-between text-xs text-neutral-400">
+      <div className="flex items-center justify-between border-t border-[var(--bh-line)] px-3 py-1.5 text-xs text-[var(--bh-muted)]">
         <span>{t("content")}</span>
-        <span className={maxLength && value.length > maxLength ? "text-danger" : undefined}>
+        <span
+          className={
+            maxLength && value.length > maxLength ? "tabular-nums text-danger" : "tabular-nums"
+          }
+        >
           {t("word_count", { count: value.length })}
         </span>
       </div>

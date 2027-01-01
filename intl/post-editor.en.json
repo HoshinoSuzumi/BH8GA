@@ -1,0 +1,236 @@
+{
+  "modes": {
+    "wysiwyg": "Visual",
+    "split": "Split",
+    "preview": "Preview",
+    "source": "Markdown"
+  },
+  "status": {
+    "unsaved": "Unsaved changes",
+    "saving": "Saving…",
+    "saved_at": "Saved {time}",
+    "saved": "Saved",
+    "draft": "Draft",
+    "published": "Published",
+    "uploading_image": "Uploading image ({progress}%)…",
+    "upload_complete": "Image inserted",
+    "upload_failed": "Image upload failed. Check permissions or try again.",
+    "upload_invalid_type": "Only PNG, JPG, WebP, GIF, and AVIF images are supported.",
+    "upload_too_large": "Image must be 10 MB or smaller.",
+    "rendering_preview": "Syncing frontend render…"
+  },
+  "header": {
+    "back": "Posts",
+    "outline": "Outline",
+    "inspector": "Settings",
+    "inspector_shortcut": "Post settings (⌘.)",
+    "save": "Save",
+    "publish": "Publish",
+    "unpublish": "Unpublish",
+    "view_live": "View live post",
+    "untitled": "Untitled post"
+  },
+  "canvas": {
+    "title_placeholder": "Post title…",
+    "excerpt_placeholder": "Add a short excerpt (optional — shown under title if distinct from opening paragraph)…",
+    "body_placeholder": "Start writing, type / for block commands, or paste / drop an image…",
+    "source_placeholder": "Write or refine raw Markdown directly (GFM, fenced code, LaTeX math, drop images)…",
+    "empty_preview": "Start writing to see the exact frontend blog render here.",
+    "no_headings": "No headings yet. Add H1–H4 headings to populate the outline.",
+    "split_editor_label": "Editor",
+    "split_preview_label": "Live frontend preview",
+    "split_toggle_source": "Source",
+    "split_toggle_wysiwyg": "Visual"
+  },
+  "toolbar": {
+    "undo": "Undo",
+    "redo": "Redo",
+    "paragraph": "Body text",
+    "heading1": "Heading 1",
+    "heading2": "Heading 2",
+    "heading3": "Heading 3",
+    "heading4": "Heading 4",
+    "bold": "Bold",
+    "italic": "Italic",
+    "strikethrough": "Strikethrough",
+    "inline_code": "Inline code",
+    "link": "Insert or edit link",
+    "bullet_list": "Bullet list",
+    "ordered_list": "Ordered list",
+    "task_list": "Task list",
+    "quote": "Blockquote",
+    "code_block": "Code block",
+    "table": "Table",
+    "divider": "Horizontal rule",
+    "image": "Insert image",
+    "inline_badge": "Insert inline badge",
+    "inline_math": "Inline math",
+    "block_math": "Math block",
+    "table_add_row_before": "Add row above",
+    "table_add_row_after": "Add row below",
+    "table_delete_row": "Delete row",
+    "table_add_col_before": "Add column left",
+    "table_add_col_after": "Add column right",
+    "table_delete_col": "Delete column",
+    "table_toggle_header": "Toggle header row",
+    "table_delete": "Delete table"
+  },
+  "slash": {
+    "empty": "No matching commands",
+    "hint": "↑↓ Navigate · Enter Insert · Esc Close",
+    "items": {
+      "paragraph": {
+        "title": "Paragraph",
+        "description": "Switch back to regular body text"
+      },
+      "heading1": {
+        "title": "Heading 1",
+        "description": "Top-level section heading with hairline rule"
+      },
+      "heading2": {
+        "title": "Heading 2",
+        "description": "Major section heading"
+      },
+      "heading3": {
+        "title": "Heading 3",
+        "description": "Subsection heading"
+      },
+      "heading4": {
+        "title": "Heading 4",
+        "description": "Small section heading"
+      },
+      "bullet_list": {
+        "title": "Bullet List",
+        "description": "Create an unordered list"
+      },
+      "ordered_list": {
+        "title": "Numbered List",
+        "description": "Create an ordered list"
+      },
+      "task_list": {
+        "title": "Task List",
+        "description": "GFM checklist with checkboxes"
+      },
+      "quote": {
+        "title": "Blockquote",
+        "description": "Minimal left-ruled editorial quote"
+      },
+      "code_block": {
+        "title": "Code Block",
+        "description": "Syntax-highlighted block with language bar"
+      },
+      "table": {
+        "title": "Table",
+        "description": "Insert a 3×3 GFM table"
+      },
+      "image": {
+        "title": "Image",
+        "description": "Upload an image or paste an image URL"
+      },
+      "github_user": {
+        "title": "GitHub User Badge",
+        "description": "Insert an avatar pill :gh[username]"
+      },
+      "github_repo": {
+        "title": "GitHub Repo Badge",
+        "description": "Insert a repo pill :gh-repo[owner/repo]"
+      },
+      "link_badge": {
+        "title": "Link Badge",
+        "description": "Insert an icon link pill :badge[Label]'{'href'}'"
+      },
+      "inline_math": {
+        "title": "Inline Math",
+        "description": "Insert inline KaTeX LaTeX expression"
+      },
+      "block_math": {
+        "title": "Math Block",
+        "description": "Insert display-mode LaTeX math block"
+      },
+      "divider": {
+        "title": "Divider",
+        "description": "Insert a subtle horizontal rule"
+      }
+    }
+  },
+  "popovers": {
+    "link_title": "Link URL",
+    "link_placeholder": "https://example.com or /posts/...",
+    "apply": "Apply",
+    "remove": "Remove",
+    "cancel": "Cancel",
+    "image_title": "Insert Image",
+    "image_upload_tab": "Upload",
+    "image_url_tab": "From URL",
+    "image_pick_file": "Choose or drop an image",
+    "image_hint": "PNG, JPG, WebP, GIF, or AVIF up to 10 MB",
+    "image_url_placeholder": "https://...",
+    "image_alt_placeholder": "Alt text (optional)",
+    "insert": "Insert",
+    "math_inline_title": "Inline LaTeX Math",
+    "math_block_title": "Block LaTeX Math",
+    "math_placeholder": "e.g. E = mc^2 or \\sum_'{'i=1'}'^'{'n'}' x_i",
+    "math_preview": "Live preview",
+    "math_empty_preview": "Enter LaTeX to preview",
+    "code_language": "Language",
+    "badge_title": "Inline Badge",
+    "badge_tab_gh": "GitHub User",
+    "badge_tab_gh_repo": "GitHub Repo",
+    "badge_tab_badge": "Link Badge",
+    "badge_user_label": "GitHub username or profile URL",
+    "badge_user_placeholder": "e.g. HoshinoSuzumi or https://github.com/HoshinoSuzumi",
+    "badge_repo_label": "GitHub repo (owner/repo or URL)",
+    "badge_repo_placeholder": "e.g. HoshinoSuzumi/ChronoFrame",
+    "badge_display_label": "Display label (optional)",
+    "badge_display_placeholder": "Defaults to username or owner/repo",
+    "badge_text_label": "Badge label",
+    "badge_text_placeholder": "e.g. ChronoFrame",
+    "badge_href_label": "Destination URL",
+    "badge_href_placeholder": "https://example.com or /projects",
+    "badge_icon_label": "Icon",
+    "badge_icon_auto": "Auto",
+    "badge_custom_icon_placeholder": "Or custom icon image URL (https:// or /...)",
+    "badge_preview": "Live preview",
+    "badge_open_link": "Open link",
+    "badge_invalid_user": "Enter a valid GitHub username (letters, numbers, hyphens)",
+    "badge_invalid_repo": "Enter a valid owner/repo repository name",
+    "badge_invalid_badge": "Enter a label and a safe http(s):// or / URL",
+    "badge_invalid_icon": "Custom icon must be a built-in icon or a safe http(s):// or / path"
+  },
+  "inspector": {
+    "title": "Post Settings",
+    "subtitle": "Manage slug, excerpt, tags, and publish timestamp",
+    "slug_label": "URL Slug",
+    "slug_auto": "Synced with title",
+    "slug_locked": "Custom",
+    "slug_preview": "Public URL: /posts/{slug}",
+    "excerpt_label": "Excerpt",
+    "excerpt_hint": "Used on archive cards, Open Graph metadata, and subtitle lead",
+    "tags_label": "Tags",
+    "tags_placeholder": "Type a tag and press Enter or comma…",
+    "tags_empty": "No tags yet",
+    "remove_tag": "Remove tag {tag}",
+    "created_at_label": "Created At",
+    "meta_published_at": "Published",
+    "meta_updated_at": "Last updated",
+    "danger_zone": "Danger Zone",
+    "delete_hint": "Permanently remove this post. This action cannot be undone.",
+    "delete_post": "Delete Post"
+  },
+  "dialogs": {
+    "unsaved_title": "Unsaved changes",
+    "unsaved_body": "You have unsaved changes in this post. Save before leaving, or discard them?",
+    "unsaved_stay": "Keep editing",
+    "unsaved_discard": "Discard & leave",
+    "unsaved_save_leave": "Save & leave",
+    "delete_title": "Delete this post?",
+    "delete_body": "“{title}” will be permanently deleted and cannot be recovered.",
+    "delete_confirm": "Delete post"
+  },
+  "statusbar": {
+    "characters": "{count} chars",
+    "words": "{count} words",
+    "headings": "{count} headings",
+    "shortcut_save": "Save"
+  }
+}

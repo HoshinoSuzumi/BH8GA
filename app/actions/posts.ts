@@ -4,8 +4,9 @@ import { createKysely } from "@vercel/postgres-kysely";
 import { DB } from "@/types/database";
 import { NewPost, PostRecord, PostUpdate } from "@/app/actions/types";
 import { revalidatePath } from "next/cache";
+import { auth } from "@/auth";
 import dayjs, { DEFAULT_TIME_ZONE } from "@/app/dayjs";
-import md2html from "@/lib/md2html";
+import md2html, { renderPostMarkdown, type RenderedMarkdown } from "@/lib/md2html";
 
 export type Post = {
   tags?: string[];
@@ -143,4 +144,18 @@ export const deletePost = async (id: string) => {
   return result;
 };
 
-export const renderMarkdown = async (markdown: string) => md2html(markdown);
+export const renderMarkdown = async (markdown: string) => {
+  const session = await auth();
+  if (!session) {
+    throw new Error("Unauthorized");
+  }
+  return md2html(markdown);
+};
+
+export const renderPostPreview = async (markdown: string): Promise<RenderedMarkdown> => {
+  const session = await auth();
+  if (!session) {
+    throw new Error("Unauthorized");
+  }
+  return renderPostMarkdown(markdown);
+};
