@@ -2,7 +2,7 @@ import type { Metadata, Viewport } from "next";
 import "lenis/dist/lenis.css";
 import "./globals.css";
 import { ReactNode, Suspense } from "react";
-import { noto_sc, rubik, saira } from "@/app/[locale]/fonts";
+import { jetbrains_mono, noto_sc, rubik, saira } from "@/app/[locale]/fonts";
 import { ActionBar } from "@/app/[locale]/ActionBar";
 import { NavigationProgress } from "@/components/NavigationProgress";
 import { OrganicBackdrop } from "@/components/OrganicBackdrop";
@@ -53,7 +53,7 @@ export default async function RootLayout({
   return (
     <html
       lang={locale}
-      className={`${noto_sc.variable} ${rubik.variable} ${saira.variable}`}
+      className={`${noto_sc.variable} ${rubik.variable} ${saira.variable} ${jetbrains_mono.variable}`}
       suppressHydrationWarning
     >
       <head>

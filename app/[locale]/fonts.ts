@@ -1,4 +1,11 @@
-import { Noto_Sans_SC, Pacifico, Rubik, Saira } from "next/font/google";
+import { JetBrains_Mono, Noto_Sans_SC, Pacifico, Rubik, Saira } from "next/font/google";
+
+export const jetbrains_mono = JetBrains_Mono({
+  subsets: ["latin"],
+  display: "swap",
+  adjustFontFallback: false,
+  variable: "--font-jetbrains-mono",
+});
 
 export const noto_sc = Noto_Sans_SC({
   subsets: ["latin"],

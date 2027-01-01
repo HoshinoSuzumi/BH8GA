@@ -10,14 +10,19 @@
   --font-sans: var(--font-rubik), var(--noto), ui-sans-serif, system-ui, sans-serif;
   --font-display: var(--font-rubik), var(--noto), ui-sans-serif, system-ui, sans-serif;
   --font-mono:
-    ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New",
-    var(--noto), monospace;
+    var(--font-jetbrains-mono), ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas,
+    "Liberation Mono", "Courier New", var(--noto), monospace;
 }
 
 @layer base {
   :root,
   .light {
     color-scheme: light;
+
+    --font-sans: var(--font-rubik), var(--noto), ui-sans-serif, system-ui, sans-serif;
+    --font-mono:
+      var(--font-jetbrains-mono), ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas,
+      "Liberation Mono", "Courier New", var(--noto), monospace;
 
     --bh-bg: #ffffff;
     --bh-surface: #ffffff;
