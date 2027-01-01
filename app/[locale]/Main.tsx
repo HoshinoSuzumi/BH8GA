@@ -10,6 +10,7 @@ import { type ReactNode, useEffect, useState } from "react";
 import type { Post } from "@/app/actions/posts";
 import { Footer } from "@/components/Footer";
 import { formatPostDate } from "@/lib/formatDate";
+import { routeEnterProps } from "@/lib/routeParallax";
 import { Link } from "@/navigation";
 import HomeHero from "./HomeHero";
 import styles from "./Home.module.scss";
@@ -87,11 +88,11 @@ function FindMeSection() {
 
   return (
     <section aria-labelledby="find-me-heading" className={styles.section}>
-      <h2 id="find-me-heading" className={styles.sectionTitle}>
+      <h2 id="find-me-heading" {...routeEnterProps("meta", 1)} className={styles.sectionTitle}>
         {t("find_me")}
       </h2>
 
-      <nav aria-label={t("find_me")} className={styles.socialRow}>
+      <nav aria-label={t("find_me")} {...routeEnterProps("item", 2)} className={styles.socialRow}>
         {socials.map(({ label, href, Icon }) => (
           <a
             key={href}
@@ -161,16 +162,20 @@ function RecentArticles({ posts, currentYear }: { posts: RecentPost[]; currentYe
   const t = useTranslations("home");
 
   if (!posts.length) {
-    return <p className={styles.empty}>{t("blog.empty")}</p>;
+    return (
+      <p {...routeEnterProps("meta", 4)} className={styles.empty}>
+        {t("blog.empty")}
+      </p>
+    );
   }
 
   return (
     <ul className={styles.articles}>
-      {posts.map((post) => {
+      {posts.map((post, index) => {
         const isoDate = post.date.slice(0, 10);
         const shortDate = formatPostDate(isoDate, currentYear);
         return (
-          <li key={post.slug}>
+          <li key={post.slug} {...routeEnterProps("item", 4 + index)}>
             <Link href={`/posts/${post.slug}`} className={styles.articleRow}>
               <span className={styles.articleTitle}>{post.title}</span>
               <time className={styles.articleDate} dateTime={isoDate} title={isoDate}>
@@ -204,7 +209,7 @@ export default function Main({
       <FindMeSection />
 
       <section aria-labelledby="recent-posts-heading" className={styles.section}>
-        <div className={styles.sectionHeader}>
+        <div {...routeEnterProps("meta", 3)} className={styles.sectionHeader}>
           <h2 id="recent-posts-heading" className={styles.sectionTitle}>
             {t("latest")}
           </h2>

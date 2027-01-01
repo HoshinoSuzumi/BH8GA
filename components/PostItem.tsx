@@ -6,6 +6,7 @@ import type { Post } from "@/app/actions/posts";
 import dayjs, { DEFAULT_TIME_ZONE } from "@/app/dayjs";
 import TablerExternalLink from "@/components/Icons/TablerExternalLink";
 import { formatMonthDay } from "@/lib/formatDate";
+import { routeEnterProps } from "@/lib/routeParallax";
 import { Link } from "@/navigation";
 
 export type PostItemProps = {
@@ -13,9 +14,16 @@ export type PostItemProps = {
   isExternal?: boolean;
   classNames?: string;
   style?: CSSProperties;
+  enterStep?: number;
 };
 
-export const PostItem = ({ post, isExternal = false, classNames, style }: PostItemProps) => {
+export const PostItem = ({
+  post,
+  isExternal = false,
+  classNames,
+  style,
+  enterStep = 0,
+}: PostItemProps) => {
   const t = useTranslations("home");
   const readingTime = Math.max(1, post.minutes);
   const parsedDate = dayjs(post.date).tz(DEFAULT_TIME_ZONE);
@@ -23,7 +31,7 @@ export const PostItem = ({ post, isExternal = false, classNames, style }: PostIt
   const formattedDate = formatMonthDay(isoDate);
 
   return (
-    <li style={style} className={classNames}>
+    <li {...routeEnterProps("item", enterStep, style)} className={classNames}>
       <Link
         href={`/posts/${post.slug}`}
         className="group block py-2 focus-visible:outline-1 focus-visible:outline-offset-3 focus-visible:outline-[var(--bh-item-hover)]"

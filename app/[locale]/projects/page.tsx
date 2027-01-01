@@ -5,6 +5,7 @@ import TablerBrandGithub from "@/components/Icons/TablerBrandGithub";
 import { ProjectIcon } from "@/components/ProjectIcon";
 import { visibleProjects } from "@/lib/project-store";
 import { projectCopy } from "@/lib/projects";
+import { routeEnterProps } from "@/lib/routeParallax";
 import styles from "./Projects.module.scss";
 
 export const revalidate = 900;
@@ -38,22 +39,36 @@ export default async function ProjectsPage({ params }: Props) {
   return (
     <main className="mx-auto min-h-screen max-w-[44rem] overflow-x-clip px-5 pt-24 pb-16 sm:px-6 sm:pt-28">
       <header className="space-y-2">
-        <h1 className="text-[22px] font-semibold tracking-[-0.02em] text-[var(--bh-ink)] sm:text-[24px]">
+        <h1
+          {...routeEnterProps("header", 0)}
+          className="text-[22px] font-semibold tracking-[-0.02em] text-[var(--bh-ink)] sm:text-[24px]"
+        >
           {t("title")}
         </h1>
-        <p className="text-[14px] leading-relaxed text-[var(--bh-muted)]">{t("subtitle")}</p>
+        <p
+          {...routeEnterProps("meta", 1)}
+          className="text-[14px] leading-relaxed text-[var(--bh-muted)]"
+        >
+          {t("subtitle")}
+        </p>
       </header>
 
       <section aria-label={t("title")} className="mt-11 sm:mt-13">
         {projects.length === 0 ? (
-          <p className="py-16 text-sm text-[var(--bh-muted)]">{t("empty")}</p>
+          <p {...routeEnterProps("meta", 2)} className="py-16 text-sm text-[var(--bh-muted)]">
+            {t("empty")}
+          </p>
         ) : (
           <ul className={styles.grid}>
-            {projects.map((project) => {
+            {projects.map((project, index) => {
               const { name, desc } = projectCopy(project, locale);
               const host = extractHost(project.href);
               return (
-                <li key={project.id} className={styles.cell}>
+                <li
+                  key={project.id}
+                  {...routeEnterProps("item", 2 + index)}
+                  className={styles.cell}
+                >
                   <a
                     href={project.href}
                     target="_blank"
@@ -82,7 +97,7 @@ export default async function ProjectsPage({ params }: Props) {
         )}
       </section>
 
-      <div className="mt-14">
+      <div {...routeEnterProps("meta", 2 + Math.min(projects.length, 8))} className="mt-14">
         <a
           href="https://github.com/HoshinoSuzumi"
           target="_blank"

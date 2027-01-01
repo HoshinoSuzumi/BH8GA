@@ -18,6 +18,7 @@ import { isDistinctExcerpt } from "@/components/blog/post-helpers";
 import { estimateReadingTime } from "@/lib/estimateReadingTime";
 import { formatPostDate } from "@/lib/formatDate";
 import { renderPostMarkdown } from "@/lib/md2html";
+import { routeEnterProps } from "@/lib/routeParallax";
 import { Link } from "@/navigation";
 
 export const revalidate = 3600;
@@ -54,14 +55,21 @@ export default async function Post({ params }: Params) {
   if (!post) {
     return (
       <main className="mx-auto flex min-h-screen max-w-[44rem] flex-col items-start justify-center gap-4 px-5 pt-24 pb-16 sm:px-6">
-        <p className="text-xs tabular-nums text-[var(--bh-muted)]">404</p>
-        <h1 className="text-2xl font-semibold tracking-tight text-[var(--bh-ink)]">
+        <p {...routeEnterProps("meta", 0)} className="text-xs tabular-nums text-[var(--bh-muted)]">
+          404
+        </p>
+        <h1
+          {...routeEnterProps("header", 1)}
+          className="text-2xl font-semibold tracking-tight text-[var(--bh-ink)]"
+        >
           {t("post_not_found")}
         </h1>
-        <MiniLink href="/posts">
-          <TablerArrowLeft aria-hidden="true" className="size-[13px] shrink-0" />
-          <span>{t("back_to_posts")}</span>
-        </MiniLink>
+        <div {...routeEnterProps("item", 2)}>
+          <MiniLink href="/posts">
+            <TablerArrowLeft aria-hidden="true" className="size-[13px] shrink-0" />
+            <span>{t("back_to_posts")}</span>
+          </MiniLink>
+        </div>
       </main>
     );
   }
@@ -79,6 +87,9 @@ export default async function Post({ params }: Params) {
   const fullDateTitle = parsedDate.locale("en").format("dddd, MMMM D, YYYY");
   const hasToc = post.headings.length >= 2;
   const showExcerpt = isDistinctExcerpt(post.excerpt, post.content);
+  const metaStep = showExcerpt ? 3 : 2;
+  const mobileTocStep = metaStep + 1;
+  const bodyStep = hasToc ? mobileTocStep + 1 : mobileTocStep;
 
   return (
     <div className="min-h-screen">
@@ -97,24 +108,35 @@ export default async function Post({ params }: Params) {
             }`}
           >
             <header>
-              <Breads
-                breadcrumbs={[
-                  { name: t("home"), href: "/" },
-                  { name: t("title"), href: "/posts" },
-                ]}
-              />
+              <div {...routeEnterProps("meta", 0)}>
+                <Breads
+                  breadcrumbs={[
+                    { name: t("home"), href: "/" },
+                    { name: t("title"), href: "/posts" },
+                  ]}
+                />
+              </div>
 
-              <h1 className="mt-4 text-[1.7rem] leading-[1.3] font-semibold tracking-[-0.025em] text-[var(--bh-ink)] sm:text-[1.95rem]">
+              <h1
+                {...routeEnterProps("header", 1)}
+                className="mt-4 text-[1.7rem] leading-[1.3] font-semibold tracking-[-0.025em] text-[var(--bh-ink)] sm:text-[1.95rem]"
+              >
                 {post.title}
               </h1>
 
               {showExcerpt && (
-                <p className="mt-2.5 text-[15px] leading-relaxed text-[var(--bh-muted)]">
+                <p
+                  {...routeEnterProps("meta", 2)}
+                  className="mt-2.5 text-[15px] leading-relaxed text-[var(--bh-muted)]"
+                >
                   {post.excerpt}
                 </p>
               )}
 
-              <div className="mt-3.5 flex flex-wrap items-center gap-x-2.5 gap-y-1 text-[13px] text-[var(--bh-muted)]">
+              <div
+                {...routeEnterProps("meta", metaStep)}
+                className="mt-3.5 flex flex-wrap items-center gap-x-2.5 gap-y-1 text-[13px] text-[var(--bh-muted)]"
+              >
                 <time dateTime={isoDate} title={fullDateTitle} className="tabular-nums">
                   {formattedDate}
                 </time>
@@ -129,7 +151,7 @@ export default async function Post({ params }: Params) {
 
             {/* Mobile / tablet collapsible TOC */}
             {hasToc && (
-              <div className="mt-6 xl:hidden">
+              <div {...routeEnterProps("meta", mobileTocStep)} className="mt-6 xl:hidden">
                 <PostToc headings={post.headings} variant="mobile" />
               </div>
             )}
@@ -137,6 +159,7 @@ export default async function Post({ params }: Params) {
             {/* Enhanced prose body */}
             <PostContentEnhancer>
               <article
+                {...routeEnterProps("body", bodyStep)}
                 className="post-prose mt-8 sm:mt-10"
                 dangerouslySetInnerHTML={{ __html: post.html }}
               />
@@ -150,6 +173,7 @@ export default async function Post({ params }: Params) {
 
             {/* Clean borderless adjacent post navigation */}
             <nav
+              {...routeEnterProps("item", bodyStep + 1)}
               aria-label={t("posts_archive")}
               className="mt-12 border-t border-[var(--bh-line)] pt-7"
             >
@@ -204,7 +228,9 @@ export default async function Post({ params }: Params) {
           {hasToc && (
             <aside className="hidden xl:col-start-3 xl:block xl:pr-6 xl:pl-10">
               <div className="sticky top-28 max-w-[13.5rem]">
-                <PostToc headings={post.headings} variant="desktop" />
+                <div {...routeEnterProps("aside", 3)}>
+                  <PostToc headings={post.headings} variant="desktop" />
+                </div>
               </div>
             </aside>
           )}

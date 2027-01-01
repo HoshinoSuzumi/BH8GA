@@ -4,6 +4,7 @@ import Lenis from "lenis";
 import { type ReactNode, useEffect, useLayoutEffect, useRef } from "react";
 import { usePathname } from "next/navigation";
 import { ThemeProvider as NextThemesProvider } from "next-themes";
+import { animateRouteParallax } from "@/lib/routeParallax";
 
 function useSmoothWheel() {
   useEffect(() => {
@@ -45,18 +46,46 @@ export function RouteContent({ children }: { children: ReactNode }) {
   const previous = useRef(pathname);
   const content = useRef<HTMLDivElement>(null);
 
+  // Let pure-CSS initial-load parallax animations play uninterrupted from first paint, then mark
+  // initial entrance complete so later dynamic DOM updates never replay initial-load animations.
+  useEffect(() => {
+    const rootEl = document.documentElement;
+    if (rootEl.dataset.routeInitialDone === "true") return;
+
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      rootEl.dataset.routeInitialDone = "true";
+      return;
+    }
+
+    const timerId = window.setTimeout(() => {
+      rootEl.dataset.routeInitialDone = "true";
+    }, 1300);
+
+    return () => window.clearTimeout(timerId);
+  }, []);
+
   useLayoutEffect(() => {
     if (previous.current === pathname) return;
     previous.current = pathname;
+
+    // Hand off cleanly from CSS initial-load parallax to viewport-aware WAAPI route parallax.
+    document.documentElement.dataset.routeInitialDone = "true";
+
     if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
 
+    const root = content.current;
+    if (!root) return;
+
+    const cleanupParallax = animateRouteParallax(root);
+    if (cleanupParallax) return cleanupParallax;
+
     // Fade gently after React commits without shifting layout height or triggering scrollbar flicker.
-    const target = content.current?.querySelector("[data-dashboard-content]") ?? content.current;
-    const animation = target?.animate([{ opacity: 0.72 }, { opacity: 1 }], {
+    const target = root.querySelector("[data-dashboard-content]") ?? root;
+    const animation = target.animate([{ opacity: 0.72 }, { opacity: 1 }], {
       duration: 180,
       easing: "cubic-bezier(0.22, 1, 0.36, 1)",
     });
-    return () => animation?.cancel();
+    return () => animation.cancel();
   }, [pathname]);
 
   return <div ref={content}>{children}</div>;

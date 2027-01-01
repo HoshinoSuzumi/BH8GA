@@ -272,3 +272,136 @@ html.theme-transition-fade *::after {
     );
   }
 }
+
+/* Zero-flicker CSS initial-load layered parallax for annotated public pages.
+   Runs from SSR first paint via `animation-fill-mode: backwards` (no residual transform/opacity),
+   and cleanly hands off to viewport-aware WAAPI parallax (`lib/routeParallax.ts`) once
+   `html[data-route-initial-done="true"]` is set. */
+@keyframes route-enter-slide {
+  from {
+    transform: translate3d(0, var(--re-y, 22px), 0);
+  }
+  to {
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+@keyframes route-enter-media {
+  from {
+    transform: translate3d(0, calc(14px * var(--re-scale, 1)), 0) scale(1.055);
+  }
+  to {
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+
+@keyframes route-enter-fade {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  html:not([data-route-initial-done="true"]) [data-route-enter] {
+    --re-scale: 1;
+  }
+
+  @media (max-width: 639px) {
+    html:not([data-route-initial-done="true"]) [data-route-enter] {
+      --re-scale: 0.78;
+    }
+  }
+
+  html:not([data-route-initial-done="true"])
+    [data-route-enter="header"]:not([data-route-initial="skip"]) {
+    --re-s: min(var(--re-step, 0), 10);
+    --re-delay: calc(var(--re-s) * 30ms);
+    --re-y: calc(14px * var(--re-scale));
+    animation:
+      route-enter-slide 440ms cubic-bezier(0.22, 1, 0.36, 1) var(--re-delay) backwards,
+      route-enter-fade 240ms cubic-bezier(0.25, 0.1, 0.25, 1) var(--re-delay) backwards;
+  }
+
+  html:not([data-route-initial-done="true"])
+    [data-route-enter="meta"]:not([data-route-initial="skip"]) {
+    --re-s: min(var(--re-step, 0), 10);
+    --re-delay: calc(var(--re-s) * 30ms);
+    --re-y: calc((18px + var(--re-s) * 1.2px) * var(--re-scale));
+    animation:
+      route-enter-slide calc(460ms + var(--re-s) * 8ms) cubic-bezier(0.22, 1, 0.36, 1)
+        var(--re-delay) backwards,
+      route-enter-fade 250ms cubic-bezier(0.25, 0.1, 0.25, 1) var(--re-delay) backwards;
+  }
+
+  html:not([data-route-initial-done="true"])
+    [data-route-enter="item"]:not([data-route-initial="skip"]) {
+    --re-s: min(var(--re-step, 0), 10);
+    --re-delay: calc(var(--re-s) * 30ms);
+    --re-y: calc((22px + var(--re-s) * 2.6px) * var(--re-scale));
+    animation:
+      route-enter-slide calc(500ms + var(--re-s) * 14ms) cubic-bezier(0.22, 1, 0.36, 1)
+        var(--re-delay) backwards,
+      route-enter-fade calc(280ms + var(--re-s) * 6ms) cubic-bezier(0.25, 0.1, 0.25, 1)
+        var(--re-delay) backwards;
+  }
+
+  html:not([data-route-initial-done="true"])
+    [data-route-enter="body"]:not([data-route-initial="skip"]) {
+    --re-s: min(var(--re-step, 0), 10);
+    --re-delay: calc(var(--re-s) * 30ms);
+    --re-y: calc(26px * var(--re-scale));
+    animation:
+      route-enter-slide 560ms cubic-bezier(0.22, 1, 0.36, 1) var(--re-delay) backwards,
+      route-enter-fade 300ms cubic-bezier(0.25, 0.1, 0.25, 1) var(--re-delay) backwards;
+  }
+
+  html:not([data-route-initial-done="true"])
+    [data-route-enter="backdrop"]:not([data-route-initial="skip"]) {
+    --re-s: min(var(--re-step, 0), 10);
+    --re-delay: calc(var(--re-s) * 30ms);
+    --re-y: calc((54px + var(--re-s) * 2.4px) * var(--re-scale));
+    animation:
+      route-enter-slide calc(740ms + var(--re-s) * 12ms) cubic-bezier(0.22, 1, 0.36, 1)
+        var(--re-delay) backwards,
+      route-enter-fade 380ms cubic-bezier(0.25, 0.1, 0.25, 1) var(--re-delay) backwards;
+  }
+
+  html:not([data-route-initial-done="true"])
+    [data-route-enter="aside"]:not([data-route-initial="skip"]) {
+    --re-s: min(var(--re-step, 3), 10);
+    --re-delay: calc(var(--re-s) * 30ms);
+    --re-y: calc(36px * var(--re-scale));
+    animation:
+      route-enter-slide 660ms cubic-bezier(0.22, 1, 0.36, 1) var(--re-delay) backwards,
+      route-enter-fade 340ms cubic-bezier(0.25, 0.1, 0.25, 1) var(--re-delay) backwards;
+  }
+
+  html:not([data-route-initial-done="true"])
+    [data-route-enter="item"]:not([data-route-initial="skip"])
+    [data-route-enter="media"] {
+    --re-s: min(var(--re-step, 0), 10);
+    --re-delay: calc(var(--re-s) * 30ms);
+    animation: route-enter-media calc(680ms + var(--re-s) * 14ms) cubic-bezier(0.22, 1, 0.36, 1)
+      var(--re-delay) backwards;
+  }
+
+  html:not([data-route-initial-done="true"])
+    [data-route-enter="rail"]:not([data-route-initial="skip"]) {
+    --re-s: min(var(--re-step, 0), 10);
+    --re-delay: calc(var(--re-s) * 30ms);
+    animation: route-enter-fade 340ms cubic-bezier(0.25, 0.1, 0.25, 1) var(--re-delay) backwards;
+  }
+
+  html:not([data-route-initial-done="true"])
+    [data-route-enter="footer"]:not([data-route-initial="skip"]) {
+    --re-s: min(var(--re-step, 8), 10);
+    --re-delay: calc(var(--re-s) * 30ms);
+    --re-y: calc(12px * var(--re-scale));
+    animation:
+      route-enter-slide 460ms cubic-bezier(0.22, 1, 0.36, 1) var(--re-delay) backwards,
+      route-enter-fade 260ms cubic-bezier(0.25, 0.1, 0.25, 1) var(--re-delay) backwards;
+  }
+}

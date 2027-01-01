@@ -244,6 +244,7 @@ export default function HomeHero({ bioHtml }: { bioHtml: string }) {
 
       <PostContentEnhancer externalLinksNewTab>
         <div
+          data-route-enter="body"
           className={`${styles.bio} post-prose home-bio-prose`}
           dangerouslySetInnerHTML={{ __html: bioHtml }}
         />

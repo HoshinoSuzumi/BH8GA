@@ -12,6 +12,7 @@ import { formatPostDate } from "@/lib/formatDate";
 import { renderPostMarkdown } from "@/lib/md2html";
 import { pickNowLocalized } from "@/lib/now";
 import { getPublicNowData } from "@/lib/now-store";
+import { routeEnterProps } from "@/lib/routeParallax";
 
 export const dynamic = "force-dynamic";
 
@@ -95,17 +96,44 @@ export default async function NowPage({ params }: Props) {
     renderedEntries.map((entry) => dayjs(entry.createdAt).tz(DEFAULT_TIME_ZONE).year()),
   );
   const showYearHeaders = entryYears.size > 1;
+  const timelineStartStep = 2 + specItems.length;
+
+  let timelineStepCursor = timelineStartStep;
+  const timelineItems = renderedEntries.map((entry, index) => {
+    const parsed = dayjs(entry.createdAt).tz(DEFAULT_TIME_ZONE);
+    const year = parsed.year();
+    const prevYear =
+      index > 0
+        ? dayjs(renderedEntries[index - 1].createdAt)
+            .tz(DEFAULT_TIME_ZONE)
+            .year()
+        : null;
+    const isNewYear = showYearHeaders && year !== prevYear;
+    const yearStep = timelineStepCursor;
+    if (isNewYear) {
+      timelineStepCursor += 1;
+    }
+    const entryStep = timelineStepCursor;
+    timelineStepCursor += 1;
+    return { entry, parsed, year, isNewYear, yearStep, entryStep };
+  });
 
   return (
     <main className="mx-auto min-h-screen max-w-[44rem] px-5 pt-24 pb-16 sm:px-6 sm:pt-28">
       {/* Borderless Editorial Header — matches /gallery, /projects, and /posts */}
       <header className="space-y-2.5">
-        <h1 className="text-[22px] font-semibold tracking-[-0.02em] text-[var(--bh-ink)] sm:text-[24px]">
+        <h1
+          {...routeEnterProps("header", 0)}
+          className="text-[22px] font-semibold tracking-[-0.02em] text-[var(--bh-ink)] sm:text-[24px]"
+        >
           {t("title")}
         </h1>
 
         <PostContentEnhancer externalLinksNewTab>
-          <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-1.5 text-[13.5px] text-[var(--bh-muted)]">
+          <div
+            {...routeEnterProps("meta", 1)}
+            className="flex flex-wrap items-center justify-between gap-x-6 gap-y-1.5 text-[13.5px] text-[var(--bh-muted)]"
+          >
             <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
               <span className="inline-flex items-center gap-1.5 text-[var(--bh-ink-2)]">
                 {metadata.statusIcon !== "none" && (
@@ -150,9 +178,10 @@ export default async function NowPage({ params }: Props) {
         <section aria-label={t("meta.section_label")} className="mt-9 sm:mt-10">
           <PostContentEnhancer externalLinksNewTab>
             <dl className="space-y-2.5">
-              {specItems.map(({ key, label, html }) => (
+              {specItems.map(({ key, label, html }, index) => (
                 <div
                   key={key}
+                  {...routeEnterProps("meta", 2 + index)}
                   className="grid grid-cols-[5.5rem_minmax(0,1fr)] items-baseline gap-x-4 sm:grid-cols-[6.5rem_minmax(0,1fr)]"
                 >
                   <dt className="text-[13px] leading-[1.65] text-[var(--bh-muted)]">{label}</dt>
@@ -171,36 +200,39 @@ export default async function NowPage({ params }: Props) {
 
       {/* Vertical Editorial Timeline Stream */}
       <section aria-label={t("timeline_label")} className="mt-11 sm:mt-12">
-        {renderedEntries.length === 0 ? (
-          <p className="py-6 text-[13.5px] text-[var(--bh-muted)]">{t("empty")}</p>
+        {timelineItems.length === 0 ? (
+          <p
+            {...routeEnterProps("meta", timelineStartStep)}
+            className="py-6 text-[13.5px] text-[var(--bh-muted)]"
+          >
+            {t("empty")}
+          </p>
         ) : (
           <ol>
-            {renderedEntries.map((entry, index) => {
-              const parsed = dayjs(entry.createdAt).tz(DEFAULT_TIME_ZONE);
-              const year = parsed.year();
-              const prevYear =
-                index > 0
-                  ? dayjs(renderedEntries[index - 1].createdAt)
-                      .tz(DEFAULT_TIME_ZONE)
-                      .year()
-                  : null;
-              const isNewYear = showYearHeaders && year !== prevYear;
+            {timelineItems.map(({ entry, parsed, year, isNewYear, yearStep, entryStep }, index) => {
               const isoDate = parsed.format("YYYY-MM-DD");
               const dateLabel = formatPostDate(isoDate, currentYear);
               const timeLabel = parsed.format("HH:mm");
-              const hasNext = index < renderedEntries.length - 1;
+              const hasNext = index < timelineItems.length - 1;
               const isLatest = index === 0;
 
               return (
                 <li key={entry.id} className="group">
                   {isNewYear && (
                     <div className="mb-3 grid grid-cols-[14px_minmax(0,1fr)] items-center gap-x-4 sm:gap-x-5">
-                      <span aria-hidden="true" className="relative flex h-full justify-center">
+                      <span
+                        aria-hidden="true"
+                        {...routeEnterProps("rail", yearStep)}
+                        className="relative flex h-full justify-center"
+                      >
                         {index > 0 && (
                           <span className="absolute -top-3 bottom-[-12px] left-1/2 w-px -translate-x-1/2 bg-[var(--bh-line)]" />
                         )}
                       </span>
-                      <span className="font-mono text-[11px] font-medium tracking-[0.06em] tabular-nums text-[var(--bh-muted)]">
+                      <span
+                        {...routeEnterProps("meta", yearStep)}
+                        className="font-mono text-[11px] font-medium tracking-[0.06em] tabular-nums text-[var(--bh-muted)]"
+                      >
                         {year}
                       </span>
                     </div>
@@ -208,7 +240,11 @@ export default async function NowPage({ params }: Props) {
 
                   <div className="grid grid-cols-[14px_minmax(0,1fr)] gap-x-4 sm:gap-x-5">
                     {/* Precision-centered editorial timeline axis */}
-                    <div aria-hidden="true" className="relative flex justify-center">
+                    <div
+                      aria-hidden="true"
+                      {...routeEnterProps("rail", entryStep)}
+                      className="relative flex justify-center"
+                    >
                       {hasNext && (
                         <span className="absolute top-[9px] -bottom-[9px] left-1/2 w-px -translate-x-1/2 bg-[var(--bh-line)]" />
                       )}
@@ -223,7 +259,10 @@ export default async function NowPage({ params }: Props) {
                       </span>
                     </div>
 
-                    <div className={`min-w-0 ${hasNext ? "pb-7" : ""}`}>
+                    <div
+                      {...routeEnterProps("item", entryStep)}
+                      className={`min-w-0 ${hasNext ? "pb-7" : ""}`}
+                    >
                       <div className="flex min-h-[18px] flex-wrap items-center gap-x-2 gap-y-1 text-xs text-[var(--bh-muted)]">
                         <time
                           dateTime={entry.createdAt}

@@ -10,6 +10,7 @@ import { resolveHomeBioMarkdown } from "@/lib/bio";
 import { getStoredHomeBio } from "@/lib/bio-store";
 import { estimateReadingTime } from "@/lib/estimateReadingTime";
 import { renderPostMarkdown } from "@/lib/md2html";
+import { routeEnterProps } from "@/lib/routeParallax";
 import { Link } from "@/navigation";
 import styles from "./Home.module.scss";
 import Main, { type RecentPost } from "./Main";
@@ -29,11 +30,12 @@ function renderPortfolio(
   locale: string,
   worksLabel: string,
   viewAllLabel: string,
+  startStep: number,
 ) {
   if (!projects.length) return null;
   return (
     <section aria-labelledby="projects-heading" className={styles.section}>
-      <div className={styles.sectionHeader}>
+      <div {...routeEnterProps("meta", startStep)} className={styles.sectionHeader}>
         <h2 id="projects-heading" className={styles.sectionTitle}>
           {worksLabel}
         </h2>
@@ -43,11 +45,11 @@ function renderPortfolio(
         </Link>
       </div>
       <ul className={styles.projects}>
-        {projects.map((project) => {
+        {projects.map((project, index) => {
           const { name, desc } = projectCopy(project, locale);
           const host = extractHost(project.href);
           return (
-            <li key={project.id}>
+            <li key={project.id} {...routeEnterProps("item", startStep + 1 + index)}>
               <a
                 href={project.href}
                 target="_blank"
@@ -101,7 +103,14 @@ export default async function Home({ params }: { params: Promise<{ locale: strin
       minutes: Math.max(1, estimateReadingTime(content)),
     }));
 
-  const portfolio = renderPortfolio(projects, locale, t("works"), tGallery("viewAll"));
+  const portfolioStartStep = 4 + Math.max(recentPosts.length, 1);
+  const portfolio = renderPortfolio(
+    projects,
+    locale,
+    t("works"),
+    tGallery("viewAll"),
+    portfolioStartStep,
+  );
   const currentYear = dayjs().tz().year();
 
   return (

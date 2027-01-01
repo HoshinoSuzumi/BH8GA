@@ -30,7 +30,7 @@ export default async function Page({ params }: Props) {
 
   return (
     <main className="mx-auto min-h-screen max-w-[44rem] overflow-x-clip px-5 pt-24 pb-16 sm:px-6 sm:pt-28">
-      <header>
+      <header data-route-enter="header">
         <h1 className="text-[22px] font-semibold tracking-[-0.02em] text-[var(--bh-ink)] sm:text-[24px]">
           {t("title")}
         </h1>
