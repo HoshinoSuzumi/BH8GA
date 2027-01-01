@@ -11,12 +11,16 @@ import {
   getBadgeHref,
   getBadgeLabel,
   isExternalBadgeUrl,
+  parseBookInput,
+  parseMovieInput,
   parseMusicInput,
   resolveBadgeVisual,
   splitInlineBadges,
   type BuiltinBadgeIcon,
   type InlineBadgeData,
 } from "@/lib/inline-badges";
+import { resolveBookLink } from "@/lib/book";
+import { resolveMovieLink } from "@/lib/movie";
 import { resolveMusicLink } from "@/lib/music";
 import { resolveSteamApp } from "@/lib/steam";
 
@@ -236,12 +240,18 @@ function buildInlineBadgeMdastNode(
   data: InlineBadgeData,
   steamNames?: ReadonlyMap<string, string>,
   musicLabels?: ReadonlyMap<string, string>,
+  movieLabels?: ReadonlyMap<string, string>,
+  bookLabels?: ReadonlyMap<string, string>,
 ): MdastNode {
   let effectiveData: InlineBadgeData = data;
   if (data.kind === "steam" && !data.label.trim() && steamNames?.has(data.appId)) {
     effectiveData = { ...data, label: steamNames.get(data.appId)! };
   } else if (data.kind === "music" && !data.label.trim() && musicLabels?.has(data.url)) {
     effectiveData = { ...data, label: musicLabels.get(data.url)! };
+  } else if (data.kind === "movie" && !data.label.trim() && movieLabels?.has(data.url)) {
+    effectiveData = { ...data, label: movieLabels.get(data.url)! };
+  } else if (data.kind === "book" && !data.label.trim() && bookLabels?.has(data.url)) {
+    effectiveData = { ...data, label: bookLabels.get(data.url)! };
   }
 
   const href = getBadgeHref(effectiveData);
@@ -286,6 +296,18 @@ function buildInlineBadgeMdastNode(
     if (musicRef) {
       hProperties["data-music-provider"] = musicRef.provider;
       hProperties["data-music-kind"] = musicRef.itemKind;
+    }
+  } else if (effectiveData.kind === "movie") {
+    const movieRef = parseMovieInput(effectiveData.url);
+    if (movieRef) {
+      hProperties["data-movie-provider"] = movieRef.provider;
+      hProperties["data-movie-kind"] = movieRef.itemKind;
+    }
+  } else if (effectiveData.kind === "book") {
+    const bookRef = parseBookInput(effectiveData.url);
+    if (bookRef) {
+      hProperties["data-book-provider"] = bookRef.provider;
+      hProperties["data-book-kind"] = bookRef.itemKind;
     }
   }
   if (external) {
@@ -337,13 +359,16 @@ function hasPendingDirective(text: string): boolean {
     text.lastIndexOf(":gh-repo["),
     text.lastIndexOf(":steam["),
     text.lastIndexOf(":music["),
+    text.lastIndexOf(":movie["),
+    text.lastIndexOf(":book["),
   );
   if (lastBadge === -1) return false;
   const tail = text.slice(lastBadge);
   const closeBracket = tail.indexOf("]");
   if (closeBracket === -1) {
-    // Handle `:music[https://...]` split by remark-gfm autolink inside `[...]`
-    return tail.startsWith(":music[");
+    // Handle `:music[https://...]`, `:movie[https://...]`, `:book[https://...]`
+    // split by remark-gfm autolink inside `[...]`
+    return tail.startsWith(":music[") || tail.startsWith(":movie[") || tail.startsWith(":book[");
   }
   const afterBracket = tail.slice(closeBracket + 1);
   return afterBracket.startsWith("{") && !afterBracket.includes("}");
@@ -411,9 +436,11 @@ function remarkInlineBadges() {
 
     reassembleAutolinks(tree);
 
-    // Pass 2: Collect unresolved Steam App IDs & Music URLs for parallel SSR metadata lookup.
+    // Pass 2: Collect unresolved Steam App IDs & Music/Movie/Book URLs for parallel SSR metadata lookup.
     const unresolvedSteamIds = new Set<string>();
     const unresolvedMusicUrls = new Set<string>();
+    const unresolvedMovieUrls = new Set<string>();
+    const unresolvedBookUrls = new Set<string>();
 
     const collectUnresolved = (node: MdastNode) => {
       if (SKIPPED_MDAST_CONTAINERS.has(node.type) || !Array.isArray(node.children)) {
@@ -423,7 +450,10 @@ function remarkInlineBadges() {
         if (
           child.type === "text" &&
           typeof child.value === "string" &&
-          (child.value.includes(":steam[") || child.value.includes(":music["))
+          (child.value.includes(":steam[") ||
+            child.value.includes(":music[") ||
+            child.value.includes(":movie[") ||
+            child.value.includes(":book["))
         ) {
           const parts = splitInlineBadges(child.value);
           if (parts) {
@@ -436,6 +466,18 @@ function remarkInlineBadges() {
                 !part.data.label.trim()
               ) {
                 unresolvedMusicUrls.add(part.data.url);
+              } else if (
+                part.type === "badge" &&
+                part.data.kind === "movie" &&
+                !part.data.label.trim()
+              ) {
+                unresolvedMovieUrls.add(part.data.url);
+              } else if (
+                part.type === "badge" &&
+                part.data.kind === "book" &&
+                !part.data.label.trim()
+              ) {
+                unresolvedBookUrls.add(part.data.url);
               }
             }
           }
@@ -449,6 +491,8 @@ function remarkInlineBadges() {
 
     const steamNames = new Map<string, string>();
     const musicLabels = new Map<string, string>();
+    const movieLabels = new Map<string, string>();
+    const bookLabels = new Map<string, string>();
     await Promise.all([
       ...[...unresolvedSteamIds].map(async (appId) => {
         const meta = await resolveSteamApp(appId, "zh").catch(() => null);
@@ -460,6 +504,18 @@ function remarkInlineBadges() {
         const meta = await resolveMusicLink(url, "zh").catch(() => null);
         if (meta?.displayLabel) {
           musicLabels.set(url, meta.displayLabel);
+        }
+      }),
+      ...[...unresolvedMovieUrls].map(async (url) => {
+        const meta = await resolveMovieLink(url, "zh").catch(() => null);
+        if (meta?.displayLabel) {
+          movieLabels.set(url, meta.displayLabel);
+        }
+      }),
+      ...[...unresolvedBookUrls].map(async (url) => {
+        const meta = await resolveBookLink(url, "zh").catch(() => null);
+        if (meta?.displayLabel) {
+          bookLabels.set(url, meta.displayLabel);
         }
       }),
     ]);
@@ -483,7 +539,15 @@ function remarkInlineBadges() {
               if (part.type === "text") {
                 nextChildren.push({ type: "text", value: part.value });
               } else {
-                nextChildren.push(buildInlineBadgeMdastNode(part.data, steamNames, musicLabels));
+                nextChildren.push(
+                  buildInlineBadgeMdastNode(
+                    part.data,
+                    steamNames,
+                    musicLabels,
+                    movieLabels,
+                    bookLabels,
+                  ),
+                );
               }
             }
             continue;

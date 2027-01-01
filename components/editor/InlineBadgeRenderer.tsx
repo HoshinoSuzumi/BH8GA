@@ -12,6 +12,8 @@ import {
 
 const steamNameCache = new Map<string, string>();
 const musicLabelCache = new Map<string, string>();
+const movieLabelCache = new Map<string, string>();
+const bookLabelCache = new Map<string, string>();
 
 export function BadgeSvgIcon({
   icon,
@@ -67,12 +69,30 @@ export function InlineBadgePill({
     data.kind === "music" && (!data.label.trim() || data.label.trim() === data.url);
   const musicUrl = data.kind === "music" ? data.url : null;
 
+  const needsMovieLookup =
+    data.kind === "movie" && (!data.label.trim() || data.label.trim() === data.url);
+  const movieUrl = data.kind === "movie" ? data.url : null;
+
+  const needsBookLookup =
+    data.kind === "book" && (!data.label.trim() || data.label.trim() === data.url);
+  const bookUrl = data.kind === "book" ? data.url : null;
+
   const [resolvedSteamName, setResolvedSteamName] = useState<string | null>(() =>
     steamAppId ? (steamNameCache.get(steamAppId) ?? null) : null,
   );
   const [resolvedMusicLabel, setResolvedMusicLabel] = useState<string | null>(() =>
     musicUrl ? (musicLabelCache.get(musicUrl) ?? null) : null,
   );
+  const [resolvedMovie, setResolvedMovie] = useState<{ url: string; label: string } | null>(() => {
+    if (!movieUrl) return null;
+    const cached = movieLabelCache.get(movieUrl);
+    return cached ? { url: movieUrl, label: cached } : null;
+  });
+  const [resolvedBook, setResolvedBook] = useState<{ url: string; label: string } | null>(() => {
+    if (!bookUrl) return null;
+    const cached = bookLabelCache.get(bookUrl);
+    return cached ? { url: bookUrl, label: cached } : null;
+  });
 
   useEffect(() => {
     if (!needsSteamLookup || !steamAppId) return;
@@ -128,24 +148,103 @@ export function InlineBadgePill({
     };
   }, [musicUrl, needsMusicLookup]);
 
+  useEffect(() => {
+    if (!needsMovieLookup || !movieUrl) return;
+    const cached = movieLabelCache.get(movieUrl);
+    if (cached) {
+      setResolvedMovie({ url: movieUrl, label: cached });
+      return;
+    }
+
+    let cancelled = false;
+    const timer = window.setTimeout(() => {
+      fetch(`/api/movie/meta?url=${encodeURIComponent(movieUrl)}`, {
+        headers: { Accept: "application/json" },
+      })
+        .then((res) => (res.ok ? res.json() : null))
+        .then((json: { displayLabel?: string } | null) => {
+          if (cancelled || !json?.displayLabel) return;
+          movieLabelCache.set(movieUrl, json.displayLabel);
+          setResolvedMovie({ url: movieUrl, label: json.displayLabel });
+        })
+        .catch(() => {
+          // Keep default provider fallback on network error.
+        });
+    }, 120);
+
+    return () => {
+      cancelled = true;
+      window.clearTimeout(timer);
+    };
+  }, [movieUrl, needsMovieLookup]);
+
+  useEffect(() => {
+    if (!needsBookLookup || !bookUrl) return;
+    const cached = bookLabelCache.get(bookUrl);
+    if (cached) {
+      setResolvedBook({ url: bookUrl, label: cached });
+      return;
+    }
+
+    let cancelled = false;
+    const timer = window.setTimeout(() => {
+      fetch(`/api/book/meta?url=${encodeURIComponent(bookUrl)}`, {
+        headers: { Accept: "application/json" },
+      })
+        .then((res) => (res.ok ? res.json() : null))
+        .then((json: { displayLabel?: string } | null) => {
+          if (cancelled || !json?.displayLabel) return;
+          bookLabelCache.set(bookUrl, json.displayLabel);
+          setResolvedBook({ url: bookUrl, label: json.displayLabel });
+        })
+        .catch(() => {
+          // Keep default provider fallback on network error.
+        });
+    }, 120);
+
+    return () => {
+      cancelled = true;
+      window.clearTimeout(timer);
+    };
+  }, [bookUrl, needsBookLookup]);
+
+  const resolvedMovieLabel =
+    movieUrl && resolvedMovie?.url === movieUrl
+      ? resolvedMovie.label
+      : movieUrl
+        ? (movieLabelCache.get(movieUrl) ?? null)
+        : null;
+  const resolvedBookLabel =
+    bookUrl && resolvedBook?.url === bookUrl
+      ? resolvedBook.label
+      : bookUrl
+        ? (bookLabelCache.get(bookUrl) ?? null)
+        : null;
+
   const label =
     needsSteamLookup && resolvedSteamName
       ? resolvedSteamName
       : needsMusicLookup && resolvedMusicLabel
         ? resolvedMusicLabel
-        : getBadgeLabel(data);
+        : needsMovieLookup && resolvedMovieLabel
+          ? resolvedMovieLabel
+          : needsBookLookup && resolvedBookLabel
+            ? resolvedBookLabel
+            : getBadgeLabel(data);
   const visual = resolveBadgeVisual(data);
   const imgSrc = visual.type === "svg" ? null : visual.src;
   const [failedSrc, setFailedSrc] = useState<string | null>(null);
   const [retryState, setRetryState] = useState<{ src: string; attempt: number } | null>(null);
   const imgFailed = Boolean(imgSrc && failedSrc === imgSrc);
 
-  // If a proxied Steam/Music/Favicon icon hit a transient upstream timeout, silently retry once.
+  // If a proxied Steam/Music/Movie/Book/Favicon image hit a transient upstream timeout, silently retry once.
   useEffect(() => {
     if (!imgSrc || failedSrc !== imgSrc) return;
     if (
       !imgSrc.startsWith("/api/steam/icon") &&
       !imgSrc.startsWith("/api/music/cover") &&
+      !imgSrc.startsWith("/api/movie/cover") &&
+      !imgSrc.startsWith("/api/book/cover") &&
       !imgSrc.startsWith("/api/favicon")
     ) {
       return;
@@ -197,7 +296,7 @@ export function InlineBadgePill({
                 key={effectiveImgSrc ?? visual.src}
                 src={effectiveImgSrc ?? visual.src}
                 alt=""
-                width={16}
+                width={data.kind === "movie" || data.kind === "book" ? 12 : 16}
                 height={16}
                 decoding="async"
                 data-no-lightbox="true"

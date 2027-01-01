@@ -1,10 +1,12 @@
-export type InlineBadgeKind = "gh" | "gh-repo" | "steam" | "music" | "badge";
+export type InlineBadgeKind = "gh" | "gh-repo" | "steam" | "music" | "movie" | "book" | "badge";
 
 export const BUILTIN_BADGE_ICONS = [
   "github",
   "repo",
   "steam",
   "music",
+  "movie",
+  "book",
   "link",
   "globe",
   "code",
@@ -30,11 +32,33 @@ export interface ParsedMusicRef {
   canonicalUrl: string;
 }
 
+export type MovieProvider = "tmdb" | "imdb" | "bangumi" | "neodb";
+export type MovieItemKind = "movie" | "tv" | "subject";
+
+export interface ParsedMovieRef {
+  provider: MovieProvider;
+  itemKind: MovieItemKind;
+  id: string;
+  canonicalUrl: string;
+}
+
+export type BookProvider = "neodb" | "openlibrary";
+export type BookItemKind = "book" | "work" | "isbn";
+
+export interface ParsedBookRef {
+  provider: BookProvider;
+  itemKind: BookItemKind;
+  id: string;
+  canonicalUrl: string;
+}
+
 export type InlineBadgeData =
   | { kind: "gh"; user: string; label: string }
   | { kind: "gh-repo"; repo: string; label: string }
   | { kind: "steam"; appId: string; label: string }
   | { kind: "music"; url: string; label: string }
+  | { kind: "movie"; url: string; label: string }
+  | { kind: "book"; url: string; label: string }
   | { kind: "badge"; label: string; href: string; icon?: string };
 
 export type BadgeSvgPrimitive = {
@@ -88,6 +112,23 @@ export const BADGE_ICON_PRIMITIVES: Record<BuiltinBadgeIcon, readonly BadgeSvgPr
     { tag: "circle", attrs: { cx: "16", cy: "17", r: "3" } },
     { tag: "path", attrs: { d: "M9 17v-13h10v13" } },
     { tag: "path", attrs: { d: "M9 8h10" } },
+  ],
+  movie: [
+    { tag: "rect", attrs: { x: "4", y: "4", width: "16", height: "16", rx: "2" } },
+    { tag: "path", attrs: { d: "M8 4v16" } },
+    { tag: "path", attrs: { d: "M16 4v16" } },
+    { tag: "path", attrs: { d: "M4 8h4" } },
+    { tag: "path", attrs: { d: "M4 16h4" } },
+    { tag: "path", attrs: { d: "M4 12h16" } },
+    { tag: "path", attrs: { d: "M16 8h4" } },
+    { tag: "path", attrs: { d: "M16 16h4" } },
+  ],
+  book: [
+    { tag: "path", attrs: { d: "M3 19a9 9 0 0 1 9 0a9 9 0 0 1 9 0" } },
+    { tag: "path", attrs: { d: "M3 6a9 9 0 0 1 9 0a9 9 0 0 1 9 0" } },
+    { tag: "path", attrs: { d: "M3 6v13" } },
+    { tag: "path", attrs: { d: "M12 6v13" } },
+    { tag: "path", attrs: { d: "M21 6v13" } },
   ],
   link: [
     { tag: "path", attrs: { d: "M9 15l6 -6" } },
@@ -349,6 +390,263 @@ export function isValidMusicUrl(raw: string): boolean {
   return parseMusicInput(raw) !== null;
 }
 
+const IMDB_ID_RE = /^tt\d{5,12}$/i;
+const NEODB_ID_RE = /^[a-zA-Z0-9_-]{4,64}$/;
+
+export function parseMovieInput(raw: string): ParsedMovieRef | null {
+  const trimmed = raw.trim();
+  if (!trimmed || /[\r\n]/.test(trimmed)) return null;
+
+  // Bare IMDb title ID (e.g. tt0816692)
+  if (IMDB_ID_RE.test(trimmed)) {
+    const id = trimmed.toLowerCase();
+    return {
+      provider: "imdb",
+      itemKind: "movie",
+      id,
+      canonicalUrl: `https://www.imdb.com/title/${id}/`,
+    };
+  }
+
+  if (!/^https?:\/\/\S+$/i.test(trimmed)) return null;
+
+  let parsed: URL;
+  try {
+    parsed = new URL(trimmed);
+  } catch {
+    return null;
+  }
+
+  if (parsed.protocol !== "https:" && parsed.protocol !== "http:") return null;
+  const host = parsed.hostname.toLowerCase();
+
+  // TMDB: /movie/<digits>(-slug)? or /tv/<digits>(-slug)?
+  if (host === "themoviedb.org" || host === "www.themoviedb.org") {
+    const match = parsed.pathname.match(/^\/(movie|tv)\/([1-9]\d{0,11})(?:-[^/]*)?(?:\/.*)?$/i);
+    if (!match) return null;
+    const itemKind = match[1].toLowerCase() as "movie" | "tv";
+    const id = match[2];
+    return {
+      provider: "tmdb",
+      itemKind,
+      id,
+      canonicalUrl: `https://www.themoviedb.org/${itemKind}/${id}`,
+    };
+  }
+
+  // IMDb: /title/tt<5-12 digits> (with optional locale prefix)
+  if (host === "imdb.com" || host === "www.imdb.com" || host === "m.imdb.com") {
+    const match = parsed.pathname.match(
+      /^(?:\/[a-z]{2}(?:-[a-z]{2})?)?\/title\/(tt\d{5,12})(?:\/.*)?$/i,
+    );
+    if (!match) return null;
+    const id = match[1].toLowerCase();
+    return {
+      provider: "imdb",
+      itemKind: "movie",
+      id,
+      canonicalUrl: `https://www.imdb.com/title/${id}/`,
+    };
+  }
+
+  // Bangumi: bgm.tv / bangumi.tv / chii.in /subject/<digits>
+  if (
+    host === "bgm.tv" ||
+    host === "www.bgm.tv" ||
+    host === "bangumi.tv" ||
+    host === "www.bangumi.tv" ||
+    host === "chii.in" ||
+    host === "www.chii.in"
+  ) {
+    const match = parsed.pathname.match(/^\/subject\/([1-9]\d{0,11})(?:\/.*)?$/i);
+    if (!match) return null;
+    const id = match[1];
+    return {
+      provider: "bangumi",
+      itemKind: "subject",
+      id,
+      canonicalUrl: `https://bgm.tv/subject/${id}`,
+    };
+  }
+
+  // NeoDB: /movie/<id> or /tv/(season/)?<id>
+  if (host === "neodb.social" || host === "www.neodb.social") {
+    const segments = parsed.pathname.split("/").filter(Boolean);
+    if (segments.length < 2) return null;
+    const kindSeg = segments[0].toLowerCase();
+
+    if (kindSeg === "movie") {
+      const id = segments[1];
+      if (!NEODB_ID_RE.test(id)) return null;
+      return {
+        provider: "neodb",
+        itemKind: "movie",
+        id,
+        canonicalUrl: `https://neodb.social/movie/${id}`,
+      };
+    }
+
+    if (kindSeg === "tv") {
+      const second = segments[1];
+      const secondLower = second.toLowerCase();
+      if (secondLower === "season") {
+        const seasonId = segments[2];
+        if (!seasonId || !NEODB_ID_RE.test(seasonId)) return null;
+        return {
+          provider: "neodb",
+          itemKind: "tv",
+          id: `season/${seasonId}`,
+          canonicalUrl: `https://neodb.social/tv/season/${seasonId}`,
+        };
+      }
+      if (secondLower === "episode") return null;
+      if (!NEODB_ID_RE.test(second)) return null;
+      return {
+        provider: "neodb",
+        itemKind: "tv",
+        id: second,
+        canonicalUrl: `https://neodb.social/tv/${second}`,
+      };
+    }
+  }
+
+  return null;
+}
+
+export function isValidMovieUrl(raw: string): boolean {
+  return parseMovieInput(raw) !== null;
+}
+
+export function normalizeIsbn(raw: string): string | null {
+  const trimmed = raw.trim();
+  if (!trimmed || /[\r\n]/.test(trimmed)) return null;
+
+  const stripped = trimmed.replace(/^isbn(?:[- ]?(?:10|13)(?=\s|:))?\s*:?\s*/i, "").trim();
+  if (!stripped || /^-|-$/.test(stripped) || !/^[0-9Xx -]+$/.test(stripped)) {
+    return null;
+  }
+
+  const clean = stripped.replace(/[- ]+/g, "").toUpperCase();
+
+  if (clean.length === 10) {
+    if (!/^\d{9}[\dX]$/.test(clean)) return null;
+    let sum = 0;
+    for (let i = 0; i < 10; i += 1) {
+      const ch = clean[i];
+      const digit = ch === "X" ? 10 : ch.charCodeAt(0) - 48;
+      sum += (10 - i) * digit;
+    }
+    return sum % 11 === 0 ? clean : null;
+  }
+
+  if (clean.length === 13) {
+    if (!/^(?:978|979)\d{10}$/.test(clean)) return null;
+    let sum = 0;
+    for (let i = 0; i < 13; i += 1) {
+      const digit = clean.charCodeAt(i) - 48;
+      sum += (i % 2 === 0 ? 1 : 3) * digit;
+    }
+    return sum % 10 === 0 ? clean : null;
+  }
+
+  return null;
+}
+
+export function parseBookInput(raw: string): ParsedBookRef | null {
+  const trimmed = raw.trim();
+  if (!trimmed || /[\r\n]/.test(trimmed)) return null;
+
+  if (/^https?:\/\//i.test(trimmed)) {
+    if (/\s/.test(trimmed)) return null;
+
+    let parsed: URL;
+    try {
+      parsed = new URL(trimmed);
+    } catch {
+      return null;
+    }
+
+    if (parsed.protocol !== "https:" && parsed.protocol !== "http:") return null;
+    const host = parsed.hostname.toLowerCase();
+
+    // NeoDB: /book/<id>
+    if (host === "neodb.social" || host === "www.neodb.social") {
+      const segments = parsed.pathname.split("/").filter(Boolean);
+      if (segments.length < 2 || segments[0].toLowerCase() !== "book") return null;
+      const id = segments[1];
+      if (!NEODB_ID_RE.test(id)) return null;
+      return {
+        provider: "neodb",
+        itemKind: "book",
+        id,
+        canonicalUrl: `https://neodb.social/book/${id}`,
+      };
+    }
+
+    // Open Library: /works/OL...W, /books/OL...M, /isbn/<isbn>
+    if (host === "openlibrary.org" || host === "www.openlibrary.org") {
+      const workMatch = parsed.pathname.match(/^\/works\/(OL\d{1,12}W)(?:\/.*)?$/i);
+      if (workMatch) {
+        const id = workMatch[1].toUpperCase();
+        return {
+          provider: "openlibrary",
+          itemKind: "work",
+          id,
+          canonicalUrl: `https://openlibrary.org/works/${id}`,
+        };
+      }
+
+      const bookMatch = parsed.pathname.match(/^\/books\/(OL\d{1,12}M)(?:\/.*)?$/i);
+      if (bookMatch) {
+        const id = bookMatch[1].toUpperCase();
+        return {
+          provider: "openlibrary",
+          itemKind: "book",
+          id,
+          canonicalUrl: `https://openlibrary.org/books/${id}`,
+        };
+      }
+
+      const isbnMatch = parsed.pathname.match(/^\/isbn\/([^/]+)(?:\/.*)?$/i);
+      if (isbnMatch?.[1]) {
+        let rawIsbn = isbnMatch[1];
+        try {
+          rawIsbn = decodeURIComponent(rawIsbn);
+        } catch {
+          return null;
+        }
+        const cleanIsbn = normalizeIsbn(rawIsbn);
+        if (!cleanIsbn) return null;
+        return {
+          provider: "openlibrary",
+          itemKind: "isbn",
+          id: cleanIsbn,
+          canonicalUrl: `https://openlibrary.org/isbn/${cleanIsbn}`,
+        };
+      }
+    }
+
+    return null;
+  }
+
+  // Bare ISBN-10 / ISBN-13 input
+  const cleanIsbn = normalizeIsbn(trimmed);
+  if (cleanIsbn) {
+    return {
+      provider: "openlibrary",
+      itemKind: "isbn",
+      id: cleanIsbn,
+      canonicalUrl: `https://openlibrary.org/isbn/${cleanIsbn}`,
+    };
+  }
+
+  return null;
+}
+
+export function isValidBookUrl(raw: string): boolean {
+  return parseBookInput(raw) !== null;
+}
+
 export function isSafeBadgeUrl(url: string): boolean {
   const trimmed = url.trim();
   if (!trimmed) {
@@ -412,7 +710,8 @@ export function detectKnownPlatformIcon(href: string): BuiltinBadgeIcon | null {
     return "link";
   }
   try {
-    const host = new URL(trimmed).hostname.toLowerCase();
+    const parsedUrl = new URL(trimmed);
+    const host = parsedUrl.hostname.toLowerCase();
     if (host === "github.com" || host.endsWith(".github.com")) return "github";
     if (host === "bilibili.com" || host.endsWith(".bilibili.com") || host === "b23.tv") {
       return "bilibili";
@@ -436,6 +735,38 @@ export function detectKnownPlatformIcon(href: string): BuiltinBadgeIcon | null {
     ) {
       return "music";
     }
+    if (
+      host === "themoviedb.org" ||
+      host === "www.themoviedb.org" ||
+      host === "imdb.com" ||
+      host === "www.imdb.com" ||
+      host === "m.imdb.com" ||
+      host === "bgm.tv" ||
+      host === "www.bgm.tv" ||
+      host === "bangumi.tv" ||
+      host === "www.bangumi.tv" ||
+      host === "chii.in" ||
+      host === "www.chii.in"
+    ) {
+      return "movie";
+    }
+    if (host === "openlibrary.org" || host === "www.openlibrary.org") {
+      return "book";
+    }
+    if (host === "neodb.social" || host === "www.neodb.social") {
+      const path = parsedUrl.pathname.toLowerCase();
+      if (path === "/book" || path.startsWith("/book/")) {
+        return "book";
+      }
+      if (
+        path === "/movie" ||
+        path.startsWith("/movie/") ||
+        path === "/tv" ||
+        path.startsWith("/tv/")
+      ) {
+        return "movie";
+      }
+    }
     return null;
   } catch {
     return "link";
@@ -456,6 +787,14 @@ export function getBadgeHref(data: InlineBadgeData): string {
       return `https://store.steampowered.com/app/${data.appId}/`;
     case "music": {
       const parsed = parseMusicInput(data.url);
+      return parsed ? parsed.canonicalUrl : data.url;
+    }
+    case "movie": {
+      const parsed = parseMovieInput(data.url);
+      return parsed ? parsed.canonicalUrl : data.url;
+    }
+    case "book": {
+      const parsed = parseBookInput(data.url);
       return parsed ? parsed.canonicalUrl : data.url;
     }
     case "badge":
@@ -479,6 +818,33 @@ export function getBadgeLabel(data: InlineBadgeData): string {
         return parsed.itemKind === "playlist" ? "Apple Music 歌单" : "Apple Music";
       }
       return parsed.itemKind === "playlist" ? "网易云歌单" : "网易云音乐";
+    }
+    case "movie": {
+      if (data.label.trim()) return data.label.trim();
+      const parsed = parseMovieInput(data.url);
+      if (!parsed) return data.url;
+      switch (parsed.provider) {
+        case "tmdb":
+          return "TMDB";
+        case "imdb":
+          return "IMDb";
+        case "bangumi":
+          return "Bangumi";
+        case "neodb":
+          return "NeoDB";
+      }
+    }
+    case "book": {
+      if (data.label.trim()) return data.label.trim();
+      const parsed = parseBookInput(data.url);
+      if (!parsed) return data.url;
+      if (parsed.provider === "neodb") {
+        return "NeoDB 图书";
+      }
+      if (parsed.itemKind === "isbn") {
+        return `ISBN ${parsed.id}`;
+      }
+      return "Open Library";
     }
     case "badge":
       return data.label.trim() || data.href;
@@ -513,6 +879,24 @@ export function resolveBadgeVisual(data: InlineBadgeData): ResolvedBadgeVisual {
       type: "image",
       src: `/api/music/cover?url=${encodeURIComponent(canonical)}`,
       fallbackIcon: "music",
+    };
+  }
+  if (data.kind === "movie") {
+    const parsed = parseMovieInput(data.url);
+    const canonical = parsed ? parsed.canonicalUrl : data.url;
+    return {
+      type: "image",
+      src: `/api/movie/cover?url=${encodeURIComponent(canonical)}`,
+      fallbackIcon: "movie",
+    };
+  }
+  if (data.kind === "book") {
+    const parsed = parseBookInput(data.url);
+    const canonical = parsed ? parsed.canonicalUrl : data.url;
+    return {
+      type: "image",
+      src: `/api/book/cover?url=${encodeURIComponent(canonical)}`,
+      fallbackIcon: "book",
     };
   }
   const explicit = data.icon?.trim();
@@ -571,6 +955,22 @@ export function validateInlineBadge(data: InlineBadgeData): InlineBadgeData | nu
     const label =
       trimmedLabel === data.url.trim() || trimmedLabel === parsed.canonicalUrl ? "" : trimmedLabel;
     return { kind: "music", url: parsed.canonicalUrl, label };
+  }
+  if (data.kind === "movie") {
+    const parsed = parseMovieInput(data.url);
+    if (!parsed) return null;
+    const trimmedLabel = data.label.trim();
+    const label =
+      trimmedLabel === data.url.trim() || trimmedLabel === parsed.canonicalUrl ? "" : trimmedLabel;
+    return { kind: "movie", url: parsed.canonicalUrl, label };
+  }
+  if (data.kind === "book") {
+    const parsed = parseBookInput(data.url);
+    if (!parsed) return null;
+    const trimmedLabel = data.label.trim();
+    const label =
+      trimmedLabel === data.url.trim() || trimmedLabel === parsed.canonicalUrl ? "" : trimmedLabel;
+    return { kind: "book", url: parsed.canonicalUrl, label };
   }
   const label = data.label.trim();
   const href = data.href.trim();
@@ -664,8 +1064,9 @@ const GITHUB_RESERVED_TOP_ROUTES = new Set([
 
 /**
  * Detect whether a standalone pasted URL (or single-line music share text) should
- * automatically convert into a smart inline badge (:gh, :gh-repo, :steam, or :music).
- * Strictly avoids over-matching deep GitHub subpaths (issues/PRs/files) or reserved routes.
+ * automatically convert into a smart inline badge (:gh, :gh-repo, :steam, :music, :movie, or :book).
+ * Strictly avoids over-matching deep GitHub subpaths (issues/PRs/files), reserved routes,
+ * bare IMDb IDs, or bare ISBNs.
  */
 export function parseAutoBadgeFromUrl(raw: string): InlineBadgeData | null {
   const trimmed = raw.trim();
@@ -680,13 +1081,25 @@ export function parseAutoBadgeFromUrl(raw: string): InlineBadgeData | null {
   // Remaining detectors require a single standalone http(s) URL with no surrounding prose.
   if (!/^https?:\/\/\S+$/i.test(trimmed)) return null;
 
-  // 2. Steam Store / Community app URL
+  // 2. Movie / TV URLs (TMDB, IMDb, Bangumi, NeoDB) — http(s) URLs only, never bare tt...
+  const movie = parseMovieInput(trimmed);
+  if (movie) {
+    return validateInlineBadge({ kind: "movie", url: movie.canonicalUrl, label: "" });
+  }
+
+  // 3. Book URLs (NeoDB book, Open Library) — http(s) URLs only, never bare ISBNs
+  const book = parseBookInput(trimmed);
+  if (book) {
+    return validateInlineBadge({ kind: "book", url: book.canonicalUrl, label: "" });
+  }
+
+  // 4. Steam Store / Community app URL
   const steamAppId = parseSteamInput(trimmed);
   if (steamAppId) {
     return validateInlineBadge({ kind: "steam", appId: steamAppId, label: "" });
   }
 
-  // 3. GitHub user profile (1 segment) or repository root (2 segments)
+  // 5. GitHub user profile (1 segment) or repository root (2 segments)
   try {
     const parsed = new URL(trimmed);
     const host = parsed.hostname.toLowerCase();
@@ -775,9 +1188,9 @@ export function shouldAutoConvertRawMarkdownPaste(docText: string, cursorOffset:
   if (backticks && backticks.length % 2 === 1) return false;
 
   // Inside Markdown link/image destination `](...`, HTML/directive attr `="...`, angle link `<...`,
-  // or directive bracket `:music[...`
+  // or directive bracket `:music[...` / `:movie[...` / `:book[...`
   if (
-    /(?:\]\(|<|(?:href|url|src|icon)=["']|:(?:music|badge|gh|gh-repo|steam)\[)[^\s)\]"'>]*$/i.test(
+    /(?:\]\(|<|(?:href|url|src|icon)=["']|:(?:music|movie|book|badge|gh|gh-repo|steam)\[)[^\s)\]"'>]*$/i.test(
       currentLineBefore,
     )
   ) {
@@ -877,6 +1290,8 @@ const DIRECTIVE_PREFIXES: readonly { prefix: string; kind: InlineBadgeKind }[] =
   { prefix: ":gh[", kind: "gh" },
   { prefix: ":steam[", kind: "steam" },
   { prefix: ":music[", kind: "music" },
+  { prefix: ":movie[", kind: "movie" },
+  { prefix: ":book[", kind: "book" },
   { prefix: ":badge[", kind: "badge" },
 ];
 
@@ -958,6 +1373,14 @@ export function matchInlineBadgeAt(src: string, index: number): MatchedInlineBad
     const rawUrl = (attrs.url ?? attrs.href ?? rawLabel).trim();
     const label = attrs.url || attrs.href ? rawLabel : "";
     candidateData = { kind: "music", url: rawUrl, label };
+  } else if (matchedKind === "movie") {
+    const rawUrl = (attrs.url ?? attrs.href ?? rawLabel).trim();
+    const label = attrs.url || attrs.href ? rawLabel : "";
+    candidateData = { kind: "movie", url: rawUrl, label };
+  } else if (matchedKind === "book") {
+    const rawUrl = (attrs.url ?? attrs.href ?? rawLabel).trim();
+    const label = attrs.url || attrs.href ? rawLabel : "";
+    candidateData = { kind: "book", url: rawUrl, label };
   } else {
     if (!attrs.href) return null;
     candidateData = {
@@ -980,7 +1403,8 @@ export function matchInlineBadgeAt(src: string, index: number): MatchedInlineBad
 }
 
 /**
- * Find the earliest candidate start index of `:gh[`, `:gh-repo[`, `:steam[`, `:music[`, or `:badge[` in `src`.
+ * Find the earliest candidate start index of `:gh[`, `:gh-repo[`, `:steam[`, `:music[`, `:movie[`,
+ * `:book[`, or `:badge[` in `src`.
  */
 export function findNextInlineBadgeStart(src: string, fromIndex = 0): number {
   let cursor = fromIndex;
@@ -993,6 +1417,8 @@ export function findNextInlineBadgeStart(src: string, fromIndex = 0): number {
         src.startsWith(":gh[", colon) ||
         src.startsWith(":steam[", colon) ||
         src.startsWith(":music[", colon) ||
+        src.startsWith(":movie[", colon) ||
+        src.startsWith(":book[", colon) ||
         src.startsWith(":badge[", colon))
     ) {
       return colon;
@@ -1070,6 +1496,20 @@ export function serializeInlineBadge(data: InlineBadgeData): string {
       return `:music[${validated.url}]`;
     }
     return `:music[${escapeBracketLabel(validated.label)}]{url="${escapeAttrValue(validated.url)}"}`;
+  }
+
+  if (validated.kind === "movie") {
+    if (!validated.label || validated.label === validated.url) {
+      return `:movie[${validated.url}]`;
+    }
+    return `:movie[${escapeBracketLabel(validated.label)}]{url="${escapeAttrValue(validated.url)}"}`;
+  }
+
+  if (validated.kind === "book") {
+    if (!validated.label || validated.label === validated.url) {
+      return `:book[${validated.url}]`;
+    }
+    return `:book[${escapeBracketLabel(validated.label)}]{url="${escapeAttrValue(validated.url)}"}`;
   }
 
   const attrs = [`href="${escapeAttrValue(validated.href)}"`];

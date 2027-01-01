@@ -158,6 +158,8 @@ export function PostContentEnhancer({
               img.dataset.retryDone !== "true" &&
               (rawSrc.startsWith("/api/steam/icon") ||
                 rawSrc.startsWith("/api/music/cover") ||
+                rawSrc.startsWith("/api/movie/cover") ||
+                rawSrc.startsWith("/api/book/cover") ||
                 rawSrc.startsWith("/api/favicon"))
             ) {
               img.dataset.retryDone = "true";

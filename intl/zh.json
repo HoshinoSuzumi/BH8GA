@@ -479,7 +479,7 @@
       "subtitle": "维护当前状态元数据，并发布、编辑、隐藏或删除时间线动态",
       "view_live": "查看前台",
       "meta_title": "当前状态与元数据",
-      "meta_subtitle": "所有字段均支持行内 Markdown 与徽章（含 GitHub / Steam / 音乐 / 链接），留空项不会在前台展示",
+      "meta_subtitle": "所有字段均支持行内 Markdown 与徽章（含 GitHub / Steam / 音乐 / 影视 / 书籍 / 链接），留空项不会在前台展示",
       "locale_switcher": "选择元数据语言",
       "save_meta": "保存状态",
       "meta_saved": "已保存当前状态",

@@ -428,8 +428,8 @@
     padding-block: 0.5rem;
   }
 
-  /* Minimalist borderless inline badges: rounded-rectangle for games & websites (:steam, :badge),
-     rounded-full capsule for GitHub profiles & repositories (:gh, :gh-repo). */
+  /* Minimalist borderless inline badges: rounded-rectangle for games, music, movies, books & websites
+     (:steam, :music, :movie, :book, :badge), rounded-full capsule for GitHub (:gh, :gh-repo). */
   a.post-inline-badge,
   span.post-inline-badge {
     display: inline-flex;
@@ -437,7 +437,7 @@
     gap: 0.34em;
     max-width: 100%;
     margin-inline: 0.14em;
-    padding: 0.26em 0.52em 0.26em 0.28em;
+    padding: 0.23em 0.52em 0.23em 0.28em;
     border: 0;
     border-radius: 0.375rem;
     background-color: var(--bh-subtle);
@@ -468,8 +468,15 @@
   span.post-inline-badge--gh,
   a.post-inline-badge--gh-repo,
   span.post-inline-badge--gh-repo {
-    padding: 0.26em 0.6em 0.26em 0.28em;
+    padding: 0.23em 0.6em 0.23em 0.28em;
     border-radius: 9999px;
+  }
+
+  a.post-inline-badge--movie,
+  span.post-inline-badge--movie,
+  a.post-inline-badge--book,
+  span.post-inline-badge--book {
+    padding: 0.22em 0.52em 0.22em 0.28em;
   }
 
   .post-inline-badge__media {
@@ -537,13 +544,42 @@
     }
   }
 
+  /* Portrait (~2:3) poster/cover thumbnails for :movie and :book, matching the 1.70em height
+     of standard square-icon badges and reverting cleanly to square proportions on SVG fallback. */
+  .post-inline-badge--movie .post-inline-badge__media,
+  .post-inline-badge--book .post-inline-badge__media {
+    width: 0.86em;
+    height: 1.26em;
+    border-radius: 2px;
+
+    .post-inline-badge__icon-img {
+      width: 100% !important;
+      height: 100% !important;
+      border-radius: 2px !important;
+      object-fit: cover;
+    }
+
+    &[data-img-error="true"],
+    &:has(> .post-inline-badge__svg) {
+      width: 1.18em;
+      height: 1.18em;
+      margin-block: 0.04em;
+      border-radius: 0.2rem;
+    }
+  }
+
+  /* Generous vertical padding-box inside overflow:hidden prevents clipping Latin descenders
+     (g, y, p, q, j, parentheses) and CJK bottoms on Windows/macOS while keeping total pill height
+     identical (1.70em) via symmetric negative margin-block. */
   .post-inline-badge__label {
     display: inline-block;
+    min-width: 0;
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
-    line-height: 1.18;
-    padding-block: 0.04em 0;
+    line-height: 1.38;
+    padding-block: 0.12em;
+    margin-block: -0.19em;
   }
 }
 

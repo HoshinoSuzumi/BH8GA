@@ -484,7 +484,7 @@
       "subtitle": "Configure current status metadata and publish, edit, hide, or delete timeline updates",
       "view_live": "View live",
       "meta_title": "Current Status & Metadata",
-      "meta_subtitle": "All fields support inline Markdown & badges (GitHub / Steam / Music / Links); blank fields stay hidden",
+      "meta_subtitle": "All fields support inline Markdown & badges (GitHub / Steam / Music / Movies / Books / Links); blank fields stay hidden",
       "locale_switcher": "Select metadata language",
       "save_meta": "Save status",
       "meta_saved": "Status metadata saved.",

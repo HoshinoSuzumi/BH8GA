@@ -72,9 +72,9 @@ export function dataToNodeAttrs(data: InlineBadgeData): BadgeNodeAttrs {
       icon: "",
     };
   }
-  if (data.kind === "music") {
+  if (data.kind === "music" || data.kind === "movie" || data.kind === "book") {
     return {
-      kind: "music",
+      kind: data.kind,
       label: data.label,
       user: "",
       repo: "",
@@ -114,6 +114,14 @@ function nodeAttrsToData(attrs: Record<string, unknown> | undefined): InlineBadg
   if (kind === "music") {
     const url = typeof attrs.href === "string" ? attrs.href : "";
     return validateInlineBadge({ kind: "music", url, label });
+  }
+  if (kind === "movie") {
+    const url = typeof attrs.href === "string" ? attrs.href : "";
+    return validateInlineBadge({ kind: "movie", url, label });
+  }
+  if (kind === "book") {
+    const url = typeof attrs.href === "string" ? attrs.href : "";
+    return validateInlineBadge({ kind: "book", url, label });
   }
   if (kind === "badge") {
     const href = typeof attrs.href === "string" ? attrs.href : "";

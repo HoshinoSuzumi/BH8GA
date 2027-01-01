@@ -2,7 +2,7 @@
 
 .bh-inline-md-input {
   font-size: 0.8125rem;
-  line-height: 1.5;
+  line-height: 1.6;
 
   .tiptap {
     outline: none;
@@ -13,6 +13,20 @@
     p {
       margin: 0;
       color: var(--bh-ink);
+    }
+
+    .bh-inline-badge-node {
+      display: inline;
+
+      .post-inline-badge {
+        cursor: pointer;
+      }
+
+      &.is-selected .post-inline-badge,
+      &.ProseMirror-selectednode .post-inline-badge {
+        outline: 1.5px solid var(--bh-ink);
+        outline-offset: 2px;
+      }
     }
 
     p.is-editor-empty:first-child::before {
