@@ -428,33 +428,32 @@
     padding-block: 0.5rem;
   }
 
-  /* Minimalist rounded-full inline badge pills (:gh, :gh-repo, :badge) */
+  /* Minimalist borderless inline badges: rounded-rectangle for games & websites (:steam, :badge),
+     rounded-full capsule for GitHub profiles & repositories (:gh, :gh-repo). */
   a.post-inline-badge,
   span.post-inline-badge {
     display: inline-flex;
     align-items: center;
-    gap: 0.32em;
+    gap: 0.34em;
     max-width: 100%;
-    margin-inline: 0.12em;
-    padding: 0.05em 0.58em 0.05em 0.24em;
-    border: 1px solid var(--bh-line);
-    border-radius: 9999px;
+    margin-inline: 0.14em;
+    padding: 0.26em 0.52em 0.26em 0.28em;
+    border: 0;
+    border-radius: 0.375rem;
     background-color: var(--bh-subtle);
     color: var(--bh-ink);
     font-family: var(--font-sans);
     font-size: 0.86em;
     font-weight: 500;
-    line-height: 1.48;
+    line-height: 1;
     text-decoration: none !important;
-    vertical-align: -0.18em;
+    vertical-align: -0.16em;
     transition:
-      border-color 150ms ease,
       background-color 150ms ease,
       color 150ms ease;
 
     &:hover {
-      border-color: var(--bh-line-strong);
-      background-color: var(--bh-signal-soft);
+      background-color: color-mix(in srgb, var(--bh-subtle) 93%, var(--bh-ink));
       color: var(--bh-item-hover);
       text-decoration: none !important;
     }
@@ -462,8 +461,15 @@
     &:focus-visible {
       outline: 1.5px solid var(--bh-ink);
       outline-offset: 2px;
-      border-radius: 9999px;
     }
+  }
+
+  a.post-inline-badge--gh,
+  span.post-inline-badge--gh,
+  a.post-inline-badge--gh-repo,
+  span.post-inline-badge--gh-repo {
+    padding: 0.26em 0.6em 0.26em 0.28em;
+    border-radius: 9999px;
   }
 
   .post-inline-badge__media {
@@ -474,7 +480,7 @@
     height: 1.18em;
     flex-shrink: 0;
     overflow: hidden;
-    border-radius: 3px;
+    border-radius: 0.2rem;
   }
 
   .post-inline-badge--gh .post-inline-badge__media {
@@ -502,14 +508,17 @@
   }
 
   .post-inline-badge__icon-img {
-    border-radius: 3px !important;
-    object-fit: contain;
+    border-radius: 0.2rem !important;
+    object-fit: cover;
   }
 
   .post-inline-badge__svg,
   .post-inline-badge__fallback {
-    width: 0.96em;
-    height: 0.96em;
+    display: block;
+    box-sizing: border-box;
+    width: 1.18em;
+    height: 1.18em;
+    padding: 0.11em;
     flex-shrink: 0;
     color: var(--bh-ink-2);
   }
@@ -524,14 +533,17 @@
     }
 
     .post-inline-badge__fallback {
-      display: inline-block;
+      display: block;
     }
   }
 
   .post-inline-badge__label {
+    display: inline-block;
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
+    line-height: 1.18;
+    padding-block: 0.04em 0;
   }
 }
 

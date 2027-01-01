@@ -135,6 +135,14 @@
         "title": "GitHub 仓库徽章",
         "description": "插入 :gh-repo[owner/repo] 内联胶囊"
       },
+      "steam_game": {
+        "title": "Steam 游戏徽章",
+        "description": "填入 App ID 自动展示图标与游戏名，点击直达商店页"
+      },
+      "music_badge": {
+        "title": "音乐 / 歌单徽章",
+        "description": "粘贴 Apple Music 或网易云单曲、专辑、歌单链接自动展示封面与名称"
+      },
       "link_badge": {
         "title": "链接徽章",
         "description": "插入带图标的 :badge[标签]'{'href'}' 内联胶囊"
@@ -176,7 +184,28 @@
     "badge_title": "内联徽章",
     "badge_tab_gh": "GitHub 用户",
     "badge_tab_gh_repo": "GitHub 仓库",
+    "badge_tab_steam": "Steam 游戏",
+    "badge_tab_music": "音乐",
     "badge_tab_badge": "链接徽章",
+    "badge_steam_label": "Steam 游戏 ID 或商店链接",
+    "badge_steam_placeholder": "例如：1245620 或 https://store.steampowered.com/app/1245620/",
+    "badge_steam_display_placeholder": "留空自动使用 Steam 商店游戏名",
+    "badge_steam_fetching": "正在获取游戏信息…",
+    "badge_steam_not_found": "未自动匹配到游戏名，可手动填写",
+    "badge_invalid_steam": "请输入有效的纯数字 Steam App ID 或 Steam 商店链接",
+    "badge_music_label": "音乐或歌单链接",
+    "badge_music_placeholder": "粘贴 Apple Music / 网易云音乐单曲、专辑或歌单链接（支持直接粘贴分享文案）",
+    "badge_music_supported": "支持 Apple Music（单曲 / 专辑 / 歌单）与网易云音乐（单曲 / 专辑 / 歌单）",
+    "badge_music_display_placeholder": "留空自动获取曲名或歌单名称",
+    "badge_music_fetching": "正在解析音乐信息…",
+    "badge_music_not_found": "未自动获取到标题，可手动填写",
+    "badge_invalid_music": "请输入有效的 Apple Music 或网易云音乐链接（单曲、专辑或歌单）",
+    "badge_music_kind_apple_song": "Apple Music 单曲",
+    "badge_music_kind_apple_album": "Apple Music 专辑",
+    "badge_music_kind_apple_playlist": "Apple Music 歌单",
+    "badge_music_kind_netease_song": "网易云单曲",
+    "badge_music_kind_netease_album": "网易云专辑",
+    "badge_music_kind_netease_playlist": "网易云歌单",
     "badge_user_label": "GitHub 用户名或主页链接",
     "badge_user_placeholder": "例如：HoshinoSuzumi 或 https://github.com/HoshinoSuzumi",
     "badge_repo_label": "GitHub 仓库（owner/repo 或仓库链接）",

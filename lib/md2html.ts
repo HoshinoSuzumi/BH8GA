@@ -11,11 +11,14 @@ import {
   getBadgeHref,
   getBadgeLabel,
   isExternalBadgeUrl,
+  parseMusicInput,
   resolveBadgeVisual,
   splitInlineBadges,
   type BuiltinBadgeIcon,
   type InlineBadgeData,
 } from "@/lib/inline-badges";
+import { resolveMusicLink } from "@/lib/music";
+import { resolveSteamApp } from "@/lib/steam";
 
 export type TocHeading = {
   id: string;
@@ -229,11 +232,22 @@ function buildBadgeSvgHast(icon: BuiltinBadgeIcon, className: string): HastEleme
   };
 }
 
-function buildInlineBadgeMdastNode(data: InlineBadgeData): MdastNode {
-  const href = getBadgeHref(data);
-  const label = getBadgeLabel(data);
+function buildInlineBadgeMdastNode(
+  data: InlineBadgeData,
+  steamNames?: ReadonlyMap<string, string>,
+  musicLabels?: ReadonlyMap<string, string>,
+): MdastNode {
+  let effectiveData: InlineBadgeData = data;
+  if (data.kind === "steam" && !data.label.trim() && steamNames?.has(data.appId)) {
+    effectiveData = { ...data, label: steamNames.get(data.appId)! };
+  } else if (data.kind === "music" && !data.label.trim() && musicLabels?.has(data.url)) {
+    effectiveData = { ...data, label: musicLabels.get(data.url)! };
+  }
+
+  const href = getBadgeHref(effectiveData);
+  const label = getBadgeLabel(effectiveData);
   const external = isExternalBadgeUrl(href);
-  const visual = resolveBadgeVisual(data);
+  const visual = resolveBadgeVisual(effectiveData);
 
   const mediaChildren: HastElement[] =
     visual.type === "svg"
@@ -252,7 +266,6 @@ function buildInlineBadgeMdastNode(data: InlineBadgeData): MdastNode {
               alt: "",
               width: 16,
               height: 16,
-              loading: "lazy",
               decoding: "async",
               "data-no-lightbox": "true",
             },
@@ -262,10 +275,19 @@ function buildInlineBadgeMdastNode(data: InlineBadgeData): MdastNode {
         ];
 
   const hProperties: Record<string, unknown> = {
-    className: ["post-inline-badge", `post-inline-badge--${data.kind}`],
-    "data-inline-badge": data.kind,
+    className: ["post-inline-badge", `post-inline-badge--${effectiveData.kind}`],
+    "data-inline-badge": effectiveData.kind,
     href,
   };
+  if (effectiveData.kind === "steam") {
+    hProperties["data-steam-appid"] = effectiveData.appId;
+  } else if (effectiveData.kind === "music") {
+    const musicRef = parseMusicInput(effectiveData.url);
+    if (musicRef) {
+      hProperties["data-music-provider"] = musicRef.provider;
+      hProperties["data-music-kind"] = musicRef.itemKind;
+    }
+  }
   if (external) {
     hProperties.target = "_blank";
     hProperties.rel = "noopener noreferrer";
@@ -308,23 +330,29 @@ function getGfmAutolinkRawText(node: MdastNode): string | null {
   return only.value;
 }
 
-function hasPendingDirectiveBrace(text: string): boolean {
+function hasPendingDirective(text: string): boolean {
   const lastBadge = Math.max(
     text.lastIndexOf(":badge["),
     text.lastIndexOf(":gh["),
     text.lastIndexOf(":gh-repo["),
+    text.lastIndexOf(":steam["),
+    text.lastIndexOf(":music["),
   );
   if (lastBadge === -1) return false;
   const tail = text.slice(lastBadge);
   const closeBracket = tail.indexOf("]");
-  if (closeBracket === -1) return false;
+  if (closeBracket === -1) {
+    // Handle `:music[https://...]` split by remark-gfm autolink inside `[...]`
+    return tail.startsWith(":music[");
+  }
   const afterBracket = tail.slice(closeBracket + 1);
   return afterBracket.startsWith("{") && !afterBracket.includes("}");
 }
 
 function remarkInlineBadges() {
-  return (tree: MdastNode) => {
-    const walk = (node: MdastNode) => {
+  return async (tree: MdastNode) => {
+    // Pass 1: Reassemble inline badge directives split by remark-gfm autolink literals.
+    const reassembleAutolinks = (node: MdastNode) => {
       if (SKIPPED_MDAST_CONTAINERS.has(node.type) || !Array.isArray(node.children)) {
         return;
       }
@@ -335,50 +363,119 @@ function remarkInlineBadges() {
 
       for (let i = 0; i < children.length; i += 1) {
         const child = children[i];
+        if (
+          child.type === "text" &&
+          typeof child.value === "string" &&
+          hasPendingDirective(child.value) &&
+          i + 1 < children.length
+        ) {
+          let combined = child.value;
+          let endIdx = i;
+          let sawAutolink = false;
 
-        if (child.type === "text" && typeof child.value === "string" && child.value.includes(":")) {
-          // remark-gfm autolink literals split `href="https://..."` inside `{...}` into sibling link nodes.
-          if (hasPendingDirectiveBrace(child.value) && i + 1 < children.length) {
-            let combined = child.value;
-            let endIdx = i;
-            let sawAutolink = false;
-
-            while (endIdx + 1 < children.length) {
-              const peek = children[endIdx + 1];
-              const autolinkRaw = getGfmAutolinkRawText(peek);
-              if (autolinkRaw !== null) {
-                sawAutolink = true;
-                combined += autolinkRaw;
-                endIdx += 1;
-                if (!hasPendingDirectiveBrace(combined)) break;
-                continue;
-              }
-              if (peek.type === "text" && typeof peek.value === "string") {
-                combined += peek.value;
-                endIdx += 1;
-                if (!hasPendingDirectiveBrace(combined)) break;
-                continue;
-              }
-              break;
+          while (endIdx + 1 < children.length) {
+            const peek = children[endIdx + 1];
+            const autolinkRaw = getGfmAutolinkRawText(peek);
+            if (autolinkRaw !== null) {
+              sawAutolink = true;
+              combined += autolinkRaw;
+              endIdx += 1;
+              if (!hasPendingDirective(combined)) break;
+              continue;
             }
+            if (peek.type === "text" && typeof peek.value === "string") {
+              combined += peek.value;
+              endIdx += 1;
+              if (!hasPendingDirective(combined)) break;
+              continue;
+            }
+            break;
+          }
 
-            if (sawAutolink) {
-              const parts = splitInlineBadges(combined);
-              if (parts) {
-                changed = true;
-                for (const part of parts) {
-                  if (part.type === "text") {
-                    nextChildren.push({ type: "text", value: part.value });
-                  } else {
-                    nextChildren.push(buildInlineBadgeMdastNode(part.data));
-                  }
-                }
-                i = endIdx;
-                continue;
+          if (sawAutolink && splitInlineBadges(combined)) {
+            changed = true;
+            nextChildren.push({ type: "text", value: combined });
+            i = endIdx;
+            continue;
+          }
+        }
+
+        reassembleAutolinks(child);
+        nextChildren.push(child);
+      }
+
+      if (changed) {
+        node.children = nextChildren;
+      }
+    };
+
+    reassembleAutolinks(tree);
+
+    // Pass 2: Collect unresolved Steam App IDs & Music URLs for parallel SSR metadata lookup.
+    const unresolvedSteamIds = new Set<string>();
+    const unresolvedMusicUrls = new Set<string>();
+
+    const collectUnresolved = (node: MdastNode) => {
+      if (SKIPPED_MDAST_CONTAINERS.has(node.type) || !Array.isArray(node.children)) {
+        return;
+      }
+      for (const child of node.children) {
+        if (
+          child.type === "text" &&
+          typeof child.value === "string" &&
+          (child.value.includes(":steam[") || child.value.includes(":music["))
+        ) {
+          const parts = splitInlineBadges(child.value);
+          if (parts) {
+            for (const part of parts) {
+              if (part.type === "badge" && part.data.kind === "steam" && !part.data.label.trim()) {
+                unresolvedSteamIds.add(part.data.appId);
+              } else if (
+                part.type === "badge" &&
+                part.data.kind === "music" &&
+                !part.data.label.trim()
+              ) {
+                unresolvedMusicUrls.add(part.data.url);
               }
             }
           }
+        } else {
+          collectUnresolved(child);
+        }
+      }
+    };
 
+    collectUnresolved(tree);
+
+    const steamNames = new Map<string, string>();
+    const musicLabels = new Map<string, string>();
+    await Promise.all([
+      ...[...unresolvedSteamIds].map(async (appId) => {
+        const meta = await resolveSteamApp(appId, "zh").catch(() => null);
+        if (meta?.name) {
+          steamNames.set(appId, meta.name);
+        }
+      }),
+      ...[...unresolvedMusicUrls].map(async (url) => {
+        const meta = await resolveMusicLink(url, "zh").catch(() => null);
+        if (meta?.displayLabel) {
+          musicLabels.set(url, meta.displayLabel);
+        }
+      }),
+    ]);
+
+    // Pass 3: Replace badge directives with rendered HAST inline badge nodes.
+    const walk = (node: MdastNode) => {
+      if (SKIPPED_MDAST_CONTAINERS.has(node.type) || !Array.isArray(node.children)) {
+        return;
+      }
+
+      const children = node.children;
+      const nextChildren: MdastNode[] = [];
+      let changed = false;
+
+      for (const child of children) {
+        if (child.type === "text" && typeof child.value === "string" && child.value.includes(":")) {
           const parts = splitInlineBadges(child.value);
           if (parts) {
             changed = true;
@@ -386,7 +483,7 @@ function remarkInlineBadges() {
               if (part.type === "text") {
                 nextChildren.push({ type: "text", value: part.value });
               } else {
-                nextChildren.push(buildInlineBadgeMdastNode(part.data));
+                nextChildren.push(buildInlineBadgeMdastNode(part.data, steamNames, musicLabels));
               }
             }
             continue;

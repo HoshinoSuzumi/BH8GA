@@ -1,8 +1,10 @@
-export type InlineBadgeKind = "gh" | "gh-repo" | "badge";
+export type InlineBadgeKind = "gh" | "gh-repo" | "steam" | "music" | "badge";
 
 export const BUILTIN_BADGE_ICONS = [
   "github",
   "repo",
+  "steam",
+  "music",
   "link",
   "globe",
   "code",
@@ -16,9 +18,23 @@ export const BUILTIN_BADGE_ICONS = [
 
 export type BuiltinBadgeIcon = (typeof BUILTIN_BADGE_ICONS)[number];
 
+export type MusicProvider = "apple-music" | "netease";
+export type MusicItemKind = "song" | "album" | "playlist";
+
+export interface ParsedMusicRef {
+  provider: MusicProvider;
+  itemKind: MusicItemKind;
+  id: string;
+  country?: string;
+  albumId?: string;
+  canonicalUrl: string;
+}
+
 export type InlineBadgeData =
   | { kind: "gh"; user: string; label: string }
   | { kind: "gh-repo"; repo: string; label: string }
+  | { kind: "steam"; appId: string; label: string }
+  | { kind: "music"; url: string; label: string }
   | { kind: "badge"; label: string; href: string; icon?: string };
 
 export type BadgeSvgPrimitive = {
@@ -34,6 +50,7 @@ export type ResolvedBadgeVisual =
 export const GITHUB_USER_RE = /^[a-zA-Z0-9](?:[a-zA-Z0-9-]{0,37}[a-zA-Z0-9])?$/;
 export const GITHUB_REPO_RE =
   /^([a-zA-Z0-9](?:[a-zA-Z0-9-]{0,37}[a-zA-Z0-9])?)\/([a-zA-Z0-9._-]+)$/;
+export const STEAM_APP_ID_RE = /^[1-9]\d{0,9}$/;
 
 const BUILTIN_ICON_SET = new Set<string>(BUILTIN_BADGE_ICONS);
 
@@ -56,6 +73,21 @@ export const BADGE_ICON_PRIMITIVES: Record<BuiltinBadgeIcon, readonly BadgeSvgPr
     { tag: "path", attrs: { d: "M9 4v16" } },
     { tag: "path", attrs: { d: "M13 8h2" } },
     { tag: "path", attrs: { d: "M13 12h2" } },
+  ],
+  steam: [
+    {
+      tag: "path",
+      attrs: {
+        d: "M16.5 5a4.5 4.5 0 1 1 -.653 8.953l-4.347 3.009l0 .038a3 3 0 0 1 -2.824 3h-.176a3 3 0 0 1 -2.94 -2.402l-2.56 -1.098v-3.5l3.51 1.755a2.989 2.989 0 0 1 2.834 -.635l2.727 -3.818a4.5 4.5 0 0 1 4.429 -5.302",
+      },
+    },
+    { tag: "circle", attrs: { cx: "16.5", cy: "9.5", r: "1", fill: "currentColor" } },
+  ],
+  music: [
+    { tag: "circle", attrs: { cx: "6", cy: "17", r: "3" } },
+    { tag: "circle", attrs: { cx: "16", cy: "17", r: "3" } },
+    { tag: "path", attrs: { d: "M9 17v-13h10v13" } },
+    { tag: "path", attrs: { d: "M9 8h10" } },
   ],
   link: [
     { tag: "path", attrs: { d: "M9 15l6 -6" } },
@@ -140,6 +172,183 @@ export function isValidGitHubRepo(repo: string): boolean {
   return repoName !== "." && repoName !== "..";
 }
 
+export function isValidSteamAppId(appId: string): boolean {
+  return STEAM_APP_ID_RE.test(appId.trim());
+}
+
+export function parseSteamInput(raw: string): string | null {
+  const trimmed = raw.trim();
+  if (!trimmed) return null;
+  if (isValidSteamAppId(trimmed)) {
+    return trimmed;
+  }
+  if (/^https?:\/\//i.test(trimmed)) {
+    try {
+      const parsed = new URL(trimmed);
+      const host = parsed.hostname.toLowerCase();
+      if (host === "s.team") {
+        const shortMatch = parsed.pathname.match(/^\/a\/([1-9]\d{0,9})(?:\/|$)/i);
+        return shortMatch?.[1] ?? null;
+      }
+      if (
+        host !== "store.steampowered.com" &&
+        host !== "steampowered.com" &&
+        host !== "steamcommunity.com" &&
+        host !== "www.steamcommunity.com"
+      ) {
+        return null;
+      }
+      const match = parsed.pathname.match(/\/app\/([1-9]\d{0,9})(?:\/|$)/i);
+      return match?.[1] ?? null;
+    } catch {
+      return null;
+    }
+  }
+  return null;
+}
+
+const NUMERIC_MUSIC_ID_RE = /^[1-9]\d{0,15}$/;
+const APPLE_PLAYLIST_ID_RE = /^(?:pl\.[a-zA-Z0-9._-]{4,128}|[1-9]\d{0,15})$/;
+const APPLE_COUNTRY_RE = /^[a-z]{2}$/i;
+
+function extractFirstMusicUrl(raw: string): string | null {
+  const trimmed = raw.trim();
+  if (!trimmed) return null;
+  if (/^https?:\/\//i.test(trimmed) && !/\s/.test(trimmed)) {
+    return trimmed;
+  }
+  const match = trimmed.match(
+    /https?:\/\/(?:(?:embed|geo)\.)?music\.apple\.com\/[^\s"'<>]+|https?:\/\/(?:y\.)?music\.163\.com\/[^\s"'<>]+/i,
+  );
+  return match ? match[0].replace(/[),.;!?]+$/, "") : null;
+}
+
+export function parseMusicInput(raw: string): ParsedMusicRef | null {
+  const extracted = extractFirstMusicUrl(raw);
+  if (!extracted) return null;
+
+  let parsed: URL;
+  try {
+    parsed = new URL(extracted);
+  } catch {
+    return null;
+  }
+
+  if (parsed.protocol !== "https:" && parsed.protocol !== "http:") return null;
+  const host = parsed.hostname.toLowerCase();
+
+  // Apple Music: song, album (with optional ?i=trackId), music-video, playlist
+  if (
+    host === "music.apple.com" ||
+    host === "embed.music.apple.com" ||
+    host === "geo.music.apple.com"
+  ) {
+    const segments = parsed.pathname
+      .split("/")
+      .map((part) => part.trim())
+      .filter(Boolean);
+    if (segments.length < 2) return null;
+
+    let country = "cn";
+    let cursor = 0;
+    if (APPLE_COUNTRY_RE.test(segments[0])) {
+      country = segments[0].toLowerCase();
+      cursor = 1;
+    }
+
+    const kindSeg = segments[cursor]?.toLowerCase();
+    const rest = segments.slice(cursor + 1);
+    const lastSeg = rest[rest.length - 1] ?? "";
+    if (!lastSeg) return null;
+
+    if (kindSeg === "playlist") {
+      if (!APPLE_PLAYLIST_ID_RE.test(lastSeg)) return null;
+      return {
+        provider: "apple-music",
+        itemKind: "playlist",
+        id: lastSeg,
+        country,
+        canonicalUrl: `https://music.apple.com/${country}/playlist/${lastSeg}`,
+      };
+    }
+
+    if (kindSeg === "song" || kindSeg === "music-video") {
+      if (!NUMERIC_MUSIC_ID_RE.test(lastSeg)) return null;
+      return {
+        provider: "apple-music",
+        itemKind: "song",
+        id: lastSeg,
+        country,
+        canonicalUrl: `https://music.apple.com/${country}/${kindSeg}/${lastSeg}`,
+      };
+    }
+
+    if (kindSeg === "album") {
+      if (!NUMERIC_MUSIC_ID_RE.test(lastSeg)) return null;
+      const trackId = parsed.searchParams.get("i")?.trim() ?? "";
+      if (trackId && NUMERIC_MUSIC_ID_RE.test(trackId)) {
+        return {
+          provider: "apple-music",
+          itemKind: "song",
+          id: trackId,
+          albumId: lastSeg,
+          country,
+          canonicalUrl: `https://music.apple.com/${country}/album/${lastSeg}?i=${trackId}`,
+        };
+      }
+      return {
+        provider: "apple-music",
+        itemKind: "album",
+        id: lastSeg,
+        country,
+        canonicalUrl: `https://music.apple.com/${country}/album/${lastSeg}`,
+      };
+    }
+
+    return null;
+  }
+
+  // NetEase Cloud Music: song, playlist, album (desktop hash routes, desktop paths, mobile y.music.163.com)
+  if (host === "music.163.com" || host === "y.music.163.com") {
+    let routePath = parsed.pathname;
+    let routeParams = parsed.searchParams;
+
+    if (parsed.hash && parsed.hash.startsWith("#/")) {
+      const hashBody = parsed.hash.slice(1);
+      const qIdx = hashBody.indexOf("?");
+      routePath = qIdx >= 0 ? hashBody.slice(0, qIdx) : hashBody;
+      routeParams = new URLSearchParams(qIdx >= 0 ? hashBody.slice(qIdx + 1) : "");
+    }
+
+    const normalizedPath = routePath.toLowerCase().replace(/\/+$/, "");
+    let itemKind: MusicItemKind | null = null;
+    if (normalizedPath.endsWith("/song")) {
+      itemKind = "song";
+    } else if (normalizedPath.endsWith("/playlist")) {
+      itemKind = "playlist";
+    } else if (normalizedPath.endsWith("/album")) {
+      itemKind = "album";
+    }
+    if (!itemKind) return null;
+
+    const id = (routeParams.get("id") ?? parsed.searchParams.get("id") ?? "").trim();
+    if (!NUMERIC_MUSIC_ID_RE.test(id)) return null;
+
+    return {
+      provider: "netease",
+      itemKind,
+      id,
+      canonicalUrl: `https://music.163.com/${itemKind}?id=${id}`,
+    };
+  }
+
+  return null;
+}
+
+export function isValidMusicUrl(raw: string): boolean {
+  return parseMusicInput(raw) !== null;
+}
+
 export function isSafeBadgeUrl(url: string): boolean {
   const trimmed = url.trim();
   if (!trimmed) {
@@ -211,6 +420,22 @@ export function detectKnownPlatformIcon(href: string): BuiltinBadgeIcon | null {
     if (host === "t.me" || host === "telegram.me" || host.endsWith(".telegram.org")) {
       return "telegram";
     }
+    if (
+      host === "store.steampowered.com" ||
+      host === "steampowered.com" ||
+      host === "steamcommunity.com"
+    ) {
+      return "steam";
+    }
+    if (
+      host === "music.apple.com" ||
+      host === "embed.music.apple.com" ||
+      host === "geo.music.apple.com" ||
+      host === "music.163.com" ||
+      host === "y.music.163.com"
+    ) {
+      return "music";
+    }
     return null;
   } catch {
     return "link";
@@ -227,6 +452,12 @@ export function getBadgeHref(data: InlineBadgeData): string {
       return `https://github.com/${data.user}`;
     case "gh-repo":
       return `https://github.com/${data.repo}`;
+    case "steam":
+      return `https://store.steampowered.com/app/${data.appId}/`;
+    case "music": {
+      const parsed = parseMusicInput(data.url);
+      return parsed ? parsed.canonicalUrl : data.url;
+    }
     case "badge":
       return data.href;
   }
@@ -238,6 +469,17 @@ export function getBadgeLabel(data: InlineBadgeData): string {
       return data.label.trim() || data.user;
     case "gh-repo":
       return data.label.trim() || data.repo;
+    case "steam":
+      return data.label.trim() || `Steam #${data.appId}`;
+    case "music": {
+      if (data.label.trim()) return data.label.trim();
+      const parsed = parseMusicInput(data.url);
+      if (!parsed) return data.url;
+      if (parsed.provider === "apple-music") {
+        return parsed.itemKind === "playlist" ? "Apple Music 歌单" : "Apple Music";
+      }
+      return parsed.itemKind === "playlist" ? "网易云歌单" : "网易云音乐";
+    }
     case "badge":
       return data.label.trim() || data.href;
   }
@@ -255,6 +497,22 @@ export function resolveBadgeVisual(data: InlineBadgeData): ResolvedBadgeVisual {
     return {
       type: "svg",
       icon: "github",
+    };
+  }
+  if (data.kind === "steam") {
+    return {
+      type: "image",
+      src: `/api/steam/icon?appid=${encodeURIComponent(data.appId)}`,
+      fallbackIcon: "steam",
+    };
+  }
+  if (data.kind === "music") {
+    const parsed = parseMusicInput(data.url);
+    const canonical = parsed ? parsed.canonicalUrl : data.url;
+    return {
+      type: "image",
+      src: `/api/music/cover?url=${encodeURIComponent(canonical)}`,
+      fallbackIcon: "music",
     };
   }
   const explicit = data.icon?.trim();
@@ -298,6 +556,21 @@ export function validateInlineBadge(data: InlineBadgeData): InlineBadgeData | nu
     if (!isValidGitHubRepo(repo)) return null;
     const label = data.label.trim() || repo;
     return { kind: "gh-repo", repo, label };
+  }
+  if (data.kind === "steam") {
+    const appId = data.appId.trim();
+    if (!isValidSteamAppId(appId)) return null;
+    const trimmedLabel = data.label.trim();
+    const label = trimmedLabel === appId ? "" : trimmedLabel;
+    return { kind: "steam", appId, label };
+  }
+  if (data.kind === "music") {
+    const parsed = parseMusicInput(data.url);
+    if (!parsed) return null;
+    const trimmedLabel = data.label.trim();
+    const label =
+      trimmedLabel === data.url.trim() || trimmedLabel === parsed.canonicalUrl ? "" : trimmedLabel;
+    return { kind: "music", url: parsed.canonicalUrl, label };
   }
   const label = data.label.trim();
   const href = data.href.trim();
@@ -347,6 +620,171 @@ export function parseGitHubInput(
     return isValidGitHubRepo(cleaned) ? { kind: "gh-repo", repo: cleaned } : null;
   }
   return isValidGitHubUser(withoutAt) ? { kind: "gh", user: withoutAt } : null;
+}
+
+const GITHUB_RESERVED_TOP_ROUTES = new Set([
+  "about",
+  "account",
+  "apps",
+  "blog",
+  "codespaces",
+  "collections",
+  "contact",
+  "customer-stories",
+  "docs",
+  "enterprise",
+  "events",
+  "explore",
+  "features",
+  "gist",
+  "issues",
+  "join",
+  "login",
+  "logout",
+  "marketplace",
+  "new",
+  "notifications",
+  "organizations",
+  "orgs",
+  "pricing",
+  "pulls",
+  "search",
+  "security",
+  "settings",
+  "signup",
+  "site",
+  "solutions",
+  "sponsors",
+  "stars",
+  "team",
+  "topics",
+  "trending",
+  "watching",
+]);
+
+/**
+ * Detect whether a standalone pasted URL (or single-line music share text) should
+ * automatically convert into a smart inline badge (:gh, :gh-repo, :steam, or :music).
+ * Strictly avoids over-matching deep GitHub subpaths (issues/PRs/files) or reserved routes.
+ */
+export function parseAutoBadgeFromUrl(raw: string): InlineBadgeData | null {
+  const trimmed = raw.trim();
+  if (!trimmed || /[\r\n]/.test(trimmed)) return null;
+
+  // 1. Apple Music / NetEase Cloud Music (also supports single-line share text containing the URL)
+  const music = parseMusicInput(trimmed);
+  if (music) {
+    return validateInlineBadge({ kind: "music", url: music.canonicalUrl, label: "" });
+  }
+
+  // Remaining detectors require a single standalone http(s) URL with no surrounding prose.
+  if (!/^https?:\/\/\S+$/i.test(trimmed)) return null;
+
+  // 2. Steam Store / Community app URL
+  const steamAppId = parseSteamInput(trimmed);
+  if (steamAppId) {
+    return validateInlineBadge({ kind: "steam", appId: steamAppId, label: "" });
+  }
+
+  // 3. GitHub user profile (1 segment) or repository root (2 segments)
+  try {
+    const parsed = new URL(trimmed);
+    const host = parsed.hostname.toLowerCase();
+    if (host === "github.com" || host === "www.github.com") {
+      const segments = parsed.pathname
+        .split("/")
+        .map((part) => part.trim())
+        .filter(Boolean);
+
+      if (segments.length === 1) {
+        const user = segments[0];
+        if (
+          !parsed.search &&
+          !GITHUB_RESERVED_TOP_ROUTES.has(user.toLowerCase()) &&
+          isValidGitHubUser(user)
+        ) {
+          return validateInlineBadge({ kind: "gh", user, label: user });
+        }
+      } else if (segments.length === 2) {
+        const owner = segments[0];
+        const repoName = segments[1].replace(/\.git$/i, "");
+        const repo = `${owner}/${repoName}`;
+        if (!GITHUB_RESERVED_TOP_ROUTES.has(owner.toLowerCase()) && isValidGitHubRepo(repo)) {
+          return validateInlineBadge({ kind: "gh-repo", repo, label: repo });
+        }
+      }
+    }
+  } catch {
+    return null;
+  }
+
+  return null;
+}
+
+function extractSingleAnchorHref(html: string): string | null {
+  const cleaned = html
+    .replace(/<!--[\s\S]*?-->/g, "")
+    .replace(/^<html[^>]*>|<\/html>$/gi, "")
+    .replace(/^<body[^>]*>|<\/body>$/gi, "")
+    .trim();
+  const match = cleaned.match(/^<a\b[^>]*\bhref=["']([^"']+)["'][^>]*>[\s\S]*?<\/a>$/i);
+  if (!match?.[1]) return null;
+  // Ensure there is only one <a> tag and no nested block structure
+  if (/<a\b/i.test(cleaned.slice(3))) return null;
+  return match[1].replace(/&amp;/g, "&").trim();
+}
+
+/**
+ * Inspect clipboard `text/plain` (and fallback single-link `text/html`, e.g. Edge friendly links)
+ * to determine if pasting should auto-convert into a smart inline badge.
+ */
+export function parseAutoBadgeFromClipboard(
+  plainText: string,
+  htmlText?: string,
+): InlineBadgeData | null {
+  const fromPlain = parseAutoBadgeFromUrl(plainText);
+  if (fromPlain) return fromPlain;
+
+  if (htmlText) {
+    const href = extractSingleAnchorHref(htmlText);
+    if (href) {
+      return parseAutoBadgeFromUrl(href);
+    }
+  }
+
+  return null;
+}
+
+/**
+ * Guard for raw Markdown editors (CodeMirror / raw input): returns false when the caret
+ * is inside a fenced code block, inline code span, link target `](...)`, angle autolink,
+ * or attribute value so pasting a raw URL there is never rewritten.
+ */
+export function shouldAutoConvertRawMarkdownPaste(docText: string, cursorOffset: number): boolean {
+  const before = docText.slice(0, Math.max(0, cursorOffset));
+
+  // Inside fenced code block (odd count of fence openers)
+  const fenceLines = before.match(/^[ \t]*(?:```|~~~)/gm);
+  if (fenceLines && fenceLines.length % 2 === 1) return false;
+
+  const lastNewline = before.lastIndexOf("\n");
+  const currentLineBefore = lastNewline === -1 ? before : before.slice(lastNewline + 1);
+
+  // Inside inline backtick code
+  const backticks = currentLineBefore.match(/`/g);
+  if (backticks && backticks.length % 2 === 1) return false;
+
+  // Inside Markdown link/image destination `](...`, HTML/directive attr `="...`, angle link `<...`,
+  // or directive bracket `:music[...`
+  if (
+    /(?:\]\(|<|(?:href|url|src|icon)=["']|:(?:music|badge|gh|gh-repo|steam)\[)[^\s)\]"'>]*$/i.test(
+      currentLineBefore,
+    )
+  ) {
+    return false;
+  }
+
+  return true;
 }
 
 function unescapeBracketLabel(raw: string): string {
@@ -437,6 +875,8 @@ export type MatchedInlineBadge = {
 const DIRECTIVE_PREFIXES: readonly { prefix: string; kind: InlineBadgeKind }[] = [
   { prefix: ":gh-repo[", kind: "gh-repo" },
   { prefix: ":gh[", kind: "gh" },
+  { prefix: ":steam[", kind: "steam" },
+  { prefix: ":music[", kind: "music" },
   { prefix: ":badge[", kind: "badge" },
 ];
 
@@ -510,6 +950,14 @@ export function matchInlineBadgeAt(src: string, index: number): MatchedInlineBad
   } else if (matchedKind === "gh-repo") {
     const repo = (attrs.repo ?? rawLabel).trim();
     candidateData = { kind: "gh-repo", repo, label: rawLabel };
+  } else if (matchedKind === "steam") {
+    const appId = (attrs.appid ?? rawLabel).trim();
+    const label = attrs.appid ? rawLabel : "";
+    candidateData = { kind: "steam", appId, label };
+  } else if (matchedKind === "music") {
+    const rawUrl = (attrs.url ?? attrs.href ?? rawLabel).trim();
+    const label = attrs.url || attrs.href ? rawLabel : "";
+    candidateData = { kind: "music", url: rawUrl, label };
   } else {
     if (!attrs.href) return null;
     candidateData = {
@@ -532,7 +980,7 @@ export function matchInlineBadgeAt(src: string, index: number): MatchedInlineBad
 }
 
 /**
- * Find the earliest candidate start index of `:gh[`, `:gh-repo[`, or `:badge[` in `src`.
+ * Find the earliest candidate start index of `:gh[`, `:gh-repo[`, `:steam[`, `:music[`, or `:badge[` in `src`.
  */
 export function findNextInlineBadgeStart(src: string, fromIndex = 0): number {
   let cursor = fromIndex;
@@ -543,6 +991,8 @@ export function findNextInlineBadgeStart(src: string, fromIndex = 0): number {
       isValidBoundaryBefore(src, colon) &&
       (src.startsWith(":gh-repo[", colon) ||
         src.startsWith(":gh[", colon) ||
+        src.startsWith(":steam[", colon) ||
+        src.startsWith(":music[", colon) ||
         src.startsWith(":badge[", colon))
     ) {
       return colon;
@@ -606,6 +1056,20 @@ export function serializeInlineBadge(data: InlineBadgeData): string {
       return `:gh-repo[${validated.repo}]`;
     }
     return `:gh-repo[${escapeBracketLabel(validated.label)}]{repo="${escapeAttrValue(validated.repo)}"}`;
+  }
+
+  if (validated.kind === "steam") {
+    if (!validated.label || validated.label === validated.appId) {
+      return `:steam[${validated.appId}]`;
+    }
+    return `:steam[${escapeBracketLabel(validated.label)}]{appid="${escapeAttrValue(validated.appId)}"}`;
+  }
+
+  if (validated.kind === "music") {
+    if (!validated.label || validated.label === validated.url) {
+      return `:music[${validated.url}]`;
+    }
+    return `:music[${escapeBracketLabel(validated.label)}]{url="${escapeAttrValue(validated.url)}"}`;
   }
 
   const attrs = [`href="${escapeAttrValue(validated.href)}"`];

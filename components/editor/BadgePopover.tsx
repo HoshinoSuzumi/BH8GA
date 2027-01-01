@@ -12,7 +12,10 @@ import {
   isSafeBadgeUrl,
   isValidGitHubRepo,
   isValidGitHubUser,
+  isValidSteamAppId,
   parseGitHubInput,
+  parseMusicInput,
+  parseSteamInput,
   validateInlineBadge,
   type InlineBadgeData,
   type InlineBadgeKind,
@@ -36,6 +39,16 @@ export function BadgePopover({ state, onApply, onDelete, onClose }: BadgePopover
   const [kind, setKind] = useState<InlineBadgeKind>("gh");
   const [user, setUser] = useState("");
   const [repo, setRepo] = useState("");
+  const [steamAppId, setSteamAppId] = useState("");
+  const [steamFetchedName, setSteamFetchedName] = useState<string | null>(null);
+  const [steamLookupState, setSteamLookupState] = useState<
+    "idle" | "loading" | "found" | "not_found"
+  >("idle");
+  const [musicUrl, setMusicUrl] = useState("");
+  const [musicFetchedLabel, setMusicFetchedLabel] = useState<string | null>(null);
+  const [musicLookupState, setMusicLookupState] = useState<
+    "idle" | "loading" | "found" | "not_found"
+  >("idle");
   const [displayLabel, setDisplayLabel] = useState("");
   const [badgeLabel, setBadgeLabel] = useState("");
   const [href, setHref] = useState("");
@@ -45,6 +58,104 @@ export function BadgePopover({ state, onApply, onDelete, onClose }: BadgePopover
   const [validationError, setValidationError] = useState<string | null>(null);
 
   const primaryInputRef = useRef<HTMLInputElement>(null);
+
+  // Auto-resolve Steam app name & icon when entering a valid Steam App ID
+  useEffect(() => {
+    if (!state || kind !== "steam") {
+      setSteamLookupState("idle");
+      return;
+    }
+    const parsedId = parseSteamInput(steamAppId);
+    if (!parsedId) {
+      setSteamFetchedName(null);
+      setSteamLookupState("idle");
+      return;
+    }
+
+    let cancelled = false;
+    setSteamLookupState("loading");
+    const timer = window.setTimeout(async () => {
+      try {
+        const res = await fetch(`/api/steam/app?appid=${encodeURIComponent(parsedId)}`, {
+          headers: { Accept: "application/json" },
+        });
+        if (cancelled) return;
+        if (!res.ok) {
+          setSteamFetchedName(null);
+          setSteamLookupState("not_found");
+          return;
+        }
+        const json = (await res.json()) as { name?: string };
+        if (cancelled) return;
+        if (json.name) {
+          setSteamFetchedName(json.name);
+          setSteamLookupState("found");
+        } else {
+          setSteamFetchedName(null);
+          setSteamLookupState("not_found");
+        }
+      } catch {
+        if (!cancelled) {
+          setSteamFetchedName(null);
+          setSteamLookupState("not_found");
+        }
+      }
+    }, 300);
+
+    return () => {
+      cancelled = true;
+      window.clearTimeout(timer);
+    };
+  }, [kind, state, steamAppId]);
+
+  // Auto-resolve Apple Music / NetEase song, album & playlist metadata
+  useEffect(() => {
+    if (!state || kind !== "music") {
+      setMusicLookupState("idle");
+      return;
+    }
+    const parsed = parseMusicInput(musicUrl);
+    if (!parsed) {
+      setMusicFetchedLabel(null);
+      setMusicLookupState("idle");
+      return;
+    }
+
+    let cancelled = false;
+    setMusicLookupState("loading");
+    const timer = window.setTimeout(async () => {
+      try {
+        const res = await fetch(`/api/music/meta?url=${encodeURIComponent(parsed.canonicalUrl)}`, {
+          headers: { Accept: "application/json" },
+        });
+        if (cancelled) return;
+        if (!res.ok) {
+          setMusicFetchedLabel(null);
+          setMusicLookupState("not_found");
+          return;
+        }
+        const json = (await res.json()) as { displayLabel?: string };
+        if (cancelled) return;
+        if (json.displayLabel) {
+          setMusicFetchedLabel(json.displayLabel);
+          setMusicLookupState("found");
+        } else {
+          setMusicFetchedLabel(null);
+          setMusicLookupState("not_found");
+        }
+      } catch {
+        if (!cancelled) {
+          setMusicFetchedLabel(null);
+          setMusicLookupState("not_found");
+        }
+      }
+    }, 300);
+
+    return () => {
+      cancelled = true;
+      window.clearTimeout(timer);
+    };
+  }, [kind, musicUrl, state]);
 
   // Debounce href for live favicon preview so typing partial hostnames does not spam /api/favicon.
   useEffect(() => {
@@ -70,6 +181,10 @@ export function BadgePopover({ state, onApply, onDelete, onClose }: BadgePopover
         setUser(existing.user);
         setDisplayLabel(existing.label === existing.user ? "" : existing.label);
         setRepo("");
+        setSteamAppId("");
+        setSteamFetchedName(null);
+        setMusicUrl("");
+        setMusicFetchedLabel(null);
         setBadgeLabel("");
         setHref("");
         setIcon("");
@@ -78,6 +193,34 @@ export function BadgePopover({ state, onApply, onDelete, onClose }: BadgePopover
         setRepo(existing.repo);
         setDisplayLabel(existing.label === existing.repo ? "" : existing.label);
         setUser("");
+        setSteamAppId("");
+        setSteamFetchedName(null);
+        setMusicUrl("");
+        setMusicFetchedLabel(null);
+        setBadgeLabel("");
+        setHref("");
+        setIcon("");
+        setCustomIconUrl("");
+      } else if (existing.kind === "steam") {
+        setSteamAppId(existing.appId);
+        setDisplayLabel(existing.label === existing.appId ? "" : existing.label);
+        setSteamFetchedName(existing.label || null);
+        setUser("");
+        setRepo("");
+        setMusicUrl("");
+        setMusicFetchedLabel(null);
+        setBadgeLabel("");
+        setHref("");
+        setIcon("");
+        setCustomIconUrl("");
+      } else if (existing.kind === "music") {
+        setMusicUrl(existing.url);
+        setDisplayLabel(existing.label === existing.url ? "" : existing.label);
+        setMusicFetchedLabel(existing.label || null);
+        setUser("");
+        setRepo("");
+        setSteamAppId("");
+        setSteamFetchedName(null);
         setBadgeLabel("");
         setHref("");
         setIcon("");
@@ -98,12 +241,20 @@ export function BadgePopover({ state, onApply, onDelete, onClose }: BadgePopover
         }
         setUser("");
         setRepo("");
+        setSteamAppId("");
+        setSteamFetchedName(null);
+        setMusicUrl("");
+        setMusicFetchedLabel(null);
         setDisplayLabel("");
       }
     } else {
       setKind(state.initialKind ?? "gh");
       setUser("");
       setRepo("");
+      setSteamAppId("");
+      setSteamFetchedName(null);
+      setMusicUrl("");
+      setMusicFetchedLabel(null);
       setDisplayLabel("");
       setBadgeLabel("");
       setHref("");
@@ -139,13 +290,42 @@ export function BadgePopover({ state, onApply, onDelete, onClose }: BadgePopover
         label: displayLabel.trim() || resolvedRepo,
       });
     }
+    if (kind === "steam") {
+      const resolvedAppId = parseSteamInput(steamAppId) ?? steamAppId.trim();
+      return validateInlineBadge({
+        kind: "steam",
+        appId: resolvedAppId,
+        label: displayLabel.trim() || steamFetchedName || "",
+      });
+    }
+    if (kind === "music") {
+      const parsed = parseMusicInput(musicUrl);
+      if (!parsed) return null;
+      return validateInlineBadge({
+        kind: "music",
+        url: parsed.canonicalUrl,
+        label: displayLabel.trim() || musicFetchedLabel || "",
+      });
+    }
     return validateInlineBadge({
       kind: "badge",
       label: badgeLabel.trim(),
       href: debouncedHref.trim(),
       icon: effectiveBadgeIcon,
     });
-  }, [badgeLabel, debouncedHref, displayLabel, effectiveBadgeIcon, kind, repo, user]);
+  }, [
+    badgeLabel,
+    debouncedHref,
+    displayLabel,
+    effectiveBadgeIcon,
+    kind,
+    musicFetchedLabel,
+    musicUrl,
+    repo,
+    steamAppId,
+    steamFetchedName,
+    user,
+  ]);
 
   if (!state) return null;
 
@@ -183,6 +363,28 @@ export function BadgePopover({ state, onApply, onDelete, onClose }: BadgePopover
       }
     }
     setRepo(raw);
+  };
+
+  const handleSteamChange = (raw: string) => {
+    setValidationError(null);
+    if (/^https?:\/\//i.test(raw.trim())) {
+      const parsed = parseSteamInput(raw);
+      if (parsed) {
+        setSteamAppId(parsed);
+        return;
+      }
+    }
+    setSteamAppId(raw);
+  };
+
+  const handleMusicChange = (raw: string) => {
+    setValidationError(null);
+    const parsed = parseMusicInput(raw);
+    if (parsed && /\s/.test(raw.trim())) {
+      setMusicUrl(parsed.canonicalUrl);
+      return;
+    }
+    setMusicUrl(raw);
   };
 
   const submit = () => {
@@ -224,6 +426,40 @@ export function BadgePopover({ state, onApply, onDelete, onClose }: BadgePopover
       return;
     }
 
+    if (kind === "steam") {
+      const resolvedAppId = parseSteamInput(steamAppId) ?? steamAppId.trim();
+      if (!isValidSteamAppId(resolvedAppId)) {
+        setValidationError(t("badge_invalid_steam"));
+        return;
+      }
+      onApply(
+        {
+          kind: "steam",
+          appId: resolvedAppId,
+          label: displayLabel.trim() || steamFetchedName || "",
+        },
+        state,
+      );
+      return;
+    }
+
+    if (kind === "music") {
+      const parsed = parseMusicInput(musicUrl);
+      if (!parsed) {
+        setValidationError(t("badge_invalid_music"));
+        return;
+      }
+      onApply(
+        {
+          kind: "music",
+          url: parsed.canonicalUrl,
+          label: displayLabel.trim() || musicFetchedLabel || "",
+        },
+        state,
+      );
+      return;
+    }
+
     if (!badgeLabel.trim() || !isSafeBadgeUrl(href)) {
       setValidationError(t("badge_invalid_badge"));
       return;
@@ -250,9 +486,18 @@ export function BadgePopover({ state, onApply, onDelete, onClose }: BadgePopover
 
   const existingHref = previewData ? getBadgeHref(previewData) : null;
 
+  const parsedMusicPreview = kind === "music" ? parseMusicInput(musicUrl) : null;
+  const musicProviderTag = parsedMusicPreview
+    ? t(
+        `badge_music_kind_${parsedMusicPreview.provider === "apple-music" ? "apple" : "netease"}_${parsedMusicPreview.itemKind}`,
+      )
+    : null;
+
   const tabs: { key: InlineBadgeKind; label: string }[] = [
     { key: "gh", label: t("badge_tab_gh") },
     { key: "gh-repo", label: t("badge_tab_gh_repo") },
+    { key: "steam", label: t("badge_tab_steam") },
+    { key: "music", label: t("badge_tab_music") },
     { key: "badge", label: t("badge_tab_badge") },
   ];
 
@@ -382,6 +627,126 @@ export function BadgePopover({ state, onApply, onDelete, onClose }: BadgePopover
             </>
           )}
 
+          {kind === "steam" && (
+            <>
+              <div>
+                <div className="flex items-center justify-between gap-2">
+                  <label className="block text-[11px] font-medium text-[var(--bh-ink-2)]">
+                    {t("badge_steam_label")}
+                  </label>
+                  {steamLookupState === "loading" && (
+                    <span className="text-[10.5px] text-[var(--bh-muted)]">
+                      {t("badge_steam_fetching")}
+                    </span>
+                  )}
+                  {steamLookupState === "found" && steamFetchedName && (
+                    <span className="truncate text-[10.5px] text-[var(--bh-rx)]">
+                      {steamFetchedName}
+                    </span>
+                  )}
+                  {steamLookupState === "not_found" && (
+                    <span className="text-[10.5px] text-[var(--bh-muted)]">
+                      {t("badge_steam_not_found")}
+                    </span>
+                  )}
+                </div>
+                <input
+                  ref={primaryInputRef}
+                  type="text"
+                  value={steamAppId}
+                  onChange={(event) => handleSteamChange(event.target.value)}
+                  onKeyDown={(event) => {
+                    if (event.key === "Enter") {
+                      event.preventDefault();
+                      submit();
+                    }
+                  }}
+                  placeholder={t("badge_steam_placeholder")}
+                  className="mt-1 w-full rounded-md border border-[var(--bh-line)] bg-[var(--bh-bg)] px-3 py-2 font-mono text-xs text-[var(--bh-ink)] outline-none transition-colors placeholder:text-[var(--bh-muted)] focus:border-[var(--bh-ink)]"
+                />
+              </div>
+              <div>
+                <label className="block text-[11px] font-medium text-[var(--bh-ink-2)]">
+                  {t("badge_display_label")}
+                </label>
+                <input
+                  type="text"
+                  value={displayLabel}
+                  onChange={(event) => setDisplayLabel(event.target.value)}
+                  onKeyDown={(event) => {
+                    if (event.key === "Enter") {
+                      event.preventDefault();
+                      submit();
+                    }
+                  }}
+                  placeholder={steamFetchedName || t("badge_steam_display_placeholder")}
+                  className="mt-1 w-full rounded-md border border-[var(--bh-line)] bg-[var(--bh-bg)] px-3 py-2 text-xs text-[var(--bh-ink)] outline-none transition-colors placeholder:text-[var(--bh-muted)] focus:border-[var(--bh-ink)]"
+                />
+              </div>
+            </>
+          )}
+
+          {kind === "music" && (
+            <>
+              <div>
+                <div className="flex items-center justify-between gap-2">
+                  <label className="block text-[11px] font-medium text-[var(--bh-ink-2)]">
+                    {t("badge_music_label")}
+                  </label>
+                  <span className="truncate text-[10.5px]">
+                    {musicLookupState === "loading" ? (
+                      <span className="text-[var(--bh-muted)]">{t("badge_music_fetching")}</span>
+                    ) : musicLookupState === "found" && musicFetchedLabel ? (
+                      <span className="text-[var(--bh-rx)]">
+                        {musicProviderTag ? `${musicProviderTag} · ` : ""}
+                        {musicFetchedLabel}
+                      </span>
+                    ) : musicLookupState === "not_found" ? (
+                      <span className="text-[var(--bh-muted)]">{t("badge_music_not_found")}</span>
+                    ) : musicProviderTag ? (
+                      <span className="text-[var(--bh-muted)]">{musicProviderTag}</span>
+                    ) : null}
+                  </span>
+                </div>
+                <input
+                  ref={primaryInputRef}
+                  type="text"
+                  value={musicUrl}
+                  onChange={(event) => handleMusicChange(event.target.value)}
+                  onKeyDown={(event) => {
+                    if (event.key === "Enter") {
+                      event.preventDefault();
+                      submit();
+                    }
+                  }}
+                  placeholder={t("badge_music_placeholder")}
+                  className="mt-1 w-full rounded-md border border-[var(--bh-line)] bg-[var(--bh-bg)] px-3 py-2 font-mono text-xs text-[var(--bh-ink)] outline-none transition-colors placeholder:font-sans placeholder:text-[var(--bh-muted)] focus:border-[var(--bh-ink)]"
+                />
+                <p className="mt-1 text-[10.5px] text-[var(--bh-muted)]">
+                  {t("badge_music_supported")}
+                </p>
+              </div>
+              <div>
+                <label className="block text-[11px] font-medium text-[var(--bh-ink-2)]">
+                  {t("badge_display_label")}
+                </label>
+                <input
+                  type="text"
+                  value={displayLabel}
+                  onChange={(event) => setDisplayLabel(event.target.value)}
+                  onKeyDown={(event) => {
+                    if (event.key === "Enter") {
+                      event.preventDefault();
+                      submit();
+                    }
+                  }}
+                  placeholder={musicFetchedLabel || t("badge_music_display_placeholder")}
+                  className="mt-1 w-full rounded-md border border-[var(--bh-line)] bg-[var(--bh-bg)] px-3 py-2 text-xs text-[var(--bh-ink)] outline-none transition-colors placeholder:text-[var(--bh-muted)] focus:border-[var(--bh-ink)]"
+                />
+              </div>
+            </>
+          )}
+
           {kind === "badge" && (
             <>
               <div className="grid gap-2.5 sm:grid-cols-2">
@@ -489,7 +854,7 @@ export function BadgePopover({ state, onApply, onDelete, onClose }: BadgePopover
           )}
 
           {/* Live Pill Preview inside real .post-prose styling */}
-          <div className="rounded-md border border-[var(--bh-line)] bg-[var(--bh-subtle)]/60 px-3 py-2.5">
+          <div className="rounded-md border border-[var(--bh-line)] bg-[var(--bh-bg)] px-3 py-2.5">
             <div className="flex items-center justify-between gap-2">
               <p className="text-[10px] font-medium tracking-wide text-[var(--bh-muted)] uppercase">
                 {t("badge_preview")}
@@ -515,7 +880,11 @@ export function BadgePopover({ state, onApply, onDelete, onClose }: BadgePopover
                     ? ":gh[username]"
                     : kind === "gh-repo"
                       ? ":gh-repo[owner/repo]"
-                      : ':badge[Label]{href="https://..."}'}
+                      : kind === "steam"
+                        ? ":steam[1245620]"
+                        : kind === "music"
+                          ? ":music[https://music.apple.com/...]"
+                          : ':badge[Label]{href="https://..."}'}
                 </span>
               )}
             </div>

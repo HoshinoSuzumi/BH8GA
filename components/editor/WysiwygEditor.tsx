@@ -57,12 +57,15 @@ import { ImagePopover } from "@/components/editor/ImagePopover";
 import {
   InlineBadgeExtension,
   deleteInlineBadgeInEditor,
+  handleInlineBadgePaste,
   insertInlineBadgeInEditor,
   updateInlineBadgeInEditor,
 } from "@/components/editor/InlineBadgeExtension";
 import { LinkPopover } from "@/components/editor/LinkPopover";
 import { MathPopover, type MathEditState } from "@/components/editor/MathPopover";
 import { SlashCommandMenu, type SlashCommandItem } from "@/components/editor/SlashCommandMenu";
+import { BadgeSvgIcon } from "@/components/editor/InlineBadgeRenderer";
+import TablerBrandSteam from "@/components/Icons/TablerBrandSteam";
 import type { InlineBadgeData, InlineBadgeKind } from "@/lib/inline-badges";
 import type { TocHeading } from "@/lib/md2html";
 
@@ -418,16 +421,18 @@ export const WysiwygEditor = forwardRef<WysiwygEditorHandle, WysiwygEditorProps>
         },
         handlePaste(view, event) {
           const files = event.clipboardData?.files;
-          if (!files || files.length === 0 || !onUploadImageRef.current) return false;
-          const imageFiles = Array.from(files).filter((file) => file.type.startsWith("image/"));
-          if (imageFiles.length === 0) return false;
-
-          event.preventDefault();
-          const currentEditor = editorRef.current;
-          if (currentEditor) {
-            void uploadAndInsertImages(currentEditor, imageFiles, view.state.selection.from);
+          if (files && files.length > 0 && onUploadImageRef.current) {
+            const imageFiles = Array.from(files).filter((file) => file.type.startsWith("image/"));
+            if (imageFiles.length > 0) {
+              event.preventDefault();
+              const currentEditor = editorRef.current;
+              if (currentEditor) {
+                void uploadAndInsertImages(currentEditor, imageFiles, view.state.selection.from);
+              }
+              return true;
+            }
           }
-          return true;
+          return handleInlineBadgePaste(view, event);
         },
         handleDrop(view, event, _slice, moved) {
           if (moved || !onUploadImageRef.current) return false;
@@ -718,6 +723,36 @@ export const WysiwygEditor = forwardRef<WysiwygEditorHandle, WysiwygEditorProps>
           shortcut: ":gh-repo",
           icon: <IconRepo className="size-3.5" />,
           run: () => openBadgeEditor({ initialKind: "gh-repo" }),
+        },
+        {
+          id: "steam_game",
+          title: t("slash.items.steam_game.title"),
+          description: t("slash.items.steam_game.description"),
+          keywords: ["steam", "game", "appid", "store", "游戏", "蒸汽", "商店", "徽章"],
+          shortcut: ":steam",
+          icon: <TablerBrandSteam className="size-3.5" />,
+          run: () => openBadgeEditor({ initialKind: "steam" }),
+        },
+        {
+          id: "music_badge",
+          title: t("slash.items.music_badge.title"),
+          description: t("slash.items.music_badge.description"),
+          keywords: [
+            "music",
+            "song",
+            "playlist",
+            "apple",
+            "netease",
+            "163",
+            "音乐",
+            "歌曲",
+            "歌单",
+            "网易云",
+            "徽章",
+          ],
+          shortcut: ":music",
+          icon: <BadgeSvgIcon icon="music" className="size-3.5" />,
+          run: () => openBadgeEditor({ initialKind: "music" }),
         },
         {
           id: "link_badge",

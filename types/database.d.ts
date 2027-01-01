@@ -79,6 +79,16 @@ export interface GaPostReactions {
   created_at: Generated<Date>;
 }
 
+export interface GaNowEntries {
+  id: Generated<string>;
+  content: string;
+  tag: Generated<string>;
+  location: Generated<string>;
+  hidden: Generated<boolean>;
+  created_at: Generated<Date>;
+  updated_at: Generated<Date>;
+}
+
 export interface DB {
   ga_projects: {
     id: Generated<number>;
@@ -95,4 +105,5 @@ export interface DB {
   ga_users: GaUsers;
   ga_post_comments: GaPostComments;
   ga_post_reactions: GaPostReactions;
+  ga_now_entries: GaNowEntries;
 }

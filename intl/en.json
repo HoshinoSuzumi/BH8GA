@@ -51,7 +51,8 @@
         "atmosphere": "Atmosphere",
         "home": "Back to Site",
         "projects": "Portfolio",
-        "bio": "Homepage Bio"
+        "bio": "Homepage Bio",
+        "now": "Now"
       }
     },
     "command": {
@@ -68,6 +69,7 @@
         "site_home": "Site Home",
         "site_posts": "Public Blog",
         "site_projects": "Public Projects",
+        "site_now": "Public Now Page",
         "site_gallery": "Public QSL Gallery"
       },
       "current": "Current",
@@ -185,6 +187,10 @@
       "bio": {
         "title": "Homepage Bio",
         "description": "Edit bilingual homepage bio with the shared blog Markdown editor"
+      },
+      "now": {
+        "title": "Now",
+        "description": "Configure current location & status metadata and manage timeline updates"
       },
       "atmosphere": {
         "title": "Atmosphere",
@@ -468,6 +474,98 @@
         }
       }
     },
+    "now": {
+      "page_title": "Now",
+      "subtitle": "Configure current status metadata and publish, edit, hide, or delete timeline updates",
+      "view_live": "View live",
+      "meta_title": "Current Status & Metadata",
+      "meta_subtitle": "All fields support inline Markdown & badges (GitHub / Steam / Music / Links); blank fields stay hidden",
+      "locale_switcher": "Select metadata language",
+      "save_meta": "Save status",
+      "meta_saved": "Status metadata saved.",
+      "fallback_hint": "Updates the public /now page and header timestamp immediately.",
+      "fields": {
+        "preset": "Quick status presets",
+        "preset_hint": "Click to fill icon & text, or type freely and pick any icon independently",
+        "status_text": "Current status",
+        "location": "Current location",
+        "focus": "Working on",
+        "reading": "Reading / Watching",
+        "playing": "Playing",
+        "listening": "Listening to"
+      },
+      "icon_picker": {
+        "dialog_label": "Choose status icon",
+        "trigger_aria": "Choose status icon (current: {icon})",
+        "trigger_title": "Status icon: {icon}",
+        "search_placeholder": "Search icons (e.g. game, radio, coffee…)",
+        "clear_search": "Clear search",
+        "none": "No icon",
+        "categories_label": "Filter icons by category",
+        "categories": {
+          "all": "All",
+          "work": "Work & Tech",
+          "radio_travel": "Radio & Travel",
+          "leisure": "Leisure",
+          "mood": "Mood & Life"
+        },
+        "no_matches": "No matching icons found",
+        "count": "{count} icons"
+      },
+      "placeholders": {
+        "status_text": "Type a custom status or pick a preset below",
+        "location": "e.g. Chongqing · OL39",
+        "focus": "e.g. Refining BH8GA blog and ChronoFrame",
+        "reading": "e.g. The Design of Everyday Things",
+        "playing": "e.g. Death Stranding",
+        "listening": "e.g. Album or playlist on repeat"
+      },
+      "composer_title": "New Timeline Update",
+      "markdown_hint": "Type / for blocks, images, math, or :gh / :badge inline pills",
+      "mode_switcher": "Switch editor view mode",
+      "modes": {
+        "wysiwyg": "Visual",
+        "preview": "Preview",
+        "source": "Markdown"
+      },
+      "preview_label": "Live frontend preview",
+      "empty_preview": "Write something to see the exact frontend render here.",
+      "composer_placeholder": "Share what you’re up to right now, type / for images, lists, or pills…",
+      "source_placeholder": "Edit raw Markdown (GFM, code blocks, images, and :gh / :badge pills)…",
+      "word_count": "{count} words",
+      "tag_placeholder": "Tag (optional)",
+      "entry_location_placeholder": "Place (optional)",
+      "attach_image": "Image",
+      "publish_entry": "Publish",
+      "quick_tags": {
+        "thought": "Note",
+        "dev": "Dev",
+        "travel": "Travel",
+        "radio": "Radio",
+        "photo": "Photo"
+      },
+      "timeline_title": "Timeline",
+      "search_placeholder": "Search updates, tags, or locations…",
+      "clear_search": "Clear search",
+      "visibility_filter": "Filter by visibility",
+      "all": "All",
+      "status_visible": "Visible",
+      "status_hidden": "Hidden",
+      "edit": "Edit",
+      "save": "Save",
+      "cancel": "Cancel",
+      "hide": "Hide",
+      "unhide": "Unhide",
+      "delete": "Delete",
+      "delete_title": "Delete this update?",
+      "delete_confirm": "This will permanently remove the entry from your timeline. This action cannot be undone.",
+      "empty": "No updates yet. Post your first timeline note above.",
+      "no_matches": "No updates match your current filters.",
+      "too_long": "Each entry must be {max} characters or fewer.",
+      "image_too_large": "Image must be 10 MB or smaller.",
+      "image_upload_failed": "Image upload failed. Please try again.",
+      "request_failed": "Action failed. Please try again."
+    },
     "bio": {
       "title": "Homepage Bio",
       "description": "Configure the bilingual personal bio displayed on the homepage, powered by the same Markdown editor, inline badges, and renderer as blog posts.",
@@ -644,6 +742,35 @@
     "my_qsl_faces": "Browse QSL Cards",
     "my_qsl_count": "{count} cards",
     "bilibili": "BiliBili"
+  },
+  "now": {
+    "nav": "Now",
+    "title": "Now",
+    "subtitle": "Where I am, what I’m focused on, and recent timeline updates",
+    "updated_at": "Updated {date}",
+    "timeline_label": "Now timeline",
+    "empty": "No updates yet.",
+    "meta": {
+      "section_label": "Current status",
+      "focus": "Working on",
+      "reading": "Reading",
+      "playing": "Playing",
+      "listening": "Listening"
+    },
+    "presets": {
+      "building": "Building",
+      "working": "Working",
+      "traveling": "Traveling",
+      "recharging": "Recharging",
+      "on_air": "On the Air",
+      "learning": "Learning",
+      "gaming": "Gaming",
+      "coffee": "Coffee Break",
+      "photography": "Out Shooting",
+      "night_coding": "Late-Night Coding",
+      "vacation": "On Vacation",
+      "custom": "Online"
+    }
   },
   "gallery": {
     "viewAll": "View all",

@@ -142,21 +142,50 @@ export function PostContentEnhancer({
 
     // 3. Mark non-linked, lightbox-eligible images as keyboard-focusable, and attach fallback on inline badge images.
     const images = container.querySelectorAll<HTMLImageElement>(".post-prose img");
-    const badgeImgErrorHandlers: Array<{ img: HTMLImageElement; listener: () => void }> = [];
+    const badgeImgListeners: Array<{
+      img: HTMLImageElement;
+      event: "error" | "load";
+      listener: () => void;
+    }> = [];
 
     for (const img of images) {
       if (img.dataset.noLightbox === "true" || img.closest(".post-inline-badge")) {
         const media = img.closest<HTMLElement>(".post-inline-badge__media");
         if (media) {
           const markError = () => {
+            const rawSrc = img.getAttribute("src") ?? "";
+            if (
+              img.dataset.retryDone !== "true" &&
+              (rawSrc.startsWith("/api/steam/icon") || rawSrc.startsWith("/api/music/cover"))
+            ) {
+              img.dataset.retryDone = "true";
+              media.dataset.imgError = "true";
+              const timerId = window.setTimeout(() => {
+                activeTimers.delete(timerId);
+                const sep = rawSrc.includes("?") ? "&" : "?";
+                img.src = `${rawSrc}${sep}r=1`;
+              }, 2200);
+              activeTimers.add(timerId);
+              return;
+            }
             media.dataset.imgError = "true";
           };
-          if (img.complete && img.naturalWidth === 0) {
-            markError();
-          } else {
-            img.addEventListener("error", markError);
-            badgeImgErrorHandlers.push({ img, listener: markError });
+          const clearError = () => {
+            delete media.dataset.imgError;
+          };
+          if (img.complete) {
+            if (img.naturalWidth === 0) {
+              markError();
+            } else {
+              clearError();
+            }
           }
+          img.addEventListener("error", markError);
+          img.addEventListener("load", clearError);
+          badgeImgListeners.push(
+            { img, event: "error", listener: markError },
+            { img, event: "load", listener: clearError },
+          );
         }
         continue;
       }
@@ -268,8 +297,8 @@ export function PostContentEnhancer({
     return () => {
       container.removeEventListener("click", handleClick);
       container.removeEventListener("keydown", handleKeyDown);
-      for (const { img, listener } of badgeImgErrorHandlers) {
-        img.removeEventListener("error", listener);
+      for (const { img, event, listener } of badgeImgListeners) {
+        img.removeEventListener(event, listener);
       }
       for (const timerId of activeTimers) {
         window.clearTimeout(timerId);

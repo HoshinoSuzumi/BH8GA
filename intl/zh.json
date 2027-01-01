@@ -46,7 +46,8 @@
         "atmosphere": "天气氛围",
         "home": "返回前台",
         "projects": "作品集管理",
-        "bio": "个人简介"
+        "bio": "个人简介",
+        "now": "近况管理"
       }
     },
     "command": {
@@ -63,6 +64,7 @@
         "site_home": "网站首页",
         "site_posts": "前台博客列表",
         "site_projects": "前台项目页",
+        "site_now": "前台近况页",
         "site_gallery": "前台 QSL 展柜"
       },
       "current": "当前",
@@ -180,6 +182,10 @@
       "bio": {
         "title": "个人简介",
         "description": "使用博客同源编辑器配置首页中英双语个人简介"
+      },
+      "now": {
+        "title": "近况管理",
+        "description": "配置当前坐标与状态元数据，发布并管理时间线动态"
       },
       "atmosphere": {
         "title": "天气氛围",
@@ -463,6 +469,98 @@
         }
       }
     },
+    "now": {
+      "page_title": "近况管理",
+      "subtitle": "维护当前状态元数据，并发布、编辑、隐藏或删除时间线动态",
+      "view_live": "查看前台",
+      "meta_title": "当前状态与元数据",
+      "meta_subtitle": "所有字段均支持行内 Markdown 与徽章（含 GitHub / Steam / 音乐 / 链接），留空项不会在前台展示",
+      "locale_switcher": "选择元数据语言",
+      "save_meta": "保存状态",
+      "meta_saved": "已保存当前状态",
+      "fallback_hint": "保存后立即同步至前台 /now 页面并更新顶部时间。",
+      "fields": {
+        "preset": "快捷状态预设",
+        "preset_hint": "点击快速填入图标与文案，也可手动输入或单独更换图标",
+        "status_text": "当前状态",
+        "location": "当前坐标",
+        "focus": "在做",
+        "reading": "在读 / 在看",
+        "playing": "在玩",
+        "listening": "单曲循环 / 在听"
+      },
+      "icon_picker": {
+        "dialog_label": "选择状态图标",
+        "trigger_aria": "选择状态图标（当前：{icon}）",
+        "trigger_title": "状态图标：{icon}",
+        "search_placeholder": "搜索图标（如：游戏、电台、咖啡…）",
+        "clear_search": "清空搜索",
+        "none": "无图标",
+        "categories_label": "按图标分类筛选",
+        "categories": {
+          "all": "全部",
+          "work": "开发工作",
+          "radio_travel": "电波出行",
+          "leisure": "休闲爱好",
+          "mood": "生活心境"
+        },
+        "no_matches": "没有找到匹配的图标",
+        "count": "共 {count} 个图标"
+      },
+      "placeholders": {
+        "status_text": "输入当前状态，或点击下方预设快速填入",
+        "location": "例如：重庆 · OL39",
+        "focus": "例如：打磨 BH8GA 博客与 ChronoFrame",
+        "reading": "例如：《设计心理学》",
+        "playing": "例如：死亡搁浅 / 黑神话",
+        "listening": "例如：某个常听的歌单或专辑"
+      },
+      "composer_title": "发布新动态",
+      "markdown_hint": "输入 / 插入区块、图片、公式或 :gh / :badge 内联徽章",
+      "mode_switcher": "切换编辑模式",
+      "modes": {
+        "wysiwyg": "可视化",
+        "preview": "前台预览",
+        "source": "Markdown"
+      },
+      "preview_label": "前台实时预览",
+      "empty_preview": "输入内容后可预览前台渲染效果。",
+      "composer_placeholder": "记录一条此刻的近况或想法，输入 / 插入图片、列表或内联徽章…",
+      "source_placeholder": "直接编辑原始 Markdown（支持 GFM、代码块、图片与 :gh / :badge 徽章）…",
+      "word_count": "{count} 词/字",
+      "tag_placeholder": "标签（可选）",
+      "entry_location_placeholder": "地点（可选）",
+      "attach_image": "插图",
+      "publish_entry": "发布动态",
+      "quick_tags": {
+        "thought": "随想",
+        "dev": "开发",
+        "travel": "出行",
+        "radio": "电波",
+        "photo": "摄影"
+      },
+      "timeline_title": "动态时间线",
+      "search_placeholder": "搜索动态内容、标签或地点…",
+      "clear_search": "清空搜索",
+      "visibility_filter": "按可见状态筛选",
+      "all": "全部",
+      "status_visible": "显示中",
+      "status_hidden": "已隐藏",
+      "edit": "编辑",
+      "save": "保存",
+      "cancel": "取消",
+      "hide": "隐藏",
+      "unhide": "取消隐藏",
+      "delete": "删除",
+      "delete_title": "删除这条动态？",
+      "delete_confirm": "此操作将永久从时间线删除这条动态，无法恢复。",
+      "empty": "还没有发布任何近况动态，在上方写下第一条吧。",
+      "no_matches": "没有匹配当前筛选条件的动态。",
+      "too_long": "单条动态不能超过 {max} 个字符。",
+      "image_too_large": "图片大小不能超过 10 MB。",
+      "image_upload_failed": "图片上传失败，请稍后重试。",
+      "request_failed": "操作失败，请稍后重试。"
+    },
     "bio": {
       "title": "首页个人简介",
       "description": "管理首页展示的中英双语个人简介，与博客文章共用同一套 Markdown 编辑器、内联徽章与渲染管线。",
@@ -639,6 +737,35 @@
     "my_qsl_faces": "浏览 QSL 卡面",
     "my_qsl_count": "{count} 张",
     "bilibili": "哔哩哔哩"
+  },
+  "now": {
+    "nav": "近况",
+    "title": "近况",
+    "subtitle": "此刻的坐标、状态与时间线动态",
+    "updated_at": "更新于 {date}",
+    "timeline_label": "近况时间线",
+    "empty": "还没有发布动态。",
+    "meta": {
+      "section_label": "当前状态",
+      "focus": "在做",
+      "reading": "在读 / 在看",
+      "playing": "在玩",
+      "listening": "在听"
+    },
+    "presets": {
+      "building": "专注开发中",
+      "working": "日常工作",
+      "traveling": "旅途中",
+      "recharging": "放空充电",
+      "on_air": "空中守听",
+      "learning": "潜心学习",
+      "gaming": "沉迷游戏",
+      "coffee": "咖啡续命",
+      "photography": "扫街摄影",
+      "night_coding": "深夜写码",
+      "vacation": "休假中",
+      "custom": "在线"
+    }
   },
   "gallery": {
     "viewAll": "查看全部",

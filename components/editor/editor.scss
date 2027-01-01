@@ -1,3 +1,31 @@
+/* ─── Single-Line Inline Markdown Input (links + inline badges) ───────────────────────── */
+
+.bh-inline-md-input {
+  font-size: 0.8125rem;
+  line-height: 1.5;
+
+  .tiptap {
+    outline: none;
+    min-height: 1.25rem;
+    caret-color: var(--bh-ink);
+    word-break: break-word;
+
+    p {
+      margin: 0;
+      color: var(--bh-ink);
+    }
+
+    p.is-editor-empty:first-child::before {
+      content: attr(data-placeholder);
+      float: left;
+      height: 0;
+      pointer-events: none;
+      color: var(--bh-muted);
+      opacity: 0.75;
+    }
+  }
+}
+
 /* ─── WYSIWYG Canvas & ProseMirror Extensions ─────────────────────────────────────────── */
 
 .bh-wysiwyg-prose {

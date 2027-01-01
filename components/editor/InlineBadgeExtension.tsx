@@ -1,5 +1,7 @@
 "use client";
 
+import { NodeSelection, Plugin, PluginKey } from "@tiptap/pm/state";
+import type { EditorView } from "@tiptap/pm/view";
 import {
   InputRule,
   Node,
@@ -14,6 +16,7 @@ import {
   findNextInlineBadgeStart,
   getBadgeHref,
   matchInlineBadgeAt,
+  parseAutoBadgeFromClipboard,
   serializeInlineBadge,
   validateInlineBadge,
   type InlineBadgeData,
@@ -30,22 +33,62 @@ type BadgeNodeAttrs = {
   label: string;
   user: string;
   repo: string;
+  appId: string;
   href: string;
   icon: string;
 };
 
 export function dataToNodeAttrs(data: InlineBadgeData): BadgeNodeAttrs {
   if (data.kind === "gh") {
-    return { kind: "gh", label: data.label, user: data.user, repo: "", href: "", icon: "" };
+    return {
+      kind: "gh",
+      label: data.label,
+      user: data.user,
+      repo: "",
+      appId: "",
+      href: "",
+      icon: "",
+    };
   }
   if (data.kind === "gh-repo") {
-    return { kind: "gh-repo", label: data.label, user: "", repo: data.repo, href: "", icon: "" };
+    return {
+      kind: "gh-repo",
+      label: data.label,
+      user: "",
+      repo: data.repo,
+      appId: "",
+      href: "",
+      icon: "",
+    };
+  }
+  if (data.kind === "steam") {
+    return {
+      kind: "steam",
+      label: data.label,
+      user: "",
+      repo: "",
+      appId: data.appId,
+      href: "",
+      icon: "",
+    };
+  }
+  if (data.kind === "music") {
+    return {
+      kind: "music",
+      label: data.label,
+      user: "",
+      repo: "",
+      appId: "",
+      href: data.url,
+      icon: "",
+    };
   }
   return {
     kind: "badge",
     label: data.label,
     user: "",
     repo: "",
+    appId: "",
     href: data.href,
     icon: data.icon ?? "",
   };
@@ -63,6 +106,14 @@ function nodeAttrsToData(attrs: Record<string, unknown> | undefined): InlineBadg
   if (kind === "gh-repo") {
     const repo = typeof attrs.repo === "string" ? attrs.repo : "";
     return validateInlineBadge({ kind: "gh-repo", repo, label });
+  }
+  if (kind === "steam") {
+    const appId = typeof attrs.appId === "string" ? attrs.appId : "";
+    return validateInlineBadge({ kind: "steam", appId, label });
+  }
+  if (kind === "music") {
+    const url = typeof attrs.href === "string" ? attrs.href : "";
+    return validateInlineBadge({ kind: "music", url, label });
   }
   if (kind === "badge") {
     const href = typeof attrs.href === "string" ? attrs.href : "";
@@ -195,8 +246,57 @@ const PASTE_RULE_FINDER = (text: string) => {
   return matches.length > 0 ? matches : null;
 };
 
+export function handleInlineBadgePaste(view: EditorView, event: ClipboardEvent): boolean {
+  const clipboard = event.clipboardData;
+  if (!clipboard) return false;
+
+  // Let image upload handlers take precedence when files contain images.
+  if (clipboard.files && clipboard.files.length > 0) {
+    const hasImage = Array.from(clipboard.files).some((file) => file.type.startsWith("image/"));
+    if (hasImage) return false;
+  }
+
+  const badgeType = view.state.schema.nodes.inlineBadge;
+  if (!badgeType) return false;
+
+  const { selection, doc } = view.state;
+  if (!selection.empty) {
+    // Allow replacing an existing selected badge/node, replacing a full single-line input (Ctrl+A),
+    // or replacing a selected URL; preserve standard link-on-paste when wrapping arbitrary text.
+    const isNodeSel = selection instanceof NodeSelection;
+    const isFullSingleParagraph =
+      doc.childCount === 1 && selection.from <= 1 && selection.to >= doc.content.size - 1;
+    const selectedText = doc.textBetween(selection.from, selection.to, " ").trim();
+    const isReplacingUrl = /^https?:\/\/\S+$/i.test(selectedText);
+    if (!isNodeSel && !isFullSingleParagraph && !isReplacingUrl) {
+      return false;
+    }
+  }
+
+  // Never auto-convert inside code blocks or inline code spans.
+  const { $from } = selection;
+  if ($from.parent.type.spec.code) return false;
+  const codeMark = view.state.schema.marks.code;
+  if (codeMark) {
+    const activeMarks = view.state.storedMarks ?? $from.marks();
+    if (codeMark.isInSet(activeMarks)) return false;
+  }
+
+  const plainText = clipboard.getData("text/plain") ?? "";
+  const htmlText = clipboard.getData("text/html") ?? "";
+  const badge = parseAutoBadgeFromClipboard(plainText, htmlText);
+  if (!badge) return false;
+
+  event.preventDefault();
+  const badgeNode = badgeType.create(dataToNodeAttrs(badge));
+  const tr = view.state.tr.replaceSelectionWith(badgeNode, false).scrollIntoView();
+  view.dispatch(tr);
+  return true;
+}
+
 export const InlineBadgeExtension = Node.create<InlineBadgeOptions>({
   name: "inlineBadge",
+  priority: 1000,
   group: "inline",
   inline: true,
   atom: true,
@@ -229,6 +329,12 @@ export const InlineBadgeExtension = Node.create<InlineBadgeOptions>({
         default: "",
         parseHTML: (el) => el.getAttribute("data-badge-repo") ?? "",
         renderHTML: (attrs) => (attrs.repo ? { "data-badge-repo": attrs.repo } : {}),
+      },
+      appId: {
+        default: "",
+        parseHTML: (el) =>
+          el.getAttribute("data-badge-appid") ?? el.getAttribute("data-steam-appid") ?? "",
+        renderHTML: (attrs) => (attrs.appId ? { "data-badge-appid": attrs.appId } : {}),
       },
       href: {
         default: "",
@@ -315,6 +421,19 @@ export const InlineBadgeExtension = Node.create<InlineBadgeOptions>({
           const badge = (match.data as { badge?: InlineBadgeData } | undefined)?.badge;
           if (!badge) return null;
           state.tr.replaceWith(range.from, range.to, this.type.create(dataToNodeAttrs(badge)));
+        },
+      }),
+    ];
+  },
+
+  addProseMirrorPlugins() {
+    return [
+      new Plugin({
+        key: new PluginKey("inlineBadgeAutoPaste"),
+        props: {
+          handlePaste(view, event) {
+            return handleInlineBadgePaste(view, event);
+          },
         },
       }),
     ];

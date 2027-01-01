@@ -6,11 +6,13 @@ import { requireAdminPage } from "@/lib/auth-guards";
 import { adminProjects } from "@/lib/project-store";
 import { getAdminAtmosphere } from "@/lib/atmosphere-store";
 import { getAdminCommunitySummary } from "@/lib/admin-community-store";
+import { getAdminNowSummary } from "@/lib/now-store";
 import dayjs, { DEFAULT_TIME_ZONE } from "@/app/dayjs";
 import { DashboardPageHeader } from "@/components/dashboard/DashboardPageHeader";
 import TablerArticle from "@/components/Icons/TablerArticle";
 import TablerBoxSeam from "@/components/Icons/TablerBoxSeam";
 import TablerId from "@/components/Icons/TablerId";
+import TablerClock from "@/components/Icons/TablerClock";
 import TablerMailFast from "@/components/Icons/TablerMailFast";
 import TablerCards from "@/components/Icons/TablerCards";
 import TablerArrowsExchange from "@/components/Icons/TablerArrowsExchange";
@@ -28,7 +30,7 @@ export async function generateMetadata() {
 export default async function Page() {
   await requireAdminPage("/");
 
-  const [t, tPosts, postsRes, projectsRes, cardsRes, atmosphereRes, communityRes] =
+  const [t, tPosts, postsRes, projectsRes, cardsRes, atmosphereRes, communityRes, nowRes] =
     await Promise.all([
       getTranslations("dash.overview"),
       getTranslations("dash.posts"),
@@ -37,6 +39,7 @@ export default async function Page() {
       fetchAllCardDesigns().catch(() => null),
       getAdminAtmosphere().catch(() => null),
       getAdminCommunitySummary().catch(() => null),
+      getAdminNowSummary().catch(() => null),
     ]);
 
   const posts = postsRes ?? [];
@@ -97,6 +100,13 @@ export default async function Page() {
       description: t("bio.description"),
       badge: "ZH · EN",
       icon: TablerId,
+    },
+    {
+      href: "/dashboard/now",
+      title: t("now.title"),
+      description: t("now.description"),
+      badge: nowRes ? String(nowRes.total) : undefined,
+      icon: TablerClock,
     },
     {
       href: "/dashboard/send-card",

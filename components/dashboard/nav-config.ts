@@ -9,6 +9,7 @@ import TablerArrowsExchange from "@/components/Icons/TablerArrowsExchange";
 import TablerSnowflake from "@/components/Icons/TablerSnowflake";
 import TablerMessageCircle from "@/components/Icons/TablerMessageCircle";
 import TablerUsers from "@/components/Icons/TablerUsers";
+import TablerClock from "@/components/Icons/TablerClock";
 
 export type NavItemId =
   | "overview"
@@ -17,6 +18,7 @@ export type NavItemId =
   | "users"
   | "projects"
   | "bio"
+  | "now"
   | "send_card"
   | "card_designs"
   | "exchanges"
@@ -78,6 +80,22 @@ export const DASHBOARD_NAV_GROUPS: readonly DashboardNavGroup[] = [
           "个人简介",
           "首页",
           "关于",
+        ],
+      },
+      {
+        id: "now",
+        href: "/dashboard/now",
+        icon: TablerClock,
+        keywords: [
+          "now",
+          "status",
+          "timeline",
+          "moments",
+          "location",
+          "近况",
+          "动态",
+          "时间线",
+          "状态",
         ],
       },
     ],

@@ -24,6 +24,11 @@ import {
   IconTable,
   IconTaskList,
 } from "@/components/editor/EditorIcons";
+import {
+  parseAutoBadgeFromClipboard,
+  serializeInlineBadge,
+  shouldAutoConvertRawMarkdownPaste,
+} from "@/lib/inline-badges";
 
 const wrapSelection = (view: EditorView, before: string, after = before) => {
   const { from, to } = view.state.selection.main;
@@ -184,13 +189,34 @@ export const SourceEditor = forwardRef<SourceEditorHandle, SourceEditorProps>(fu
           cmPlaceholder(placeholder ?? t("canvas.source_placeholder")),
           EditorView.domEventHandlers({
             paste(event, targetView) {
-              const items = event.clipboardData?.files;
+              const clipboard = event.clipboardData;
+              const items = clipboard?.files;
               if (items && items.length > 0) {
                 const hasImage = Array.from(items).some((file) => file.type.startsWith("image/"));
                 if (hasImage && onUploadImageRef.current) {
                   event.preventDefault();
                   void handleImageFiles(targetView, items);
                   return true;
+                }
+              }
+
+              if (clipboard) {
+                const { from, to } = targetView.state.selection.main;
+                if (from === to) {
+                  const plainText = clipboard.getData("text/plain") ?? "";
+                  const htmlText = clipboard.getData("text/html") ?? "";
+                  const badge = parseAutoBadgeFromClipboard(plainText, htmlText);
+                  if (
+                    badge &&
+                    shouldAutoConvertRawMarkdownPaste(targetView.state.doc.toString(), from)
+                  ) {
+                    const directive = serializeInlineBadge(badge);
+                    if (directive) {
+                      event.preventDefault();
+                      insertBlock(targetView, directive);
+                      return true;
+                    }
+                  }
                 }
               }
               return false;

@@ -11,6 +11,7 @@ import TablerArticle from "@/components/Icons/TablerArticle";
 import TablerBoxSeam from "@/components/Icons/TablerBoxSeam";
 import TablerBrandGithub from "@/components/Icons/TablerBrandGithub";
 import TablerCards from "@/components/Icons/TablerCards";
+import TablerClock from "@/components/Icons/TablerClock";
 import TablerLivePhoto from "@/components/Icons/TablerLivePhoto";
 import {
   consumeHomeTitleSnapshot,
@@ -118,6 +119,12 @@ export const ActionBar = () => {
       label: t("projects.title"),
       active: pathname === "/projects",
       Icon: TablerBoxSeam,
+    },
+    {
+      href: "/now",
+      label: t("now.nav"),
+      active: pathname === "/now",
+      Icon: TablerClock,
     },
     {
       href: "/gallery",

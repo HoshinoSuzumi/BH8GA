@@ -1,0 +1,59 @@
+@reference "../globals.css";
+
+.post-prose.now-meta-prose {
+  display: inline;
+  font-family: inherit;
+  font-size: inherit;
+  font-weight: inherit;
+  line-height: inherit;
+  color: inherit;
+  --tw-prose-body: currentColor;
+
+  p {
+    display: inline;
+    margin: 0;
+    font-size: inherit;
+    line-height: inherit;
+    color: inherit;
+  }
+
+  a.post-inline-badge,
+  span.post-inline-badge {
+    vertical-align: -0.16em;
+  }
+}
+
+.post-prose.now-entry-prose {
+  font-size: 0.9125rem;
+  line-height: 1.78;
+
+  > :first-child {
+    margin-top: 0;
+  }
+
+  > :last-child {
+    margin-bottom: 0;
+  }
+
+  p {
+    margin-block: 0.65rem;
+  }
+
+  ul,
+  ol {
+    margin-block: 0.65rem;
+  }
+
+  pre,
+  .code-frame {
+    margin-block: 0.9rem;
+  }
+
+  img {
+    margin-block: 0.85rem;
+    max-height: 26rem;
+    width: auto;
+    max-width: 100%;
+    border-radius: 0.5rem;
+  }
+}

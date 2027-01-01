@@ -135,6 +135,14 @@
         "title": "GitHub Repo Badge",
         "description": "Insert a repo pill :gh-repo[owner/repo]"
       },
+      "steam_game": {
+        "title": "Steam Game Badge",
+        "description": "Enter an App ID to show game icon & title linking to Steam"
+      },
+      "music_badge": {
+        "title": "Music / Playlist Badge",
+        "description": "Paste an Apple Music or NetEase Cloud Music track, album, or playlist URL"
+      },
       "link_badge": {
         "title": "Link Badge",
         "description": "Insert an icon link pill :badge[Label]'{'href'}'"
@@ -176,7 +184,28 @@
     "badge_title": "Inline Badge",
     "badge_tab_gh": "GitHub User",
     "badge_tab_gh_repo": "GitHub Repo",
+    "badge_tab_steam": "Steam Game",
+    "badge_tab_music": "Music",
     "badge_tab_badge": "Link Badge",
+    "badge_steam_label": "Steam App ID or Store URL",
+    "badge_steam_placeholder": "e.g. 1245620 or https://store.steampowered.com/app/1245620/",
+    "badge_steam_display_placeholder": "Leave blank to use official Steam game title",
+    "badge_steam_fetching": "Looking up game…",
+    "badge_steam_not_found": "Title unavailable — you can type one manually",
+    "badge_invalid_steam": "Enter a valid numeric Steam App ID or Steam store URL",
+    "badge_music_label": "Music or Playlist URL",
+    "badge_music_placeholder": "Paste an Apple Music or NetEase Cloud Music track, album, or playlist URL",
+    "badge_music_supported": "Supports Apple Music (songs, albums, playlists) & NetEase Cloud Music (songs, albums, playlists)",
+    "badge_music_display_placeholder": "Leave blank to auto-fetch track or playlist title",
+    "badge_music_fetching": "Resolving music metadata…",
+    "badge_music_not_found": "Title unavailable — you can enter one manually",
+    "badge_invalid_music": "Enter a valid Apple Music or NetEase Cloud Music song, album, or playlist URL",
+    "badge_music_kind_apple_song": "Apple Music Song",
+    "badge_music_kind_apple_album": "Apple Music Album",
+    "badge_music_kind_apple_playlist": "Apple Music Playlist",
+    "badge_music_kind_netease_song": "NetEase Song",
+    "badge_music_kind_netease_album": "NetEase Album",
+    "badge_music_kind_netease_playlist": "NetEase Playlist",
     "badge_user_label": "GitHub username or profile URL",
     "badge_user_placeholder": "e.g. HoshinoSuzumi or https://github.com/HoshinoSuzumi",
     "badge_repo_label": "GitHub repo (owner/repo or URL)",

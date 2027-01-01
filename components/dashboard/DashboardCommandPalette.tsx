@@ -21,6 +21,7 @@ import TablerBuildingBroadcastTower from "@/components/Icons/TablerBuildingBroad
 import TablerArticle from "@/components/Icons/TablerArticle";
 import TablerBoxSeam from "@/components/Icons/TablerBoxSeam";
 import TablerCards from "@/components/Icons/TablerCards";
+import TablerClock from "@/components/Icons/TablerClock";
 import TablerArrowUpRight from "@/components/Icons/TablerArrowUpRight";
 
 type CommandGroupKey = "quick" | "dashboard" | "site";
@@ -156,6 +157,19 @@ export function DashboardCommandPalette({
         perform: () => {
           close();
           router.push("/projects");
+        },
+      },
+      {
+        id: "site:now",
+        group: "site",
+        label: tCmd("actions.site_now"),
+        hint: "/now",
+        icon: TablerClock,
+        keywords: ["now", "status", "timeline", "public", "近况", "动态"],
+        externalStyle: true,
+        perform: () => {
+          close();
+          router.push("/now");
         },
       },
       {
