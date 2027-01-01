@@ -205,11 +205,16 @@ export function DashboardCommandPalette({
   const clampedIndex =
     filteredItems.length === 0 ? 0 : Math.min(activeIndex, filteredItems.length - 1);
 
-  // Global Cmd/Ctrl+K binding (explicitly disabled on editor routes so Mod+K stays Insert Link)
+  // Global Cmd/Ctrl+K binding (explicitly disabled on editor routes and inside rich/code editors so Mod+K stays Insert Link)
   useEffect(() => {
     if (disabled) return;
     const onKeyDown = (event: KeyboardEvent) => {
+      if (event.defaultPrevented) return;
       if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === "k") {
+        const target = event.target instanceof Element ? event.target : document.activeElement;
+        if (target?.closest(".ProseMirror, .cm-editor")) {
+          return;
+        }
         event.preventDefault();
         onOpenChange(!isOpen);
       }

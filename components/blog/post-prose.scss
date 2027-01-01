@@ -535,6 +535,67 @@
   }
 }
 
+/* Homepage bio prose modifier — shared verbatim across public HomeHero, WYSIWYG canvas, and Dashboard preview. */
+.post-prose.home-bio-prose {
+  font-size: 0.9375rem;
+  line-height: 1.85;
+  color: var(--bh-ink-2);
+
+  > :first-child,
+  .tiptap > :first-child {
+    margin-top: 0;
+  }
+
+  > :last-child,
+  .tiptap > :last-child {
+    margin-bottom: 0;
+  }
+
+  > p,
+  .tiptap > p {
+    margin-top: 0;
+    margin-bottom: 0.875rem;
+
+    &:last-child {
+      margin-bottom: 0;
+    }
+  }
+
+  p {
+    text-wrap: pretty;
+  }
+
+  p:lang(zh) {
+    text-align: justify;
+    text-justify: inter-ideograph;
+    line-break: strict;
+    hanging-punctuation: allow-end;
+  }
+
+  a[href^="http://"]:not(.post-inline-badge),
+  a[href^="https://"]:not(.post-inline-badge) {
+    text-decoration-color: color-mix(in srgb, var(--bh-ink) 45%, transparent);
+
+    &::after {
+      content: "↗";
+      display: inline-block;
+      margin-left: 0.16em;
+      font-size: 0.78em;
+      line-height: 1;
+      opacity: 0.75;
+      text-decoration: none;
+      transition:
+        opacity 150ms ease,
+        transform 150ms ease;
+    }
+
+    &:hover::after {
+      opacity: 1;
+      transform: translate(1px, -1px);
+    }
+  }
+}
+
 .katex-html {
   display: none;
 }
@@ -544,7 +605,9 @@
   .post-prose img,
   .post-prose .heading-anchor,
   .post-prose .code-frame__copy,
-  .post-prose .post-inline-badge {
+  .post-prose .post-inline-badge,
+  .post-prose.home-bio-prose a::after {
     transition: none;
+    transform: none;
   }
 }

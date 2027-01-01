@@ -7,6 +7,10 @@
     caret-color: var(--bh-ink);
   }
 
+  &.bh-wysiwyg-prose--compact .tiptap {
+    min-height: 15rem;
+  }
+
   /* Subtle placeholder on empty paragraph */
   .tiptap p.is-editor-empty:first-child::before {
     content: attr(data-placeholder);
@@ -315,6 +319,10 @@
     color: var(--bh-ink);
     font-size: 0.875rem;
     outline: none;
+  }
+
+  &.bh-source-editor--compact .cm-editor {
+    min-height: 18rem;
   }
 
   .cm-scroller {

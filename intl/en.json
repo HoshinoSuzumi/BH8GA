@@ -46,7 +46,8 @@
         "posts": "Posts",
         "atmosphere": "Atmosphere",
         "home": "Back to Site",
-        "projects": "Portfolio"
+        "projects": "Portfolio",
+        "bio": "Homepage Bio"
       }
     },
     "command": {
@@ -111,6 +112,10 @@
       "projects": {
         "title": "Portfolio",
         "description": "Manage homepage projects, icons, order and visibility"
+      },
+      "bio": {
+        "title": "Homepage Bio",
+        "description": "Edit bilingual homepage bio with the shared blog Markdown editor"
       },
       "atmosphere": {
         "title": "Atmosphere",
@@ -328,6 +333,45 @@
           "steady": "Steady",
           "downpour": "Downpour"
         }
+      }
+    },
+    "bio": {
+      "title": "Homepage Bio",
+      "description": "Configure the bilingual personal bio displayed on the homepage, powered by the same Markdown editor, inline badges, and renderer as blog posts.",
+      "view_home": "View Home",
+      "save": "Save changes",
+      "reset": "Reset defaults",
+      "unsaved": "Unsaved changes",
+      "saving": "Saving…",
+      "saved": "Homepage bio saved.",
+      "saved_at": "Saved {time}",
+      "reset_done": "Restored default homepage bio.",
+      "unauthorized": "Your session expired. Sign in again.",
+      "too_long": "Each locale bio must be {max} characters or fewer.",
+      "error": "Failed to save homepage bio. Please try again.",
+      "locale_zh": "中文",
+      "locale_en": "English",
+      "locale_switcher": "Select bio language",
+      "mode_switcher": "Switch editor view mode",
+      "modes": {
+        "wysiwyg": "Visual",
+        "split": "Split",
+        "preview": "Home Preview",
+        "source": "Markdown"
+      },
+      "editor_placeholder": "Write your homepage bio, type / for formatting, math, or :gh / :badge pills…",
+      "source_placeholder": "Edit raw Markdown for your homepage bio (GFM, links, inline code, :gh / :gh-repo / :badge pills)…",
+      "preview_label": "Live homepage preview",
+      "empty_fallback_hint": "This locale is empty and will automatically fall back to the built-in default bio on save.",
+      "char_count": "{count} / {max} chars",
+      "word_count": "{count} words",
+      "shortcut_save": "Save",
+      "shortcut_link": "Insert link",
+      "reset_dialog": {
+        "title": "Reset homepage bio to defaults?",
+        "body": "This restores both Chinese and English homepage bios to the built-in default copy and updates the live homepage immediately.",
+        "cancel": "Cancel",
+        "confirm": "Reset to defaults"
       }
     }
   },

@@ -185,10 +185,12 @@ function RecentArticles({ posts, currentYear }: { posts: RecentPost[]; currentYe
 }
 
 export default function Main({
+  bioHtml,
   posts,
   portfolio,
   currentYear,
 }: {
+  bioHtml: string;
   posts: RecentPost[];
   portfolio: ReactNode;
   currentYear: number;
@@ -197,7 +199,7 @@ export default function Main({
 
   return (
     <main className={styles.page}>
-      <HomeHero />
+      <HomeHero bioHtml={bioHtml} />
 
       <FindMeSection />
 

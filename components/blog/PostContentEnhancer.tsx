@@ -49,9 +49,11 @@ function detectCodeLanguage(pre: HTMLPreElement): string {
 export function PostContentEnhancer({
   children,
   revision,
+  externalLinksNewTab = false,
 }: {
   children: ReactNode;
   revision?: string | number;
+  externalLinksNewTab?: boolean;
 }) {
   const t = useTranslations("home.blog");
   const containerRef = useRef<HTMLDivElement>(null);
@@ -163,6 +165,22 @@ export function PostContentEnhancer({
       img.tabIndex = 0;
     }
 
+    // 4. Optionally ensure external links open safely in a new tab (e.g. homepage bio).
+    if (externalLinksNewTab) {
+      const externalLinks = container.querySelectorAll<HTMLAnchorElement>(
+        '.post-prose a[href^="http://"], .post-prose a[href^="https://"]',
+      );
+      for (const link of externalLinks) {
+        if (!link.getAttribute("target")) {
+          link.target = "_blank";
+        }
+        const relTokens = new Set((link.getAttribute("rel") ?? "").split(/\s+/).filter(Boolean));
+        relTokens.add("noopener");
+        relTokens.add("noreferrer");
+        link.rel = Array.from(relTokens).join(" ");
+      }
+    }
+
     const openImageLightbox = (img: HTMLImageElement) => {
       const src = img.currentSrc || img.src;
       if (!src) return;
@@ -258,7 +276,7 @@ export function PostContentEnhancer({
       }
       activeTimers.clear();
     };
-  }, [copyCodeLabel, copiedLabel, copyLinkLabel, revision]);
+  }, [copyCodeLabel, copiedLabel, copyLinkLabel, externalLinksNewTab, revision]);
 
   // Lightbox Esc close, scroll lock (with Lenis sync), and focus management.
   useEffect(() => {

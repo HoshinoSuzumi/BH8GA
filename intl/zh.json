@@ -41,7 +41,8 @@
         "posts": "文章管理",
         "atmosphere": "天气氛围",
         "home": "返回前台",
-        "projects": "作品集管理"
+        "projects": "作品集管理",
+        "bio": "个人简介"
       }
     },
     "command": {
@@ -106,6 +107,10 @@
       "projects": {
         "title": "作品集管理",
         "description": "管理首页作品、图标、排序与展示状态"
+      },
+      "bio": {
+        "title": "个人简介",
+        "description": "使用博客同源编辑器配置首页中英双语个人简介"
       },
       "atmosphere": {
         "title": "天气氛围",
@@ -323,6 +328,45 @@
           "steady": "细雨",
           "downpour": "骤雨"
         }
+      }
+    },
+    "bio": {
+      "title": "首页个人简介",
+      "description": "管理首页展示的中英双语个人简介，与博客文章共用同一套 Markdown 编辑器、内联徽章与渲染管线。",
+      "view_home": "查看首页",
+      "save": "保存更改",
+      "reset": "恢复默认",
+      "unsaved": "有未保存更改",
+      "saving": "保存中…",
+      "saved": "已保存首页个人简介",
+      "saved_at": "已保存于 {time}",
+      "reset_done": "已恢复默认个人简介",
+      "unauthorized": "登录已失效，请重新登录。",
+      "too_long": "单个语言的简介内容不能超过 {max} 个字符。",
+      "error": "保存失败，请稍后重试。",
+      "locale_zh": "中文",
+      "locale_en": "English",
+      "locale_switcher": "选择简介语言",
+      "mode_switcher": "切换编辑模式",
+      "modes": {
+        "wysiwyg": "可视化",
+        "split": "分栏预览",
+        "preview": "首页预览",
+        "source": "Markdown"
+      },
+      "editor_placeholder": "撰写首页个人简介，输入 / 插入列表、公式或 :gh / :badge 内联徽章…",
+      "source_placeholder": "直接编辑首页个人简介的原始 Markdown（支持 GFM、链接、行内代码、:gh / :gh-repo / :badge 徽章）…",
+      "preview_label": "首页实时预览",
+      "empty_fallback_hint": "当前语言内容为空，保存后前台将自动回退至内置默认简介。",
+      "char_count": "{count} / {max} 字符",
+      "word_count": "{count} 词/字",
+      "shortcut_save": "保存",
+      "shortcut_link": "插入链接",
+      "reset_dialog": {
+        "title": "恢复默认个人简介？",
+        "body": "这将把中文与英文首页个人简介重置为站点内置默认文案，并立即同步至前台首页。",
+        "cancel": "取消",
+        "confirm": "确认恢复"
       }
     }
   },

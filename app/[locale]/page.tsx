@@ -6,7 +6,10 @@ import { ProjectIcon } from "@/components/ProjectIcon";
 import TablerArrowRight from "@/components/Icons/TablerArrowRight";
 import TablerArrowUpRight from "@/components/Icons/TablerArrowUpRight";
 import { getPublishedPosts } from "@/app/actions/posts";
+import { resolveHomeBioMarkdown } from "@/lib/bio";
+import { getStoredHomeBio } from "@/lib/bio-store";
 import { estimateReadingTime } from "@/lib/estimateReadingTime";
+import { renderPostMarkdown } from "@/lib/md2html";
 import { Link } from "@/navigation";
 import styles from "./Home.module.scss";
 import Main, { type RecentPost } from "./Main";
@@ -77,12 +80,16 @@ export default async function Home({ params }: { params: Promise<{ locale: strin
   const { locale } = await params;
   setRequestLocale(locale);
 
-  const [allPosts, projects, t, tGallery] = await Promise.all([
+  const [allPosts, projects, storedBio, t, tGallery] = await Promise.all([
     getPublishedPosts(),
     visibleProjects(),
+    getStoredHomeBio(),
     getTranslations({ locale, namespace: "home" }),
     getTranslations({ locale, namespace: "gallery" }),
   ]);
+
+  const bioMarkdown = resolveHomeBioMarkdown(storedBio, locale);
+  const { html: bioHtml } = await renderPostMarkdown(bioMarkdown);
 
   const recentPosts: RecentPost[] = allPosts
     .slice(0, 5)
@@ -97,5 +104,7 @@ export default async function Home({ params }: { params: Promise<{ locale: strin
   const portfolio = renderPortfolio(projects, locale, t("works"), tGallery("viewAll"));
   const currentYear = dayjs().tz().year();
 
-  return <Main posts={recentPosts} portfolio={portfolio} currentYear={currentYear} />;
+  return (
+    <Main bioHtml={bioHtml} posts={recentPosts} portfolio={portfolio} currentYear={currentYear} />
+  );
 }

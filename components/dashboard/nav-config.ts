@@ -2,6 +2,7 @@ import type { ComponentType, SVGProps } from "react";
 import TablerLayoutDashboard from "@/components/Icons/TablerLayoutDashboard";
 import TablerArticle from "@/components/Icons/TablerArticle";
 import TablerBoxSeam from "@/components/Icons/TablerBoxSeam";
+import TablerId from "@/components/Icons/TablerId";
 import TablerMailFast from "@/components/Icons/TablerMailFast";
 import TablerCards from "@/components/Icons/TablerCards";
 import TablerArrowsExchange from "@/components/Icons/TablerArrowsExchange";
@@ -11,6 +12,7 @@ export type NavItemId =
   | "overview"
   | "posts"
   | "projects"
+  | "bio"
   | "send_card"
   | "card_designs"
   | "exchanges"
@@ -56,6 +58,23 @@ export const DASHBOARD_NAV_GROUPS: readonly DashboardNavGroup[] = [
         href: "/dashboard/projects",
         icon: TablerBoxSeam,
         keywords: ["projects", "portfolio", "works", "作品", "项目"],
+      },
+      {
+        id: "bio",
+        href: "/dashboard/bio",
+        icon: TablerId,
+        keywords: [
+          "bio",
+          "profile",
+          "intro",
+          "about",
+          "home",
+          "homepage",
+          "简介",
+          "个人简介",
+          "首页",
+          "关于",
+        ],
       },
     ],
   },

@@ -1,8 +1,8 @@
 "use client";
 
+import "@/components/blog/post-prose.scss";
 import { useLayoutEffect, useRef } from "react";
-import { useTranslations } from "next-intl";
-import TablerArrowUpRight from "@/components/Icons/TablerArrowUpRight";
+import { PostContentEnhancer } from "@/components/blog/PostContentEnhancer";
 import {
   consumeReturnToHome,
   getHeaderTitle,
@@ -18,8 +18,7 @@ const DOCK_CENTER_Y = 28; // Vertical center of ActionBar (h-14 = 56px)
 const MORPH_START_Y = 112; // Begin smooth scale transition as title enters upper zone
 const TARGET_FONT_PX = 15; // Exact font size of ActionBar docked title
 
-export default function HomeHero() {
-  const t = useTranslations("home");
+export default function HomeHero({ bioHtml }: { bioHtml: string }) {
   const slotRef = useRef<HTMLDivElement>(null);
   const titleRef = useRef<HTMLHeadingElement>(null);
   const currentScaleRef = useRef(1);
@@ -243,27 +242,12 @@ export default function HomeHero() {
         </h1>
       </div>
 
-      <div className={styles.bio}>
-        <p>{t("bio.p1")}</p>
-        <p>{t("bio.p2")}</p>
-        <p>{t("bio.p3")}</p>
-        <p>{t("bio.p4")}</p>
-        <p>
-          {t.rich("bio.p5", {
-            lens: (chunks) => (
-              <a
-                href="https://lens.bh8.ga/"
-                target="_blank"
-                rel="noopener noreferrer"
-                className={styles.inlineLink}
-              >
-                <span>{chunks}</span>
-                <TablerArrowUpRight aria-hidden="true" className={styles.inlineLinkArrow} />
-              </a>
-            ),
-          })}
-        </p>
-      </div>
+      <PostContentEnhancer externalLinksNewTab>
+        <div
+          className={`${styles.bio} post-prose home-bio-prose`}
+          dangerouslySetInnerHTML={{ __html: bioHtml }}
+        />
+      </PostContentEnhancer>
     </section>
   );
 }

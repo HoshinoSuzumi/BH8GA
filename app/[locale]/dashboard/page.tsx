@@ -8,6 +8,7 @@ import dayjs, { DEFAULT_TIME_ZONE } from "@/app/dayjs";
 import { DashboardPageHeader } from "@/components/dashboard/DashboardPageHeader";
 import TablerArticle from "@/components/Icons/TablerArticle";
 import TablerBoxSeam from "@/components/Icons/TablerBoxSeam";
+import TablerId from "@/components/Icons/TablerId";
 import TablerMailFast from "@/components/Icons/TablerMailFast";
 import TablerCards from "@/components/Icons/TablerCards";
 import TablerArrowsExchange from "@/components/Icons/TablerArrowsExchange";
@@ -67,6 +68,13 @@ export default async function Page() {
       description: t("projects.description"),
       badge: projectsRes ? String(projects.length) : undefined,
       icon: TablerBoxSeam,
+    },
+    {
+      href: "/dashboard/bio",
+      title: t("bio.title"),
+      description: t("bio.description"),
+      badge: "ZH · EN",
+      icon: TablerId,
     },
     {
       href: "/dashboard/send-card",

@@ -126,6 +126,10 @@ export type WysiwygEditorProps = {
   toolbarTopClass?: string;
   /** Container class overrides. */
   canvasClassName?: string;
+  /** Optional classes applied to the `.post-prose` container (defaults to blog spacing). */
+  proseClassName?: string;
+  /** Optional `lang` attribute applied to the prose container for locale-accurate typography. */
+  contentLang?: string;
 };
 
 function slugifyHeading(text: string): string {
@@ -211,6 +215,8 @@ export const WysiwygEditor = forwardRef<WysiwygEditorHandle, WysiwygEditorProps>
       headerSlot,
       toolbarTopClass = "top-0",
       canvasClassName = "mx-auto w-full max-w-[44rem] px-5 pt-10 pb-28 sm:px-6",
+      proseClassName = "mt-8 sm:mt-10",
+      contentLang,
     },
     ref,
   ) {
@@ -1065,7 +1071,7 @@ export const WysiwygEditor = forwardRef<WysiwygEditorHandle, WysiwygEditorProps>
         <div className={canvasClassName}>
           {headerSlot}
 
-          <div className="post-prose bh-wysiwyg-prose mt-8 sm:mt-10">
+          <div lang={contentLang} className={`post-prose bh-wysiwyg-prose ${proseClassName}`}>
             <EditorContent editor={editor} />
           </div>
         </div>

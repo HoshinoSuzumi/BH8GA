@@ -14,52 +14,5 @@
 }
 
 .bio {
-  @apply space-y-3.5 text-[15px] leading-[1.85];
-  color: var(--bh-ink-2);
-
-  p {
-    text-wrap: pretty;
-  }
-
-  p:lang(zh) {
-    text-align: justify;
-    text-justify: inter-ideograph;
-    line-break: strict;
-    hanging-punctuation: allow-end;
-  }
-}
-
-.inlineLink {
-  @apply mx-[1px] inline-flex items-baseline gap-[2px] font-medium underline underline-offset-4 transition-colors duration-150;
-  color: var(--bh-ink);
-  text-decoration-thickness: 1px;
-  text-decoration-color: color-mix(in srgb, var(--bh-ink) 45%, transparent);
-
-  &:hover {
-    color: var(--bh-item-hover);
-    text-decoration-color: var(--bh-item-hover);
-
-    .inlineLinkArrow {
-      opacity: 1;
-      transform: translate(1px, -1px);
-    }
-  }
-
-  &:focus-visible {
-    outline: 1.5px solid var(--bh-item-hover);
-    outline-offset: 2px;
-    border-radius: 2px;
-  }
-}
-
-.inlineLinkArrow {
-  @apply size-[13px] shrink-0 self-center opacity-75 transition-all duration-150;
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .inlineLink,
-  .inlineLinkArrow {
-    transition: none !important;
-    transform: none !important;
-  }
+  @apply min-w-0;
 }
