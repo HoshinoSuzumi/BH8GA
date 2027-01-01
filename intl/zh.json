@@ -20,7 +20,13 @@
   "dash": {
     "nav": {
       "title": "管理后台",
+      "studio": "STUDIO",
       "menu": "菜单",
+      "collapse_sidebar": "收起侧栏",
+      "expand_sidebar": "展开侧栏",
+      "new_post": "写文章",
+      "search_shortcut": "快速跳转…",
+      "open_command": "打开命令面板",
       "groups": {
         "overview": "概览",
         "cards": "卡片",
@@ -38,9 +44,49 @@
         "projects": "作品集管理"
       }
     },
+    "command": {
+      "placeholder": "跳转模块、新建文章或切换主题…",
+      "empty": "没有匹配的命令",
+      "groups": {
+        "quick": "快捷操作",
+        "dashboard": "管理模块",
+        "site": "前台页面"
+      },
+      "actions": {
+        "new_post": "新建博客文章",
+        "toggle_theme": "切换浅色 / 深色模式",
+        "site_home": "网站首页",
+        "site_posts": "前台博客列表",
+        "site_projects": "前台项目页",
+        "site_gallery": "前台 QSL 展柜"
+      },
+      "current": "当前",
+      "hint_navigate": "选择",
+      "hint_open": "执行",
+      "hint_close": "关闭"
+    },
     "overview": {
+      "eyebrow": "BH8GA · STUDIO",
       "page_title": "管理后台",
-      "subtitle": "选择要管理的功能模块",
+      "subtitle": "内容、QSL 卡片与站点氛围的统一工作台",
+      "new_post": "新建文章",
+      "visit_site": "访问前台",
+      "modules_heading": "功能模块",
+      "recent_posts": "近期更新",
+      "view_all_posts": "管理全部文章",
+      "stats": {
+        "posts": "文章",
+        "posts_meta": "{published} 篇已发布 · {draft} 篇草稿",
+        "projects": "作品集",
+        "projects_meta": "{visible} 个在首页展示",
+        "cards": "QSL 卡面",
+        "cards_meta": "{enabled} 张已启用",
+        "atmosphere": "天气氛围",
+        "atmosphere_clear": "晴朗 · 未开启特效",
+        "atmosphere_snow": "飘雪开启",
+        "atmosphere_rain": "细雨开启",
+        "atmosphere_both": "飘雪与细雨开启"
+      },
       "send_card": {
         "title": "发送卡片",
         "description": "向其他 HAM 发送 QSL 卡片"
@@ -67,10 +113,16 @@
       }
     },
     "send": {
-      "page_title": "发送卡片"
+      "page_title": "发送卡片",
+      "subtitle": "向通联成功的业余无线电台寄送实体或电子 QSL 卡片",
+      "empty_title": "寄卡工作台准备中",
+      "empty_description": "这里将用于选择卡面、填写通联信息并生成寄卡记录。现在你可以先在卡面管理中维护待寄出的卡面设计。",
+      "manage_designs": "前往卡面管理"
     },
     "cards": {
       "page_title": "卡面管理",
+      "subtitle": "上传、排序与维护 QSL 卡片设计",
+      "all": "全部",
       "enabled": "已启用",
       "disabled": "未启用",
       "paused": "监修中",
@@ -80,6 +132,8 @@
       "resume": "恢复",
       "edit": "编辑",
       "delete": "删除",
+      "delete_title": "删除卡面",
+      "delete_confirm": "确定要删除「{name}」吗？此操作无法撤销。",
       "status_filter": "状态筛选",
       "new_card_design": "新卡面",
       "total_count": "共 {count} 张卡面",
@@ -110,10 +164,19 @@
     },
     "exchange": {
       "page_title": "换卡记录",
-      "empty": "暂无换卡记录"
+      "subtitle": "追踪已寄出与已收到的 QSL 换卡流水",
+      "empty": "暂无换卡记录",
+      "empty_title": "暂无换卡记录",
+      "empty_description": "当开始寄送或登记收到其他 HAM 的 QSL 卡片后，换卡记录会按时间顺序汇总在此处。",
+      "manage_designs": "查看卡面库"
     },
     "posts": {
       "page_title": "文章管理",
+      "subtitle": "撰写、排版、预览与管理博客文章",
+      "all": "全部",
+      "view_live": "前台查看",
+      "delete_title": "删除文章",
+      "delete_confirm_named": "确定要删除「{title}」吗？此操作无法撤销。",
       "new_post": "新建文章",
       "edit_post": "编辑文章",
       "title": "标题",
@@ -176,6 +239,7 @@
     "projects": {
       "title": "作品集管理",
       "description": "管理首页作品、图标、排序与展示状态",
+      "all": "全部",
       "create": "新建作品",
       "editTitle": "编辑作品",
       "name": "作品名称",
@@ -218,6 +282,7 @@
     "atmosphere": {
       "title": "天气氛围",
       "description": "动态配置前台页面的季节与天气背景效果，保存后全站立即生效。",
+      "unsaved": "有未保存的更改",
       "save": "保存配置",
       "reset": "恢复默认",
       "enabled": "已开启",

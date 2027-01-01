@@ -3,18 +3,9 @@
 import { useRef, useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
 import { DropIndicator, useDragAndDrop } from "react-aria-components";
-import {
-  AlertDialog,
-  Button,
-  Chip,
-  Dropdown,
-  Input,
-  Label,
-  ListBox,
-  Select,
-  Table,
-  TextField,
-} from "@heroui/react";
+import { AlertDialog, Button, Dropdown, Input, Label, Table, TextField } from "@heroui/react";
+import { DashboardPageHeader } from "@/components/dashboard/DashboardPageHeader";
+import { DashboardFilterTabs } from "@/components/dashboard/DashboardFilterTabs";
 import TablerPlus from "@/components/Icons/TablerPlus";
 import TablerSearch from "@/components/Icons/TablerSearch";
 import TablerGripVertical from "@/components/Icons/TablerGripVertical";
@@ -23,10 +14,14 @@ import TablerEdit from "@/components/Icons/TablerEdit";
 import TablerPlay from "@/components/Icons/TablerPlay";
 import TablerPause from "@/components/Icons/TablerPause";
 import TablerTrash from "@/components/Icons/TablerTrash";
+import TablerArrowUpRight from "@/components/Icons/TablerArrowUpRight";
+import TablerX from "@/components/Icons/TablerX";
 import { ProjectIcon } from "@/components/ProjectIcon";
 import { projectCopy, type Project } from "@/lib/projects";
 import type { changeProject } from "./actions";
 import Editor from "./Editor";
+
+type VisibilityFilter = "all" | "visible" | "hidden";
 
 type OrderInputProps = {
   value: number;
@@ -65,7 +60,7 @@ function OrderInput({ value, max, disabled, label, onCommit }: OrderInputProps) 
       aria-label={label}
       value={display}
       disabled={disabled}
-      className="h-8 w-12 px-1.5 py-0 text-center text-sm tabular-nums"
+      className="h-8 w-12 px-1.5 py-0 text-center font-mono text-xs tabular-nums"
       onChange={(e) => setText(e.currentTarget.value)}
       onFocus={(e) => e.currentTarget.select()}
       onBlur={commit}
@@ -90,24 +85,29 @@ export default function Manager({ projects, mutate }: Props) {
   const common = useTranslations("dash.cards");
   const locale = useLocale();
   const [query, setQuery] = useState("");
-  const [filters, setFilters] = useState<string[]>([]);
+  const [filter, setFilter] = useState<VisibilityFilter>("all");
   const [editing, setEditing] = useState<Project | null | undefined>();
   const [deleting, setDeleting] = useState<Project | null>(null);
   const [draft, setDraft] = useState<{ base: Project[]; items: Project[] } | null>(null);
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState("");
   const [error, setError] = useState("");
+
   const ordered = draft && draft.base === projects ? draft.items : projects;
   const positionById = new Map(ordered.map((project, index) => [project.id, index + 1]));
-  const isFiltered = Boolean(query.trim()) || filters.length > 0;
+  const visibleCount = ordered.filter((p) => !p.hidden).length;
+  const hiddenCount = ordered.length - visibleCount;
+
+  const isFiltered = Boolean(query.trim()) || filter !== "all";
   const canDrag = !busy && !isFiltered && ordered.length > 1;
   const items = ordered.filter((p) => {
-    const matches = !filters.length || filters.includes(p.hidden ? "hidden" : "visible");
+    const matches = filter === "all" || (filter === "hidden" ? p.hidden : !p.hidden);
     const text = [p.href, ...Object.values(p.translations).flatMap((c) => [c.name, c.desc])].join(
       " ",
     );
     return matches && text.toLocaleLowerCase().includes(query.trim().toLocaleLowerCase());
   });
+
   async function saveOrder(next: Project[]) {
     setDraft({ base: projects, items: next });
     setBusy(true);
@@ -131,6 +131,7 @@ export default function Manager({ projects, mutate }: Props) {
       setBusy(false);
     }
   }
+
   async function moveTo(project: Project, targetPos: number) {
     const clamped = Math.min(Math.max(targetPos, 1), ordered.length);
     const rest = ordered.filter((p) => p.id !== project.id);
@@ -161,6 +162,7 @@ export default function Manager({ projects, mutate }: Props) {
       setBusy(false);
     }
   }
+
   const { dragAndDropHooks } = useDragAndDrop({
     isDisabled: !canDrag,
     pointerDragSource: "handle",
@@ -180,7 +182,7 @@ export default function Manager({ projects, mutate }: Props) {
               <div className="relative h-0">
                 <div
                   aria-hidden="true"
-                  className={`pointer-events-none absolute inset-x-0 z-10 h-0.5 bg-accent ${
+                  className={`pointer-events-none absolute inset-x-0 z-10 h-0.5 bg-[var(--bh-ink)] ${
                     isAfter ? "bottom-0 translate-y-1/2" : "top-0 -translate-y-1/2"
                   }`}
                 />
@@ -210,11 +212,13 @@ export default function Manager({ projects, mutate }: Props) {
       void saveOrder(next);
     },
   });
+
   function open(project: Project | null) {
     setError("");
     setMessage("");
     setEditing(project);
   }
+
   async function action(project: Project, operation: string) {
     if (operation === "edit") {
       open(project);
@@ -245,57 +249,64 @@ export default function Manager({ projects, mutate }: Props) {
       setBusy(false);
     }
   }
+
   return (
     <div className="font-sans">
-      <h1 className="mb-4 text-2xl font-semibold">{t("title")}</h1>
-      <div className="mb-4 flex items-end justify-between gap-3">
+      <DashboardPageHeader
+        title={t("title")}
+        description={t("description")}
+        count={ordered.length}
+        actions={
+          <Button isDisabled={busy} onPress={() => open(null)}>
+            <TablerPlus className="size-[16px]" />
+            {t("create")}
+          </Button>
+        }
+      />
+
+      <div className="mb-4 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <TextField
-          className="w-full min-w-0 sm:max-w-[44%]"
+          className="w-full min-w-0 sm:max-w-[320px]"
           name="search"
           value={query}
           onChange={setQuery}
         >
           <Label className="sr-only">{t("search")}</Label>
           <span className="relative block">
-            <Input className="pl-9" placeholder={t("search")} />
-            <TablerSearch className="pointer-events-none absolute top-1/2 left-3 -translate-y-1/2 text-xl text-muted" />
+            <Input className="pr-8 pl-9" placeholder={t("search")} />
+            <TablerSearch className="pointer-events-none absolute top-1/2 left-3 size-[16px] -translate-y-1/2 text-[var(--bh-muted)]" />
+            {query && (
+              <button
+                type="button"
+                aria-label={common("close")}
+                onClick={() => setQuery("")}
+                className="absolute top-1/2 right-2.5 inline-flex size-5 -translate-y-1/2 cursor-pointer items-center justify-center rounded text-[var(--bh-muted)] hover:text-[var(--bh-ink)]"
+              >
+                <TablerX aria-hidden="true" className="size-[13px]" />
+              </button>
+            )}
           </span>
         </TextField>
-        <div className="flex gap-3">
-          <Select
-            aria-label={common("status_filter")}
-            className="hidden w-[168px] sm:inline-flex"
-            placeholder={common("status_filter")}
-            selectionMode="multiple"
-            value={filters}
-            onChange={(v) => setFilters((v as string[] | null) ?? [])}
-          >
-            <Select.Trigger>
-              <Select.Value />
-              <Select.Indicator />
-            </Select.Trigger>
-            <Select.Popover>
-              <ListBox selectionMode="multiple">
-                {(["visible", "hidden"] as const).map((key) => (
-                  <ListBox.Item key={key} id={key} textValue={t(key)}>
-                    {t(key)}
-                    <ListBox.ItemIndicator />
-                  </ListBox.Item>
-                ))}
-              </ListBox>
-            </Select.Popover>
-          </Select>
-          <Button isDisabled={busy} onPress={() => open(null)}>
-            <TablerPlus className="text-xl" />
-            {t("create")}
-          </Button>
-        </div>
+
+        <DashboardFilterTabs
+          ariaLabel={common("status_filter")}
+          layoutId="projects-visibility-filter"
+          value={filter}
+          onChange={setFilter}
+          options={[
+            { id: "all", label: t("all"), count: ordered.length },
+            { id: "visible", label: t("visible"), count: visibleCount },
+            { id: "hidden", label: t("hidden"), count: hiddenCount },
+          ]}
+        />
       </div>
+
       {error && !deleting && (
         <p role="alert" className="mb-4 text-sm text-danger">
           {error}
         </p>
       )}
+
       <Table>
         <Table.ScrollContainer>
           <Table.Content aria-label={t("title")} dragAndDropHooks={dragAndDropHooks}>
@@ -308,7 +319,7 @@ export default function Manager({ projects, mutate }: Props) {
             </Table.Header>
             <Table.Body
               renderEmptyState={() => (
-                <div className="flex h-32 items-center justify-center text-muted">
+                <div className="flex h-36 items-center justify-center text-sm text-[var(--bh-muted)]">
                   {t(projects.length ? "noResults" : "empty")}
                 </div>
               )}
@@ -331,8 +342,8 @@ export default function Manager({ projects, mutate }: Props) {
                           variant="ghost"
                           className={
                             canDrag
-                              ? "size-7 min-w-0 cursor-grab text-muted hover:text-foreground active:cursor-grabbing"
-                              : "size-7 min-w-0 cursor-not-allowed text-muted/40"
+                              ? "size-7 min-w-0 cursor-grab text-[var(--bh-muted)] hover:text-[var(--bh-ink)] active:cursor-grabbing"
+                              : "size-7 min-w-0 cursor-not-allowed text-[var(--bh-muted)]/40"
                           }
                         >
                           <TablerGripVertical className="text-lg" />
@@ -348,12 +359,14 @@ export default function Manager({ projects, mutate }: Props) {
                     </Table.Cell>
                     <Table.Cell>
                       <div className="flex items-center gap-3">
-                        <div className="size-10 shrink-0">
+                        <div className="flex size-9 shrink-0 items-center justify-center overflow-hidden rounded-lg border border-[var(--bh-line)] bg-[var(--bh-subtle)] p-1">
                           <ProjectIcon icon={project.icon} thumbhash={project.thumbhash} />
                         </div>
                         <div className="min-w-0 max-w-[38vw] whitespace-normal wrap-anywhere">
-                          <div className="font-medium">{copy.name}</div>
-                          <div className="hidden text-xs text-muted sm:line-clamp-2">
+                          <div className="text-[14px] font-medium text-[var(--bh-ink)]">
+                            {copy.name}
+                          </div>
+                          <div className="hidden text-xs text-[var(--bh-muted)] sm:line-clamp-2">
                             {copy.desc}
                           </div>
                         </div>
@@ -361,18 +374,28 @@ export default function Manager({ projects, mutate }: Props) {
                     </Table.Cell>
                     <Table.Cell className="hidden md:table-cell">
                       <a
-                        className="block max-w-[22vw] truncate text-sm text-muted hover:underline"
+                        className="group inline-flex max-w-[22vw] items-center gap-1 text-xs text-[var(--bh-muted)] transition-colors hover:text-[var(--bh-item-hover)]"
                         href={project.href}
                         target="_blank"
                         rel="noreferrer"
                       >
-                        {project.href} ↗
+                        <span className="truncate font-mono">{project.href}</span>
+                        <TablerArrowUpRight
+                          aria-hidden="true"
+                          className="size-[12.5px] shrink-0 transition-transform duration-150 group-hover:translate-x-[1.5px] group-hover:-translate-y-[1.5px]"
+                        />
                       </a>
                     </Table.Cell>
                     <Table.Cell>
-                      <Chip size="sm" variant="soft" color={project.hidden ? "default" : "success"}>
+                      <span className="inline-flex items-center gap-1.5 rounded-full border border-[var(--bh-line)] bg-[var(--bh-subtle)] px-2.5 py-0.5 text-xs font-medium text-[var(--bh-ink-2)]">
+                        <span
+                          aria-hidden="true"
+                          className={`size-1.5 rounded-full ${
+                            project.hidden ? "bg-[var(--bh-line-strong)]" : "bg-[var(--bh-rx)]"
+                          }`}
+                        />
                         {t(project.hidden ? "hidden" : "visible")}
-                      </Chip>
+                      </span>
                     </Table.Cell>
                     <Table.Cell>
                       <div className="flex justify-end">
@@ -384,7 +407,7 @@ export default function Manager({ projects, mutate }: Props) {
                             variant="ghost"
                             isDisabled={busy}
                           >
-                            <TablerDotsVertical className="text-xl text-muted" />
+                            <TablerDotsVertical className="text-lg text-[var(--bh-muted)]" />
                           </Button>
                           <Dropdown.Popover className="min-w-[180px]">
                             <Dropdown.Menu
@@ -417,9 +440,11 @@ export default function Manager({ projects, mutate }: Props) {
           </Table.Content>
         </Table.ScrollContainer>
       </Table>
-      <p role="status" className="mt-3 text-sm text-muted">
+
+      <p role="status" className="mt-3 text-xs text-[var(--bh-muted)]">
         {busy ? t("working") : message || (isFiltered ? t("dragDisabled") : "")}
       </p>
+
       {editing !== undefined && (
         <Editor
           project={editing}
@@ -432,11 +457,12 @@ export default function Manager({ projects, mutate }: Props) {
               setDraft(null);
               setMessage(t("success"));
               setQuery("");
-              setFilters([]);
+              setFilter("all");
             }
           }}
         />
       )}
+
       {deleting && (
         <AlertDialog>
           <AlertDialog.Backdrop
@@ -454,9 +480,11 @@ export default function Manager({ projects, mutate }: Props) {
                   <AlertDialog.Heading>{t("delete")}</AlertDialog.Heading>
                 </AlertDialog.Header>
                 <AlertDialog.Body>
-                  {t("confirm", { name: projectCopy(deleting, locale).name })}
+                  <p className="text-sm text-[var(--bh-ink-2)]">
+                    {t("confirm", { name: projectCopy(deleting, locale).name })}
+                  </p>
                   {error && (
-                    <p role="alert" className="text-danger">
+                    <p role="alert" className="mt-2 text-sm text-danger">
                       {error}
                     </p>
                   )}

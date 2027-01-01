@@ -10,5 +10,11 @@ export default async function DashboardLayout({ children }: { children: ReactNod
     redirect("/");
   }
 
-  return <DashboardShell>{children}</DashboardShell>;
+  const user = {
+    name: session.user?.name ?? null,
+    email: session.user?.email ?? null,
+    image: session.user?.image ?? null,
+  };
+
+  return <DashboardShell user={user}>{children}</DashboardShell>;
 }

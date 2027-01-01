@@ -1,0 +1,222 @@
+@reference "../../app/[locale]/globals.css";
+
+/* Hide narrow public ActionBar cleanly on dashboard routes from first SSR paint */
+html:has([data-dashboard-shell]) .action-bar {
+  display: none;
+}
+
+/* Harmonize HeroUI v3 tokens onto the frontend monochrome ink-on-paper palette
+   (scoped to html:has([data-dashboard-shell]) so body-portaled Modal/Popover/Dropdown/Drawer inherit too) */
+html:has([data-dashboard-shell]) {
+  --accent: var(--bh-signal);
+  --accent-foreground: var(--bh-bg);
+  --accent-hover: color-mix(in srgb, var(--bh-signal) 86%, var(--bh-bg));
+  --accent-soft: var(--bh-signal-soft);
+  --accent-soft-foreground: var(--bh-ink);
+  --accent-soft-hover: color-mix(in srgb, var(--bh-signal) 11%, transparent);
+
+  --background: var(--bh-bg);
+  --foreground: var(--bh-ink);
+  --surface: var(--bh-surface);
+  --surface-foreground: var(--bh-ink);
+  --surface-secondary: var(--bh-subtle);
+  --surface-secondary-foreground: var(--bh-ink);
+  --surface-tertiary: color-mix(in srgb, var(--bh-subtle) 88%, var(--bh-ink) 4%);
+  --surface-tertiary-foreground: var(--bh-ink);
+  --surface-hover: color-mix(in srgb, var(--bh-surface) 94%, var(--bh-ink) 6%);
+
+  --overlay: var(--bh-surface);
+  --overlay-foreground: var(--bh-ink);
+
+  --default: var(--bh-subtle);
+  --default-foreground: var(--bh-ink);
+  --default-hover: color-mix(in srgb, var(--bh-subtle) 92%, var(--bh-ink) 8%);
+  --default-soft: color-mix(in srgb, var(--bh-subtle) 70%, transparent);
+  --default-soft-foreground: var(--bh-ink-2);
+
+  --field-background: var(--bh-bg);
+  --field-foreground: var(--bh-ink);
+  --field-placeholder: var(--bh-muted);
+  --field-border: var(--bh-line);
+  --field-border-width: 1px;
+  --field-border-hover: var(--bh-line-strong);
+  --field-border-focus: var(--bh-ink);
+  --field-hover: color-mix(in srgb, var(--bh-bg) 97%, var(--bh-ink) 3%);
+  --field-focus: var(--bh-bg);
+  --field-radius: 0.5rem;
+  --radius: 0.5rem;
+
+  --segment: var(--bh-surface);
+  --segment-foreground: var(--bh-ink);
+
+  --border: var(--bh-line);
+  --separator: var(--bh-line);
+  --separator-secondary: var(--bh-line);
+  --separator-tertiary: var(--bh-line);
+  --muted: var(--bh-muted);
+  --focus: var(--bh-ink);
+  --link: var(--bh-ink);
+
+  --surface-shadow: 0 0 0 1px var(--bh-line);
+  --field-shadow: none;
+  --overlay-shadow: 0 0 0 1px var(--bh-line), 0 12px 32px -10px rgba(0, 0, 0, 0.12);
+}
+
+html.dark:has([data-dashboard-shell]) {
+  --overlay-shadow: 0 0 0 1px var(--bh-line), 0 18px 44px -10px rgba(0, 0, 0, 0.56);
+}
+
+/* Architectural editorial refinements inside dashboard surfaces */
+[data-dashboard-shell] {
+  --dash-ease: cubic-bezier(0.22, 1, 0.36, 1);
+
+  .card {
+    border-radius: 0.75rem;
+  }
+
+  .table-root--primary {
+    border-radius: 0.75rem;
+    border: 1px solid var(--bh-line);
+    background-color: var(--bh-surface);
+    padding: 0;
+  }
+
+  .table-root--primary .table__header {
+    background-color: var(--bh-subtle);
+    border-bottom: 1px solid var(--bh-line);
+  }
+
+  .table-root--primary .table__column {
+    color: var(--bh-muted);
+    font-size: 0.75rem;
+    font-weight: 500;
+    letter-spacing: 0.02em;
+  }
+
+  .table-root--primary .table__body {
+    box-shadow: none;
+    border-radius: 0;
+  }
+
+  .table-root--primary .table__row {
+    transition: background-color 140ms ease;
+
+    &:hover .table__cell,
+    &[data-hovered="true"] .table__cell {
+      background-color: color-mix(in srgb, var(--bh-subtle) 65%, transparent);
+    }
+  }
+
+  .table-root--primary .table__footer {
+    border-top: 1px solid var(--bh-line);
+    background-color: color-mix(in srgb, var(--bh-subtle) 45%, var(--bh-surface));
+    padding: 0.75rem 1rem;
+  }
+}
+
+/* Sticky translucent editorial topbar matching frontend ActionBar */
+.dash-topbar {
+  background-color: color-mix(in srgb, var(--bh-bg) 88%, transparent);
+  backdrop-filter: blur(10px);
+}
+
+/* Subtle hairline hover sweep card inspired by frontend Projects.module.scss */
+.dash-module-card {
+  position: relative;
+  overflow: hidden;
+  border: 1px solid var(--bh-line);
+  border-radius: 0.75rem;
+  background-color: var(--bh-surface);
+  transition:
+    border-color 200ms ease,
+    background-color 200ms ease;
+
+  &::before {
+    content: "";
+    position: absolute;
+    top: 0;
+    right: 0;
+    left: 0;
+    height: 1.5px;
+    background-color: var(--bh-item-hover);
+    opacity: 0.65;
+    transform: scaleX(0);
+    transform-origin: left center;
+    transition: transform 320ms cubic-bezier(0.22, 1, 0.36, 1);
+  }
+
+  &:hover,
+  &:focus-visible {
+    border-color: var(--bh-line-strong);
+
+    &::before {
+      transform: scaleX(1);
+    }
+
+    .dash-module-card__arrow {
+      color: var(--bh-item-hover);
+      transform: translate(2px, -2px);
+    }
+
+    .dash-module-card__icon {
+      color: var(--bh-item-hover);
+      border-color: var(--bh-line-strong);
+    }
+
+    .dash-module-card__title {
+      color: var(--bh-item-hover);
+    }
+  }
+
+  &:focus-visible {
+    outline: 1.5px solid var(--bh-item-hover);
+    outline-offset: 2px;
+  }
+}
+
+.dash-module-card__arrow {
+  transition:
+    transform 180ms cubic-bezier(0.22, 1, 0.36, 1),
+    color 160ms ease;
+}
+
+.dash-module-card__icon {
+  transition:
+    color 160ms ease,
+    border-color 160ms ease;
+}
+
+.dash-module-card__title {
+  transition: color 160ms ease;
+}
+
+/* Thin subtle scrollbar for dashboard sidebar and drawers */
+.dash-scroll {
+  scrollbar-width: thin;
+  scrollbar-color: var(--bh-scrollbar-thumb) transparent;
+
+  &::-webkit-scrollbar {
+    width: 6px;
+    height: 6px;
+  }
+
+  &::-webkit-scrollbar-track {
+    background: transparent;
+  }
+
+  &::-webkit-scrollbar-thumb {
+    background-color: var(--bh-scrollbar-thumb);
+    border-radius: 9999px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .dash-module-card,
+  .dash-module-card::before,
+  .dash-module-card__arrow,
+  .dash-module-card__icon,
+  .dash-module-card__title {
+    transition: none !important;
+    transform: none !important;
+  }
+}

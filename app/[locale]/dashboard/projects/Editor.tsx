@@ -175,7 +175,7 @@ export default function Editor({ project, order, maxOrder, mutate, close }: Prop
                   </Tabs>
                 </div>
                 {source === "library" && (
-                  <div className="grid grid-cols-4 justify-items-center gap-1 rounded-xl bg-default/40 p-2 min-[420px]:grid-cols-8">
+                  <div className="grid grid-cols-4 justify-items-center gap-1 rounded-xl border border-[var(--bh-line)] bg-[var(--bh-subtle)] p-2 min-[420px]:grid-cols-8">
                     {library.map((key) => (
                       <Button
                         key={key}
@@ -185,7 +185,7 @@ export default function Editor({ project, order, maxOrder, mutate, close }: Prop
                         isDisabled={busy}
                         isIconOnly
                         variant="ghost"
-                        className={`size-9 min-w-0 rounded-lg p-1.5 sm:size-10 ${glyph === key ? "bg-accent/10 text-accent ring-1 ring-inset ring-accent/50" : "text-muted hover:text-foreground"}`}
+                        className={`size-9 min-w-0 rounded-lg p-1.5 sm:size-10 ${glyph === key ? "bg-[var(--bh-surface)] text-[var(--bh-ink)] ring-1 ring-inset ring-[var(--bh-ink)]" : "text-[var(--bh-muted)] hover:text-[var(--bh-ink)]"}`}
                         onPress={() => setGlyph(key)}
                       >
                         <ProjectIcon icon={key} />

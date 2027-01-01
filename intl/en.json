@@ -25,7 +25,13 @@
   "dash": {
     "nav": {
       "title": "Dashboard",
+      "studio": "STUDIO",
       "menu": "Menu",
+      "collapse_sidebar": "Collapse sidebar",
+      "expand_sidebar": "Expand sidebar",
+      "new_post": "New Post",
+      "search_shortcut": "Quick jump…",
+      "open_command": "Open command palette",
       "groups": {
         "overview": "Overview",
         "cards": "Cards",
@@ -43,9 +49,49 @@
         "projects": "Portfolio"
       }
     },
+    "command": {
+      "placeholder": "Jump to a module, write a post, or toggle theme…",
+      "empty": "No matching commands",
+      "groups": {
+        "quick": "Quick Actions",
+        "dashboard": "Dashboard",
+        "site": "Public Site"
+      },
+      "actions": {
+        "new_post": "New Blog Post",
+        "toggle_theme": "Toggle Light / Dark Theme",
+        "site_home": "Site Home",
+        "site_posts": "Public Blog",
+        "site_projects": "Public Projects",
+        "site_gallery": "Public QSL Gallery"
+      },
+      "current": "Current",
+      "hint_navigate": "Navigate",
+      "hint_open": "Open",
+      "hint_close": "Close"
+    },
     "overview": {
+      "eyebrow": "BH8GA · STUDIO",
       "page_title": "Dashboard",
-      "subtitle": "Choose a module to manage",
+      "subtitle": "Unified workspace for writing, QSL cards, portfolio, and site atmosphere",
+      "new_post": "New Post",
+      "visit_site": "Visit Site",
+      "modules_heading": "Modules",
+      "recent_posts": "Recent Writing",
+      "view_all_posts": "All posts",
+      "stats": {
+        "posts": "Posts",
+        "posts_meta": "{published} published · {draft} draft",
+        "projects": "Portfolio",
+        "projects_meta": "{visible} visible on home",
+        "cards": "QSL Cards",
+        "cards_meta": "{enabled} enabled",
+        "atmosphere": "Atmosphere",
+        "atmosphere_clear": "Clear · No active effects",
+        "atmosphere_snow": "Snowfall active",
+        "atmosphere_rain": "Rain active",
+        "atmosphere_both": "Snowfall & Rain active"
+      },
       "send_card": {
         "title": "Send Card",
         "description": "Send QSL cards to other HAMs"
@@ -72,10 +118,16 @@
       }
     },
     "send": {
-      "page_title": "Send QSL Card"
+      "page_title": "Send QSL Card",
+      "subtitle": "Issue physical or digital QSL cards to confirmed amateur radio contacts",
+      "empty_title": "Card dispatch workspace",
+      "empty_description": "Select card designs, fill QSO details, and log outgoing cards here. In the meantime, you can curate your designs in Card Designs.",
+      "manage_designs": "Manage Card Designs"
     },
     "cards": {
       "page_title": "Card Designs",
+      "subtitle": "Upload, organize and maintain your QSL card designs",
+      "all": "All",
       "enabled": "Enabled",
       "disabled": "Disabled",
       "paused": "Paused",
@@ -85,6 +137,8 @@
       "resume": "Resume",
       "edit": "Edit",
       "delete": "Delete",
+      "delete_title": "Delete card design",
+      "delete_confirm": "Delete “{name}”? This action cannot be undone.",
       "status_filter": "Status",
       "new_card_design": "New Card Design",
       "total_count": "Total {count} card designs",
@@ -115,10 +169,19 @@
     },
     "exchange": {
       "page_title": "Exchanges",
-      "empty": "No exchange records yet"
+      "subtitle": "Track outgoing and received QSL card exchanges",
+      "empty": "No exchange records yet",
+      "empty_title": "No exchange records yet",
+      "empty_description": "Once outgoing or incoming QSL cards are recorded, your exchange history will appear here.",
+      "manage_designs": "View Card Designs"
     },
     "posts": {
       "page_title": "Posts",
+      "subtitle": "Write, edit, preview and publish your blog posts",
+      "all": "All",
+      "view_live": "View live",
+      "delete_title": "Delete post",
+      "delete_confirm_named": "Delete “{title}”? This action cannot be undone.",
       "new_post": "New Post",
       "edit_post": "Edit Post",
       "title": "Title",
@@ -181,6 +244,7 @@
     "projects": {
       "title": "Portfolio",
       "description": "Manage homepage projects, icons, order and visibility",
+      "all": "All",
       "create": "New project",
       "editTitle": "Edit project",
       "name": "Project name",
@@ -223,6 +287,7 @@
     "atmosphere": {
       "title": "Atmosphere",
       "description": "Dynamically configure seasonal and weather backdrop effects across the public site.",
+      "unsaved": "Unsaved changes",
       "save": "Save changes",
       "reset": "Reset defaults",
       "enabled": "Active",

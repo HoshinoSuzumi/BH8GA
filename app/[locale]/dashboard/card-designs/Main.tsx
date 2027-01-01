@@ -6,8 +6,8 @@ import type { ChangeEvent, FormEvent, Key, ReactNode } from "react";
 import { useCallback, useMemo, useRef, useState } from "react";
 import type { SortDescriptor } from "@heroui/react";
 import {
+  AlertDialog,
   Button,
-  Chip,
   Dropdown,
   Input,
   Label,
@@ -21,6 +21,8 @@ import {
   useOverlayState,
 } from "@heroui/react";
 import { upload } from "@vercel/blob/client";
+import { DashboardPageHeader } from "@/components/dashboard/DashboardPageHeader";
+import { DashboardFilterTabs } from "@/components/dashboard/DashboardFilterTabs";
 import TablerPlus from "@/components/Icons/TablerPlus";
 import TablerSearch from "@/components/Icons/TablerSearch";
 import TablerUpload from "@/components/Icons/TablerUpload";
@@ -35,12 +37,14 @@ import TablerPause from "@/components/Icons/TablerPause";
 import TablerReload from "@/components/Icons/TablerReload";
 import TablerEdit from "@/components/Icons/TablerEdit";
 import TablerTrash from "@/components/Icons/TablerTrash";
+import TablerX from "@/components/Icons/TablerX";
 import { uuidv4 } from "@uniiem/uuid";
 import TablerPlayerStop from "@/components/Icons/TablerPlayerStop";
 import { useTranslations } from "next-intl";
 
+type StatusFilter = "all" | "enabled" | "paused" | "disabled";
 type ColumnKey = keyof CardDesign | "actions";
-type Column = { key: ColumnKey; title: string; sortable?: boolean };
+type Column = { key: ColumnKey; title: string; sortable?: boolean; className?: string };
 
 export default function Main() {
   const t = useTranslations("dash.cards");
@@ -55,15 +59,16 @@ export default function Main() {
   const [query, setQuery] = useState("");
   const [page, setPage] = useState(1);
   const [rowsPerPage, setRowsPerPage] = useState(10);
-  const [statusFilter, setStatusFilter] = useState<string[]>([]);
+  const [statusFilter, setStatusFilter] = useState<StatusFilter>("all");
   const [sortDescriptor, setSortDescriptor] = useState<SortDescriptor>({
     column: "no",
     direction: "ascending",
   });
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [deleting, setDeleting] = useState<CardDesignWithImageUrl | null>(null);
+  const [isDeleting, setIsDeleting] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  const statusOptions = ["disabled", "enabled", "paused"];
   const {
     data,
     isLoading,
@@ -75,14 +80,29 @@ export default function Main() {
     return response.json();
   });
 
+  const counts = useMemo(() => {
+    const list = data ?? [];
+    return {
+      all: list.length,
+      enabled: list.filter((c) => c.status === "enabled").length,
+      paused: list.filter((c) => c.status === "paused").length,
+      disabled: list.filter((c) => c.status === "disabled").length,
+    };
+  }, [data]);
+
   const columns = useMemo<Column[]>(
     () => [
       { key: "image", title: "" },
       { key: "no", title: "No.", sortable: true },
       { key: "name", title: t("title"), sortable: true },
       { key: "status", title: t("status"), sortable: true },
-      { key: "create_at", title: t("created_at"), sortable: true },
-      { key: "actions", title: t("actions") },
+      {
+        key: "create_at",
+        title: t("created_at"),
+        sortable: true,
+        className: "hidden lg:table-cell",
+      },
+      { key: "actions", title: t("actions"), className: "text-right" },
     ],
     [t],
   );
@@ -90,7 +110,7 @@ export default function Main() {
   const filteredItems = useMemo(() => {
     const normalizedQuery = query.trim().toLocaleLowerCase();
     return (data || []).filter((card) => {
-      const matchesStatus = statusFilter.length === 0 || statusFilter.includes(String(card.status));
+      const matchesStatus = statusFilter === "all" || String(card.status) === statusFilter;
       const matchesQuery =
         !normalizedQuery ||
         `${card.name} ${card.description} ${card.no}`.toLocaleLowerCase().includes(normalizedQuery);
@@ -166,6 +186,20 @@ export default function Main() {
     [mutate],
   );
 
+  const confirmDelete = async () => {
+    if (!deleting || isDeleting) return;
+    setError(null);
+    setIsDeleting(true);
+    try {
+      await onDelete(deleting.id);
+      setDeleting(null);
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : t("request_failed"));
+    } finally {
+      setIsDeleting(false);
+    }
+  };
+
   const onAction = useCallback(
     async (key: Key, item: CardDesignWithImageUrl) => {
       const action = String(key);
@@ -176,7 +210,7 @@ export default function Main() {
         } else if (action === "disable") {
           await onChangeCardStatus(item.id, "disabled");
         } else if (action === "delete") {
-          await onDelete(item.id);
+          setDeleting(item);
         } else if (action === "edit") {
           setFormData({
             id: item.id,
@@ -195,7 +229,7 @@ export default function Main() {
         setError(cause instanceof Error ? cause.message : t("request_failed"));
       }
     },
-    [modal, onChangeCardStatus, onDelete, t, updateImagePreview],
+    [modal, onChangeCardStatus, t, updateImagePreview],
   );
 
   const onSubmit = async (event: FormEvent<HTMLFormElement>) => {
@@ -266,36 +300,55 @@ export default function Main() {
     switch (columnKey) {
       case "image":
         return item.image_url ? (
-          <ThumbImage
-            thumbhash={item.thumbhash}
-            alt={item.name || ""}
-            className="h-20 w-32 rounded-lg"
-            height={80}
-            src={item.image_url}
-            unoptimized
-            width={128}
-          />
+          <div className="relative h-16 w-28 overflow-hidden rounded-md border border-[var(--bh-line)] bg-[var(--bh-subtle)]">
+            <ThumbImage
+              thumbhash={item.thumbhash}
+              alt={item.name || ""}
+              className="object-cover"
+              fill
+              sizes="112px"
+              src={item.image_url}
+              unoptimized
+            />
+          </div>
         ) : (
-          <span className="text-xs text-muted">{t("no_image")}</span>
+          <span className="text-xs text-[var(--bh-muted)]">{t("no_image")}</span>
+        );
+      case "no":
+        return (
+          <span className="font-mono text-xs tabular-nums text-[var(--bh-muted)]">
+            #{String(item.no || 0).padStart(3, "0")}
+          </span>
         );
       case "name":
         return (
-          <div className="flex max-w-28 flex-col md:max-w-none">
-            <p className="text-sm font-semibold capitalize">{item.name}</p>
-            <p className="truncate text-xs capitalize text-muted">{item.description}</p>
+          <div className="flex max-w-48 flex-col gap-0.5 md:max-w-xs">
+            <p className="truncate text-[14px] font-medium text-[var(--bh-ink)]">{item.name}</p>
+            {item.description && (
+              <p className="truncate text-xs text-[var(--bh-muted)]">{item.description}</p>
+            )}
           </div>
         );
       case "status": {
-        const color =
-          item.status === "enabled" ? "success" : item.status === "paused" ? "warning" : "default";
+        const dotColor =
+          item.status === "enabled"
+            ? "bg-[var(--bh-rx)]"
+            : item.status === "paused"
+              ? "bg-warning"
+              : "bg-[var(--bh-line-strong)]";
         return (
-          <Chip color={color} size="sm" variant="soft">
-            <Chip.Label>{statusLabel(item.status)}</Chip.Label>
-          </Chip>
+          <span className="inline-flex items-center gap-1.5 rounded-full border border-[var(--bh-line)] bg-[var(--bh-subtle)] px-2.5 py-0.5 text-xs font-medium text-[var(--bh-ink-2)]">
+            <span aria-hidden="true" className={`size-1.5 rounded-full ${dotColor}`} />
+            {statusLabel(item.status)}
+          </span>
         );
       }
       case "create_at":
-        return dayjs(item.create_at).format("YYYY-MM-DD HH:mm:ss");
+        return (
+          <span className="text-xs tabular-nums text-[var(--bh-muted)]">
+            {dayjs(item.create_at).format("YYYY-MM-DD HH:mm")}
+          </span>
+        );
       case "actions": {
         const toggleLabel =
           item.status === "disabled"
@@ -318,7 +371,7 @@ export default function Main() {
                 size="sm"
                 variant="ghost"
               >
-                <TablerDotsVertical className="text-xl text-muted" />
+                <TablerDotsVertical className="text-lg text-[var(--bh-muted)]" />
               </Button>
               <Dropdown.Popover className="min-w-[200px]">
                 <Dropdown.Menu
@@ -361,97 +414,76 @@ export default function Main() {
 
   return (
     <div className="font-sans">
-      <h1 className="mb-4 text-2xl font-semibold">{t("page_title")}</h1>
-      <div className="mb-4 flex flex-col gap-4">
-        <div className="flex items-end justify-between gap-3">
-          <TextField
-            className="w-full sm:max-w-[44%]"
-            name="search"
-            value={query}
-            onChange={(value) => {
-              setQuery(value);
-              setPage(1);
-            }}
-          >
-            <Label className="sr-only">{t("search_placeholder")}</Label>
-            <span className="relative block">
-              <Input className="pl-9" placeholder={t("search_placeholder")} />
-              <TablerSearch className="pointer-events-none absolute top-1/2 left-3 -translate-y-1/2 text-xl text-muted" />
-            </span>
-          </TextField>
-          <div className="flex gap-3">
-            <Select
-              className="hidden w-[168px] sm:inline-flex"
-              placeholder={t("status_filter")}
-              selectionMode="multiple"
-              value={statusFilter}
-              onChange={(value) => {
-                setStatusFilter((value as string[] | null) ?? []);
-                setPage(1);
-              }}
-            >
-              <Select.Trigger>
-                <Select.Value />
-                <Select.Indicator />
-              </Select.Trigger>
-              <Select.Popover>
-                <ListBox selectionMode="multiple">
-                  {statusOptions.map((status) => (
-                    <ListBox.Item id={status} key={status} textValue={t(status)}>
-                      {t(status)}
-                      <ListBox.ItemIndicator />
-                    </ListBox.Item>
-                  ))}
-                </ListBox>
-              </Select.Popover>
-            </Select>
-            <Button onPress={modal.open}>
-              <TablerPlus className="text-xl" />
-              {t("new_card_design")}
-            </Button>
-          </div>
-        </div>
-        <div className="flex items-center justify-between gap-3">
-          <span className="text-sm text-muted">
-            {t("total_count", { count: data?.length || 0 })}
+      <DashboardPageHeader
+        title={t("page_title")}
+        description={t("subtitle")}
+        count={data ? data.length : undefined}
+        actions={
+          <Button onPress={modal.open}>
+            <TablerPlus className="size-[16px]" />
+            {t("new_card_design")}
+          </Button>
+        }
+      />
+
+      <div className="mb-4 flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
+        <TextField
+          className="w-full lg:max-w-[320px]"
+          name="search"
+          value={query}
+          onChange={(value) => {
+            setQuery(value);
+            setPage(1);
+          }}
+        >
+          <Label className="sr-only">{t("search_placeholder")}</Label>
+          <span className="relative block">
+            <Input className="pr-8 pl-9" placeholder={t("search_placeholder")} />
+            <TablerSearch className="pointer-events-none absolute top-1/2 left-3 size-[16px] -translate-y-1/2 text-[var(--bh-muted)]" />
+            {query && (
+              <button
+                type="button"
+                aria-label={t("close")}
+                onClick={() => {
+                  setQuery("");
+                  setPage(1);
+                }}
+                className="absolute top-1/2 right-2.5 inline-flex size-5 -translate-y-1/2 cursor-pointer items-center justify-center rounded text-[var(--bh-muted)] hover:text-[var(--bh-ink)]"
+              >
+                <TablerX aria-hidden="true" className="size-[13px]" />
+              </button>
+            )}
           </span>
-          <Select
-            className="w-[168px]"
-            placeholder={t("per_page_count")}
-            value={String(rowsPerPage)}
-            onChange={(value) => {
-              setRowsPerPage(Number(value));
-              setPage(1);
-            }}
-          >
-            <Label>{t("per_page_count")}</Label>
-            <Select.Trigger>
-              <Select.Value />
-              <Select.Indicator />
-            </Select.Trigger>
-            <Select.Popover>
-              <ListBox>
-                {[10, 20, 50].map((value) => (
-                  <ListBox.Item id={String(value)} key={value} textValue={String(value)}>
-                    {value}
-                    <ListBox.ItemIndicator />
-                  </ListBox.Item>
-                ))}
-              </ListBox>
-            </Select.Popover>
-          </Select>
-        </div>
+        </TextField>
+
+        <DashboardFilterTabs
+          ariaLabel={t("status_filter")}
+          layoutId="cards-status-filter"
+          value={statusFilter}
+          onChange={(next) => {
+            setStatusFilter(next);
+            setPage(1);
+          }}
+          options={[
+            { id: "all", label: t("all"), count: counts.all },
+            { id: "enabled", label: t("enabled"), count: counts.enabled },
+            { id: "paused", label: t("paused"), count: counts.paused },
+            { id: "disabled", label: t("disabled"), count: counts.disabled },
+          ]}
+        />
       </div>
-      {(error || loadError) && (
+
+      {(error || loadError) && !deleting && (
         <p aria-live="polite" className="mb-4 text-sm text-danger" role="alert">
           {error || loadError?.message}
         </p>
       )}
+
       <Table>
         <Table.ScrollContainer>
           <Table.Content
             aria-label={t("page_title")}
-            className="min-w-[800px]"
+            className="min-w-[640px]"
             sortDescriptor={sortDescriptor}
             onSortChange={setSortDescriptor}
           >
@@ -462,6 +494,7 @@ export default function Main() {
                   isRowHeader={column.key === "name"}
                   key={column.key}
                   allowsSorting={column.sortable}
+                  className={column.className}
                 >
                   {({ sortDirection }) =>
                     column.sortable ? (
@@ -478,11 +511,11 @@ export default function Main() {
             <Table.Body
               items={items}
               renderEmptyState={() => (
-                <div className="flex h-32 items-center justify-center">
+                <div className="flex h-36 items-center justify-center">
                   {isLoading ? (
                     <Spinner aria-label={t("loading")} />
                   ) : (
-                    <span className="text-muted">{t("no_rows")}</span>
+                    <span className="text-sm text-[var(--bh-muted)]">{t("no_rows")}</span>
                   )}
                 </div>
               )}
@@ -490,7 +523,10 @@ export default function Main() {
               {(item) => (
                 <Table.Row id={item.id} key={item.id}>
                   {columns.map((column) => (
-                    <Table.Cell key={column.key} className="whitespace-nowrap">
+                    <Table.Cell
+                      key={column.key}
+                      className={`whitespace-nowrap ${column.className ?? ""}`}
+                    >
                       {renderCell(item, column.key)}
                     </Table.Cell>
                   ))}
@@ -499,41 +535,73 @@ export default function Main() {
             </Table.Body>
           </Table.Content>
         </Table.ScrollContainer>
-        <Table.Footer className="flex items-center justify-between gap-3">
+        <Table.Footer className="flex flex-wrap items-center justify-between gap-3">
           {isLoading ? (
             <Spinner aria-label={t("loading")} size="sm" />
           ) : (
-            <span className="text-sm text-muted">
+            <span className="text-xs tabular-nums text-[var(--bh-muted)]">
               {t("page_count", { count: filteredItems.length })}
             </span>
           )}
-          <div className="flex items-center gap-2">
-            <Button
-              aria-label="Previous page"
-              isDisabled={page <= 1}
-              isIconOnly
-              size="sm"
-              variant="ghost"
-              onPress={() => setPage((value) => value - 1)}
-            >
-              ‹
-            </Button>
-            <span className="min-w-12 text-center text-sm text-muted">
-              {currentPage} / {pages}
-            </span>
-            <Button
-              aria-label="Next page"
-              isDisabled={page >= pages}
-              isIconOnly
-              size="sm"
-              variant="ghost"
-              onPress={() => setPage((value) => value + 1)}
-            >
-              ›
-            </Button>
+          <div className="flex items-center gap-4">
+            <div className="flex items-center gap-2">
+              <span className="hidden text-xs text-[var(--bh-muted)] sm:inline">
+                {t("per_page_count")}
+              </span>
+              <Select
+                aria-label={t("per_page_count")}
+                className="w-[82px]"
+                value={String(rowsPerPage)}
+                onChange={(value) => {
+                  setRowsPerPage(Number(value));
+                  setPage(1);
+                }}
+              >
+                <Select.Trigger className="h-8 min-h-8 text-xs">
+                  <Select.Value />
+                  <Select.Indicator />
+                </Select.Trigger>
+                <Select.Popover>
+                  <ListBox>
+                    {[10, 20, 50].map((value) => (
+                      <ListBox.Item id={String(value)} key={value} textValue={String(value)}>
+                        {value}
+                        <ListBox.ItemIndicator />
+                      </ListBox.Item>
+                    ))}
+                  </ListBox>
+                </Select.Popover>
+              </Select>
+            </div>
+            <div className="flex items-center gap-1.5">
+              <Button
+                aria-label="Previous page"
+                isDisabled={currentPage <= 1}
+                isIconOnly
+                size="sm"
+                variant="ghost"
+                onPress={() => setPage((value) => Math.max(1, value - 1))}
+              >
+                ‹
+              </Button>
+              <span className="min-w-12 text-center font-mono text-xs tabular-nums text-[var(--bh-muted)]">
+                {currentPage} / {pages}
+              </span>
+              <Button
+                aria-label="Next page"
+                isDisabled={currentPage >= pages}
+                isIconOnly
+                size="sm"
+                variant="ghost"
+                onPress={() => setPage((value) => Math.min(pages, value + 1))}
+              >
+                ›
+              </Button>
+            </div>
           </div>
         </Table.Footer>
       </Table>
+
       <Modal state={modal}>
         <Modal.Backdrop
           isOpen={modal.isOpen}
@@ -548,10 +616,10 @@ export default function Main() {
               <Modal.Header className="flex flex-col gap-1">
                 <Modal.Heading>{isEdit ? t("edit_card") : t("create_card")}</Modal.Heading>
                 {isEdit && (
-                  <p className="text-xs font-semibold text-primary-500">ID: {formData.id}</p>
+                  <p className="font-mono text-xs text-[var(--bh-muted)]">ID: {formData.id}</p>
                 )}
               </Modal.Header>
-              <Modal.Body className="flex flex-col gap-4">
+              <Modal.Body className="flex flex-col gap-4" data-lenis-prevent="">
                 <form className="contents" id="card-design-form" onSubmit={onSubmit}>
                   <div className="flex gap-3">
                     {isEdit && (
@@ -587,9 +655,9 @@ export default function Main() {
                     <TextArea rows={4} />
                   </TextField>
                   <div className="flex flex-col gap-2">
-                    <span className="text-sm font-medium">{t("image")}</span>
+                    <span className="text-sm font-medium text-[var(--bh-ink)]">{t("image")}</span>
                     <div className="flex items-center gap-4">
-                      <div className="relative h-24 w-40 shrink-0 overflow-hidden rounded-lg border border-default-200 bg-default-100">
+                      <div className="relative h-24 w-40 shrink-0 overflow-hidden rounded-lg border border-[var(--bh-line)] bg-[var(--bh-subtle)]">
                         {imagePreview ? (
                           <ThumbImage
                             thumbhash={imageFile ? null : formData.thumbhash}
@@ -601,7 +669,7 @@ export default function Main() {
                             unoptimized
                           />
                         ) : (
-                          <span className="flex h-full items-center justify-center text-xs text-muted">
+                          <span className="flex h-full items-center justify-center text-xs text-[var(--bh-muted)]">
                             {t("no_image")}
                           </span>
                         )}
@@ -622,7 +690,7 @@ export default function Main() {
                           <TablerUpload className="text-lg" />
                           {imagePreview ? t("change_image") : t("select_image")}
                         </Button>
-                        <span className="text-xs text-muted">{t("image_hint")}</span>
+                        <span className="text-xs text-[var(--bh-muted)]">{t("image_hint")}</span>
                       </div>
                     </div>
                     <input
@@ -652,6 +720,50 @@ export default function Main() {
           </Modal.Container>
         </Modal.Backdrop>
       </Modal>
+
+      {deleting && (
+        <AlertDialog>
+          <AlertDialog.Backdrop
+            isOpen
+            onOpenChange={(open) => {
+              if (!open && !isDeleting) {
+                setDeleting(null);
+                setError(null);
+              }
+            }}
+          >
+            <AlertDialog.Container>
+              <AlertDialog.Dialog>
+                <AlertDialog.Header>
+                  <AlertDialog.Heading>{t("delete_title")}</AlertDialog.Heading>
+                </AlertDialog.Header>
+                <AlertDialog.Body>
+                  <p className="text-sm text-[var(--bh-ink-2)]">
+                    {t("delete_confirm", { name: deleting.name })}
+                  </p>
+                  {error && (
+                    <p role="alert" className="mt-2 text-sm text-danger">
+                      {error}
+                    </p>
+                  )}
+                </AlertDialog.Body>
+                <AlertDialog.Footer>
+                  <Button slot="close" variant="secondary" isDisabled={isDeleting}>
+                    {t("cancel")}
+                  </Button>
+                  <Button
+                    variant="danger"
+                    isPending={isDeleting}
+                    onPress={() => void confirmDelete()}
+                  >
+                    {t("delete")}
+                  </Button>
+                </AlertDialog.Footer>
+              </AlertDialog.Dialog>
+            </AlertDialog.Container>
+          </AlertDialog.Backdrop>
+        </AlertDialog>
+      )}
     </div>
   );
 }

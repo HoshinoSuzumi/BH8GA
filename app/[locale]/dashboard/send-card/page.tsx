@@ -1,9 +1,9 @@
 import Main from "@/app/[locale]/dashboard/send-card/Main";
-import { Metadata } from "next";
+import { getTranslations } from "next-intl/server";
 
-export const metadata: Metadata = {
-  title: "Send QSL",
-};
+export async function generateMetadata() {
+  return { title: (await getTranslations("dash.send"))("page_title") };
+}
 
 export default async function Page() {
   return <Main />;
