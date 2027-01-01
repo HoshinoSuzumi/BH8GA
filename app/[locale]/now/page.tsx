@@ -1,44 +1,22 @@
 import "@/components/blog/post-prose.scss";
 import "./now.scss";
 import type { Metadata } from "next";
-import { cookies } from "next/headers";
-import { connection } from "next/server";
 import { getTranslations, setRequestLocale } from "next-intl/server";
 import dayjs, { DEFAULT_TIME_ZONE } from "@/app/dayjs";
 import { PostContentEnhancer } from "@/components/blog/PostContentEnhancer";
 import { Footer } from "@/components/Footer";
 import { Tooltip } from "@/components/Tooltip";
 import TablerMapPin from "@/components/Icons/TablerMapPin";
-import { NowEntryEngagement } from "@/components/now/NowEntryEngagement";
+import { NowEngagementProvider, NowEntryEngagement } from "@/components/now/NowEntryEngagement";
 import { NowStatusIcon } from "@/components/now/NowStatusIcon";
-import { getSession } from "@/lib/auth-guards";
-import { REACTION_TYPES, type NowEntryEngagementSummaryDTO } from "@/lib/engagement-types";
 import { formatPostDate } from "@/lib/formatDate";
-import { renderPostMarkdown } from "@/lib/md2html";
 import { pickNowLocalized } from "@/lib/now";
-import { getNowEntriesEngagementMap } from "@/lib/now-engagement-store";
-import { getPublicNowData } from "@/lib/now-store";
-import { resolveReactionActor, VISITOR_COOKIE_NAME } from "@/lib/reaction-store";
+import { getPublicNowData, renderCachedNowMarkdown } from "@/lib/now-store";
 import { routeEnterProps } from "@/lib/routeParallax";
 
-export const dynamic = "force-dynamic";
+export const revalidate = 3600;
 
 type Props = { params: Promise<{ locale: string }> };
-
-async function renderInlineFragment(markdown: string): Promise<string> {
-  if (!markdown.trim()) return "";
-  const rendered = await renderPostMarkdown(markdown);
-  return rendered.html;
-}
-
-function createEmptyEngagementSummary(entryId: string): NowEntryEngagementSummaryDTO {
-  return {
-    entryId,
-    reactions: REACTION_TYPES.map((type) => ({ type, count: 0, reacted: false })),
-    totalReactions: 0,
-    commentCount: 0,
-  };
-}
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { locale } = await params;
@@ -51,22 +29,13 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 }
 
 export default async function NowPage({ params }: Props) {
-  await connection();
   const { locale } = await params;
   setRequestLocale(locale);
 
-  const [t, { metadata, entries }, session, cookieStore] = await Promise.all([
+  const [t, { metadata, entries }] = await Promise.all([
     getTranslations("now"),
     getPublicNowData(),
-    getSession(),
-    cookies(),
   ]);
-
-  const { actorKey } = resolveReactionActor({
-    sessionUserId: session?.user?.id ?? null,
-    guestCookieId: cookieStore.get(VISITOR_COOKIE_NAME)?.value ?? null,
-    createGuestIfMissing: false,
-  });
 
   const customStatus = pickNowLocalized(metadata.statusText, locale);
   const statusMarkdown = customStatus || t(`presets.${metadata.statusPreset}`);
@@ -84,26 +53,19 @@ export default async function NowPage({ params }: Props) {
     playingHtml,
     listeningHtml,
     renderedEntries,
-    engagementMap,
   ] = await Promise.all([
-    renderInlineFragment(statusMarkdown),
-    renderInlineFragment(locationMarkdown),
-    renderInlineFragment(focusMarkdown),
-    renderInlineFragment(readingMarkdown),
-    renderInlineFragment(playingMarkdown),
-    renderInlineFragment(listeningMarkdown),
+    renderCachedNowMarkdown(statusMarkdown),
+    renderCachedNowMarkdown(locationMarkdown),
+    renderCachedNowMarkdown(focusMarkdown),
+    renderCachedNowMarkdown(readingMarkdown),
+    renderCachedNowMarkdown(playingMarkdown),
+    renderCachedNowMarkdown(listeningMarkdown),
     Promise.all(
       entries.map(async (entry) => {
-        const rendered = await renderPostMarkdown(entry.content);
-        return { ...entry, html: rendered.html };
+        const html = await renderCachedNowMarkdown(entry.content);
+        return { ...entry, html };
       }),
     ),
-    entries.length > 0
-      ? getNowEntriesEngagementMap(
-          entries.map((entry) => entry.id),
-          actorKey,
-        )
-      : Promise.resolve<Record<string, NowEntryEngagementSummaryDTO>>({}),
   ]);
 
   const specItems = [
@@ -242,107 +204,109 @@ export default async function NowPage({ params }: Props) {
             {t("empty")}
           </p>
         ) : (
-          <ol>
-            {timelineItems.map(({ entry, parsed, year, isNewYear, yearStep, entryStep }, index) => {
-              const isoDate = parsed.format("YYYY-MM-DD");
-              const dateLabel = formatPostDate(isoDate, currentYear);
-              const timeLabel = parsed.format("HH:mm");
-              const hasNext = index < timelineItems.length - 1;
-              const isLatest = index === 0;
+          <NowEngagementProvider entryIds={timelineItems.map(({ entry }) => entry.id)}>
+            <ol>
+              {timelineItems.map(
+                ({ entry, parsed, year, isNewYear, yearStep, entryStep }, index) => {
+                  const isoDate = parsed.format("YYYY-MM-DD");
+                  const dateLabel = formatPostDate(isoDate, currentYear);
+                  const timeLabel = parsed.format("HH:mm");
+                  const hasNext = index < timelineItems.length - 1;
+                  const isLatest = index === 0;
 
-              const engagement = engagementMap[entry.id] ?? createEmptyEngagementSummary(entry.id);
-
-              return (
-                <li key={entry.id} id={`now-${entry.id}`} className="group scroll-mt-24">
-                  {isNewYear && (
-                    <div className="mb-3 grid grid-cols-[14px_minmax(0,1fr)] items-center gap-x-4 sm:gap-x-5">
-                      <span
-                        aria-hidden="true"
-                        {...routeEnterProps("rail", yearStep)}
-                        className="relative flex h-full justify-center"
-                      >
-                        {index > 0 && (
-                          <span className="absolute -top-3 bottom-[-12px] left-1/2 w-px -translate-x-1/2 bg-[var(--bh-line)]" />
-                        )}
-                      </span>
-                      <span
-                        {...routeEnterProps("meta", yearStep)}
-                        className="font-mono text-[11px] font-medium tracking-[0.06em] tabular-nums text-[var(--bh-muted)]"
-                      >
-                        {year}
-                      </span>
-                    </div>
-                  )}
-
-                  <div className="grid grid-cols-[14px_minmax(0,1fr)] gap-x-4 sm:gap-x-5">
-                    {/* Precision-centered editorial timeline axis */}
-                    <div
-                      aria-hidden="true"
-                      {...routeEnterProps("rail", entryStep)}
-                      className="relative flex justify-center"
-                    >
-                      {hasNext && (
-                        <span className="absolute top-[9px] -bottom-[9px] left-1/2 w-px -translate-x-1/2 bg-[var(--bh-line)]" />
-                      )}
-                      <span className="relative z-10 flex h-[18px] items-center justify-center">
-                        {isLatest ? (
-                          <span className="flex size-[13px] items-center justify-center rounded-full bg-[var(--bh-bg)] ring-1 ring-[var(--bh-line-strong)]">
-                            <span className="size-[5px] rounded-full bg-[var(--bh-ink)]" />
-                          </span>
-                        ) : (
-                          <span className="size-[7px] rounded-full border-[1.5px] border-[var(--bh-line-strong)] bg-[var(--bh-bg)] transition-colors duration-150 group-hover:border-[var(--bh-ink-2)]" />
-                        )}
-                      </span>
-                    </div>
-
-                    <div
-                      {...routeEnterProps("item", entryStep)}
-                      className={`min-w-0 ${hasNext ? "pb-7" : ""}`}
-                    >
-                      <div className="flex min-h-[18px] flex-wrap items-center gap-x-2 gap-y-1 text-xs text-[var(--bh-muted)]">
-                        <Tooltip content={parsed.format("YYYY-MM-DD HH:mm")}>
-                          <time
-                            dateTime={entry.createdAt}
-                            className="tabular-nums text-[var(--bh-muted)]"
+                  return (
+                    <li key={entry.id} id={`now-${entry.id}`} className="group scroll-mt-24">
+                      {isNewYear && (
+                        <div className="mb-3 grid grid-cols-[14px_minmax(0,1fr)] items-center gap-x-4 sm:gap-x-5">
+                          <span
+                            aria-hidden="true"
+                            {...routeEnterProps("rail", yearStep)}
+                            className="relative flex h-full justify-center"
                           >
-                            {dateLabel}
-                            <span className="ml-1.5 opacity-65">{timeLabel}</span>
-                          </time>
-                        </Tooltip>
-
-                        {entry.tag && (
-                          <span className="inline-flex h-[18px] items-center justify-center rounded-full border border-[var(--bh-line)] bg-[var(--bh-subtle)] px-2 text-[11px] leading-none font-medium text-[var(--bh-ink-2)]">
-                            {entry.tag}
+                            {index > 0 && (
+                              <span className="absolute -top-3 bottom-[-12px] left-1/2 w-px -translate-x-1/2 bg-[var(--bh-line)]" />
+                            )}
                           </span>
-                        )}
-
-                        {entry.location && (
-                          <span className="inline-flex items-center gap-1 text-[11.5px] text-[var(--bh-muted)]">
-                            <TablerMapPin
-                              aria-hidden="true"
-                              className="size-3 shrink-0 opacity-70"
-                            />
-                            <span>{entry.location}</span>
+                          <span
+                            {...routeEnterProps("meta", yearStep)}
+                            className="font-mono text-[11px] font-medium tracking-[0.06em] tabular-nums text-[var(--bh-muted)]"
+                          >
+                            {year}
                           </span>
-                        )}
-                      </div>
+                        </div>
+                      )}
 
-                      <div className="mt-1.5">
-                        <PostContentEnhancer externalLinksNewTab>
-                          <div
-                            className="post-prose now-entry-prose"
-                            dangerouslySetInnerHTML={{ __html: entry.html }}
-                          />
-                        </PostContentEnhancer>
-                      </div>
+                      <div className="grid grid-cols-[14px_minmax(0,1fr)] gap-x-4 sm:gap-x-5">
+                        {/* Precision-centered editorial timeline axis */}
+                        <div
+                          aria-hidden="true"
+                          {...routeEnterProps("rail", entryStep)}
+                          className="relative flex justify-center"
+                        >
+                          {hasNext && (
+                            <span className="absolute top-[9px] -bottom-[9px] left-1/2 w-px -translate-x-1/2 bg-[var(--bh-line)]" />
+                          )}
+                          <span className="relative z-10 flex h-[18px] items-center justify-center">
+                            {isLatest ? (
+                              <span className="flex size-[13px] items-center justify-center rounded-full bg-[var(--bh-bg)] ring-1 ring-[var(--bh-line-strong)]">
+                                <span className="size-[5px] rounded-full bg-[var(--bh-ink)]" />
+                              </span>
+                            ) : (
+                              <span className="size-[7px] rounded-full border-[1.5px] border-[var(--bh-line-strong)] bg-[var(--bh-bg)] transition-colors duration-150 group-hover:border-[var(--bh-ink-2)]" />
+                            )}
+                          </span>
+                        </div>
 
-                      <NowEntryEngagement entryId={entry.id} initial={engagement} />
-                    </div>
-                  </div>
-                </li>
-              );
-            })}
-          </ol>
+                        <div
+                          {...routeEnterProps("item", entryStep)}
+                          className={`min-w-0 ${hasNext ? "pb-7" : ""}`}
+                        >
+                          <div className="flex min-h-[18px] flex-wrap items-center gap-x-2 gap-y-1 text-xs text-[var(--bh-muted)]">
+                            <Tooltip content={parsed.format("YYYY-MM-DD HH:mm")}>
+                              <time
+                                dateTime={entry.createdAt}
+                                className="tabular-nums text-[var(--bh-muted)]"
+                              >
+                                {dateLabel}
+                                <span className="ml-1.5 opacity-65">{timeLabel}</span>
+                              </time>
+                            </Tooltip>
+
+                            {entry.tag && (
+                              <span className="inline-flex h-[18px] items-center justify-center rounded-full border border-[var(--bh-line)] bg-[var(--bh-subtle)] px-2 text-[11px] leading-none font-medium text-[var(--bh-ink-2)]">
+                                {entry.tag}
+                              </span>
+                            )}
+
+                            {entry.location && (
+                              <span className="inline-flex items-center gap-1 text-[11.5px] text-[var(--bh-muted)]">
+                                <TablerMapPin
+                                  aria-hidden="true"
+                                  className="size-3 shrink-0 opacity-70"
+                                />
+                                <span>{entry.location}</span>
+                              </span>
+                            )}
+                          </div>
+
+                          <div className="mt-1.5">
+                            <PostContentEnhancer externalLinksNewTab>
+                              <div
+                                className="post-prose now-entry-prose"
+                                dangerouslySetInnerHTML={{ __html: entry.html }}
+                              />
+                            </PostContentEnhancer>
+                          </div>
+
+                          <NowEntryEngagement entryId={entry.id} />
+                        </div>
+                      </div>
+                    </li>
+                  );
+                },
+              )}
+            </ol>
+          </NowEngagementProvider>
         )}
       </section>
 

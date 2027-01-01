@@ -1,5 +1,6 @@
 import "server-only";
 
+import { readDurableBadgeCache } from "@/lib/badge-cache";
 import {
   parseBookInput,
   type BookItemKind,
@@ -53,11 +54,16 @@ type AuthorCacheEntry = {
 const globalBook = globalThis as typeof globalThis & {
   __bh8gaBookMetaCache?: Map<string, CacheEntry>;
   __bh8gaOpenLibraryAuthorCache?: Map<string, AuthorCacheEntry>;
+  __bh8gaBookInFlight?: Map<string, Promise<BookMetadata | null>>;
 };
 const bookCache = (globalBook.__bh8gaBookMetaCache ??= new Map<string, CacheEntry>());
 const authorCache = (globalBook.__bh8gaOpenLibraryAuthorCache ??= new Map<
   string,
   AuthorCacheEntry
+>());
+const bookInFlight = (globalBook.__bh8gaBookInFlight ??= new Map<
+  string,
+  Promise<BookMetadata | null>
 >());
 
 export function isAllowedBookImageUrl(raw: string): boolean {
@@ -933,20 +939,42 @@ export async function resolveBookLink(rawUrl: string, locale = "zh"): Promise<Bo
   const cached = readCached(cacheKey);
   if (cached.hit) return cached.value;
 
-  const result =
-    ref.provider === "neodb" ? await resolveNeoDb(ref, langKey) : await resolveOpenLibrary(ref);
+  const pending = bookInFlight.get(cacheKey);
+  if (pending) return pending;
 
-  if (result.metadata) {
-    writeCached(
-      cacheKey,
-      result.metadata,
-      result.partial ? MEMORY_PARTIAL_TTL_MS : MEMORY_CACHE_TTL_MS,
-    );
-    return result.metadata;
-  }
+  const task = (async (): Promise<BookMetadata | null> => {
+    let confirmedNotFound = false;
 
-  if (!result.transient) {
-    writeCached(cacheKey, null, MEMORY_NEGATIVE_TTL_MS);
-  }
-  return null;
+    const resolved = await readDurableBadgeCache<BookMetadata>("book", cacheKey, async () => {
+      const result =
+        ref.provider === "neodb" ? await resolveNeoDb(ref, langKey) : await resolveOpenLibrary(ref);
+
+      if (result.metadata) {
+        return { value: result.metadata, persist: !result.partial };
+      }
+      if (!result.transient) {
+        confirmedNotFound = true;
+      }
+      return null;
+    });
+
+    if (resolved) {
+      writeCached(
+        cacheKey,
+        resolved.value,
+        resolved.persisted ? MEMORY_CACHE_TTL_MS : MEMORY_PARTIAL_TTL_MS,
+      );
+      return resolved.value;
+    }
+
+    if (confirmedNotFound) {
+      writeCached(cacheKey, null, MEMORY_NEGATIVE_TTL_MS);
+    }
+    return null;
+  })().finally(() => {
+    bookInFlight.delete(cacheKey);
+  });
+
+  bookInFlight.set(cacheKey, task);
+  return task;
 }

@@ -1,5 +1,6 @@
 import "server-only";
 
+import { readDurableBadgeCache } from "@/lib/badge-cache";
 import { STEAM_APP_ID_RE } from "@/lib/inline-badges";
 
 export interface SteamAppMetadata {
@@ -10,9 +11,10 @@ export interface SteamAppMetadata {
   storeUrl: string;
 }
 
-const STORE_BROWSE_TIMEOUT_MS = 4500;
-const APP_DETAILS_TIMEOUT_MS = 5000;
-const STEAMCMD_TIMEOUT_MS = 5000;
+const STORE_BROWSE_TIMEOUT_MS = 3500;
+const APP_DETAILS_TIMEOUT_MS = 4000;
+const STEAMCMD_TIMEOUT_MS = 3500;
+const BROWSE_PREFERENCE_WINDOW_MS = 1200;
 const MEMORY_CACHE_TTL_MS = 6 * 60 * 60 * 1000; // 6 hours
 const MEMORY_NEGATIVE_CACHE_TTL_MS = 30 * 1000; // 30s only for confirmed not-found
 const MEMORY_CACHE_MAX_ENTRIES = 500;
@@ -38,8 +40,13 @@ type CacheEntry = {
 
 const globalSteam = globalThis as typeof globalThis & {
   __bh8gaSteamAppCache?: Map<string, CacheEntry>;
+  __bh8gaSteamInFlight?: Map<string, Promise<SteamAppMetadata | null>>;
 };
 const appCache = (globalSteam.__bh8gaSteamAppCache ??= new Map<string, CacheEntry>());
+const steamInFlight = (globalSteam.__bh8gaSteamInFlight ??= new Map<
+  string,
+  Promise<SteamAppMetadata | null>
+>());
 
 export function isValidSteamAppId(raw: string): boolean {
   return STEAM_APP_ID_RE.test(raw.trim());
@@ -321,6 +328,138 @@ async function fetchFromSteamCmd(
   };
 }
 
+function mergeSteamMetadata(
+  fromBrowse: SteamAppMetadata | null,
+  fromSteamCmd: SteamAppMetadata | null,
+  fromDetails: SteamAppMetadata | null,
+): SteamAppMetadata | null {
+  // Prefer StoreBrowse / SteamCMD first (both provide crisp 32x32 square community_icon hashes),
+  // merging all icon candidates with AppDetails capsule fallbacks.
+  const primary = fromBrowse ?? fromSteamCmd ?? fromDetails;
+  if (!primary) return null;
+
+  const mergedCandidates = dedupeUrls([
+    ...(fromBrowse?.iconCandidateUrls ?? []),
+    ...(fromSteamCmd?.iconCandidateUrls ?? []),
+    ...(fromDetails?.iconCandidateUrls ?? []),
+  ]);
+  const preferredName = fromBrowse?.name || fromDetails?.name || fromSteamCmd?.name || "";
+
+  return {
+    ...primary,
+    name: preferredName || primary.name,
+    iconSourceUrl: mergedCandidates[0] ?? primary.iconSourceUrl,
+    iconCandidateUrls: mergedCandidates,
+  };
+}
+
+async function fetchSteamAppFromUpstreams(
+  appId: string,
+  language: "schinese" | "english",
+  cacheKey: string,
+): Promise<{ metadata: SteamAppMetadata | null; allNonTransient: boolean }> {
+  // Query all three independent Steam metadata providers in parallel, but resolve early
+  // instead of waiting for the slowest/stalled upstream to hit its full timeout.
+  const browseP = fetchFromStoreBrowse(appId, language);
+  const steamCmdP = fetchFromSteamCmd(appId, language);
+  const detailsP = fetchFromAppDetails(appId, language);
+
+  let browseResult: ProviderResult | null = null;
+  let steamCmdResult: ProviderResult | null = null;
+  let detailsResult: ProviderResult | null = null;
+  let browseSettled = false;
+  let settledCount = 0;
+  let preferenceElapsed = false;
+
+  const fastResult = await new Promise<SteamAppMetadata | null>((resolve) => {
+    let resolved = false;
+    let prefTimer: ReturnType<typeof setTimeout> | null = null;
+
+    const finish = (value: SteamAppMetadata | null) => {
+      if (resolved) return;
+      resolved = true;
+      if (prefTimer !== null) {
+        clearTimeout(prefTimer);
+        prefTimer = null;
+      }
+      resolve(value);
+    };
+
+    const tryResolve = () => {
+      // StoreBrowse already provides localized names + crisp community_icon + capsule fallbacks.
+      if (browseResult?.metadata) {
+        finish(
+          mergeSteamMetadata(
+            browseResult.metadata,
+            steamCmdResult?.metadata ?? null,
+            detailsResult?.metadata ?? null,
+          ),
+        );
+        return;
+      }
+
+      const fallbackMeta = mergeSteamMetadata(
+        null,
+        steamCmdResult?.metadata ?? null,
+        detailsResult?.metadata ?? null,
+      );
+
+      // Once StoreBrowse has either failed/missed or exceeded its short preference window,
+      // return the earliest successful fallback provider immediately.
+      if (fallbackMeta && (browseSettled || preferenceElapsed)) {
+        finish(fallbackMeta);
+        return;
+      }
+
+      if (settledCount === 3) {
+        finish(null);
+      }
+    };
+
+    prefTimer = setTimeout(() => {
+      preferenceElapsed = true;
+      tryResolve();
+    }, BROWSE_PREFERENCE_WINDOW_MS);
+
+    void browseP.then((res) => {
+      browseResult = res;
+      browseSettled = true;
+      settledCount += 1;
+      tryResolve();
+    });
+    void steamCmdP.then((res) => {
+      steamCmdResult = res;
+      settledCount += 1;
+      tryResolve();
+    });
+    void detailsP.then((res) => {
+      detailsResult = res;
+      settledCount += 1;
+      tryResolve();
+    });
+  });
+
+  // When all 3 providers eventually settle in the background, enrich the in-memory cache
+  // with merged icon candidates and highest-priority localized name without blocking the caller.
+  void Promise.all([browseP, steamCmdP, detailsP]).then(([b, c, d]) => {
+    const merged = mergeSteamMetadata(b.metadata, c.metadata, d.metadata);
+    if (merged) {
+      writeCached(cacheKey, merged);
+    }
+  });
+
+  if (fastResult) {
+    return { metadata: fastResult, allNonTransient: true };
+  }
+
+  const [b, c, d] = await Promise.all([browseP, steamCmdP, detailsP]);
+  const merged = mergeSteamMetadata(b.metadata, c.metadata, d.metadata);
+  return {
+    metadata: merged,
+    allNonTransient: !b.transient && !c.transient && !d.transient,
+  };
+}
+
 export async function resolveSteamApp(
   rawAppId: string,
   locale = "zh",
@@ -333,38 +472,37 @@ export async function resolveSteamApp(
   const cached = readCached(cacheKey);
   if (cached.hit) return cached.value;
 
-  // Query all three independent Steam metadata providers in parallel so any single stalled
-  // upstream (e.g. api.steampowered.com or store.steampowered.com) never breaks icons or titles.
-  const [fromBrowse, fromSteamCmd, fromDetails] = await Promise.all([
-    fetchFromStoreBrowse(appId, language),
-    fetchFromSteamCmd(appId, language),
-    fetchFromAppDetails(appId, language),
-  ]);
+  const pending = steamInFlight.get(cacheKey);
+  if (pending) return pending;
 
-  // Prefer StoreBrowse / SteamCMD first (both provide crisp 32x32 square community_icon hashes),
-  // merging all icon candidates with AppDetails capsule fallbacks.
-  const primary = fromBrowse.metadata ?? fromSteamCmd.metadata ?? fromDetails.metadata;
-  if (primary) {
-    const mergedCandidates = dedupeUrls([
-      ...(fromBrowse.metadata?.iconCandidateUrls ?? []),
-      ...(fromSteamCmd.metadata?.iconCandidateUrls ?? []),
-      ...(fromDetails.metadata?.iconCandidateUrls ?? []),
-    ]);
-    const preferredName =
-      fromBrowse.metadata?.name || fromDetails.metadata?.name || fromSteamCmd.metadata?.name || "";
-    const merged: SteamAppMetadata = {
-      ...primary,
-      name: preferredName || primary.name,
-      iconSourceUrl: mergedCandidates[0] ?? primary.iconSourceUrl,
-      iconCandidateUrls: mergedCandidates,
-    };
-    writeCached(cacheKey, merged);
-    return merged;
-  }
+  const task = (async (): Promise<SteamAppMetadata | null> => {
+    let confirmedNotFound = false;
 
-  // Never poison cache on transient network timeouts/5xx errors
-  if (!fromBrowse.transient && !fromSteamCmd.transient && !fromDetails.transient) {
-    writeCached(cacheKey, null, MEMORY_NEGATIVE_CACHE_TTL_MS);
-  }
-  return null;
+    const resolved = await readDurableBadgeCache<SteamAppMetadata>("steam", cacheKey, async () => {
+      const outcome = await fetchSteamAppFromUpstreams(appId, language, cacheKey);
+      if (outcome.metadata) {
+        return { value: outcome.metadata, persist: true };
+      }
+      if (outcome.allNonTransient) {
+        confirmedNotFound = true;
+      }
+      return null;
+    });
+
+    if (resolved) {
+      writeCached(cacheKey, resolved.value);
+      return resolved.value;
+    }
+
+    // Never poison cache on transient network timeouts/5xx errors
+    if (confirmedNotFound) {
+      writeCached(cacheKey, null, MEMORY_NEGATIVE_CACHE_TTL_MS);
+    }
+    return null;
+  })().finally(() => {
+    steamInFlight.delete(cacheKey);
+  });
+
+  steamInFlight.set(cacheKey, task);
+  return task;
 }

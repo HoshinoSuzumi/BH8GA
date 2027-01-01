@@ -1,5 +1,6 @@
 import "server-only";
 
+import { createHash } from "node:crypto";
 import { sql } from "kysely";
 import { unstable_cache } from "next/cache";
 import { requireAdmin } from "@/lib/auth-guards";
@@ -19,7 +20,50 @@ import {
 import { isUuid } from "@/lib/request-security";
 
 export const NOW_CACHE_TAG = "site-now-status";
+const NOW_HTML_CACHE_TAG = "site-now-rendered-html";
 const NOW_SETTINGS_KEY = "now_status";
+const NOW_HTML_CACHE_SKIP_SENTINEL = "__BH8GA_NOW_HTML_CACHE_SKIP__";
+const NOW_HTML_MEMORY_TTL_MS = 6 * 60 * 60 * 1000; // 6 hours
+const NOW_HTML_MEMORY_MAX_ENTRIES = 500;
+const NOW_HTML_DURABLE_REVALIDATE_SECONDS = 86400; // 24 hours
+
+type HtmlCacheEntry = {
+  html: string;
+  expiresAt: number;
+};
+
+const globalNowHtml = globalThis as typeof globalThis & {
+  __bh8gaNowHtmlCache?: Map<string, HtmlCacheEntry>;
+  __bh8gaNowHtmlInFlight?: Map<string, Promise<string>>;
+};
+const nowHtmlCache = (globalNowHtml.__bh8gaNowHtmlCache ??= new Map<string, HtmlCacheEntry>());
+const nowHtmlInFlight = (globalNowHtml.__bh8gaNowHtmlInFlight ??= new Map<
+  string,
+  Promise<string>
+>());
+
+function readCachedHtml(hash: string): string | null {
+  const entry = nowHtmlCache.get(hash);
+  if (!entry) return null;
+  if (entry.expiresAt <= Date.now()) {
+    nowHtmlCache.delete(hash);
+    return null;
+  }
+  return entry.html;
+}
+
+function writeCachedHtml(hash: string, html: string) {
+  if (nowHtmlCache.size >= NOW_HTML_MEMORY_MAX_ENTRIES) {
+    const oldestKey = nowHtmlCache.keys().next().value;
+    if (oldestKey !== undefined) {
+      nowHtmlCache.delete(oldestKey);
+    }
+  }
+  nowHtmlCache.set(hash, {
+    html,
+    expiresAt: Date.now() + NOW_HTML_MEMORY_TTL_MS,
+  });
+}
 
 function toIso(value: Date | string): string {
   return value instanceof Date ? value.toISOString() : new Date(value).toISOString();
@@ -120,7 +164,7 @@ const getCachedPublicNow = unstable_cache(
   ["site-now-public-data"],
   {
     tags: [NOW_CACHE_TAG],
-    revalidate: 300,
+    revalidate: 3600,
   },
 );
 
@@ -138,9 +182,73 @@ export async function getPublicNowData(): Promise<{
   };
 }
 
+/**
+ * Renders Markdown for /now metadata fragments and timeline entries with content-addressed
+ * in-memory + Next.js durable Data Cache. Never freezes degraded HTML when an external badge
+ * fails to resolve transiently.
+ */
+export async function renderCachedNowMarkdown(markdown: string): Promise<string> {
+  if (!markdown.trim()) return "";
+
+  const contentHash = createHash("sha256").update(markdown).digest("base64url");
+  const memoryHit = readCachedHtml(contentHash);
+  if (memoryHit !== null) return memoryHit;
+
+  const pending = nowHtmlInFlight.get(contentHash);
+  if (pending) return pending;
+
+  const task = (async (): Promise<string> => {
+    let fallbackHtml: string | null = null;
+
+    const cachedRender = unstable_cache(
+      async () => {
+        const rendered = await renderPostMarkdown(markdown);
+        if (rendered.hasUnresolvedBadges) {
+          fallbackHtml = rendered.html;
+          throw new Error(NOW_HTML_CACHE_SKIP_SENTINEL);
+        }
+        return rendered.html;
+      },
+      ["bh8ga-now-html-v1", contentHash],
+      {
+        tags: [NOW_HTML_CACHE_TAG],
+        revalidate: NOW_HTML_DURABLE_REVALIDATE_SECONDS,
+      },
+    );
+
+    try {
+      const html = await cachedRender();
+      writeCachedHtml(contentHash, html);
+      return html;
+    } catch (error) {
+      if (
+        error instanceof Error &&
+        error.message === NOW_HTML_CACHE_SKIP_SENTINEL &&
+        fallbackHtml !== null
+      ) {
+        return fallbackHtml;
+      }
+      if (fallbackHtml !== null) {
+        return fallbackHtml;
+      }
+      // Outside App Router incrementalCache (e.g. standalone scripts/tests)
+      const rendered = await renderPostMarkdown(markdown);
+      if (!rendered.hasUnresolvedBadges) {
+        writeCachedHtml(contentHash, rendered.html);
+      }
+      return rendered.html;
+    }
+  })().finally(() => {
+    nowHtmlInFlight.delete(contentHash);
+  });
+
+  nowHtmlInFlight.set(contentHash, task);
+  return task;
+}
+
 async function attachEntryHtml(entry: NowEntryDTO): Promise<NowEntryDTO> {
-  const rendered = await renderPostMarkdown(entry.content);
-  return { ...entry, html: rendered.html };
+  const html = await renderCachedNowMarkdown(entry.content);
+  return { ...entry, html };
 }
 
 export async function getAdminNowData(): Promise<AdminNowData> {

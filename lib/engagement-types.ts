@@ -18,6 +18,8 @@ export const engagementKeys = {
 } as const;
 
 export const nowEngagementKeys = {
+  batch: (entryIds: readonly string[]) =>
+    `/api/now/engagement?ids=${encodeURIComponent(entryIds.join(","))}`,
   comments: (entryId: string) => `/api/now/entries/${encodeURIComponent(entryId)}/comments`,
   comment: (entryId: string, id: string) =>
     `/api/now/entries/${encodeURIComponent(entryId)}/comments/${encodeURIComponent(id)}`,
@@ -119,6 +121,10 @@ export interface NowEntryEngagementSummaryDTO {
   reactions: ReactionItemDTO[];
   totalReactions: number;
   commentCount: number;
+}
+
+export interface NowEntriesEngagementBatchResponse {
+  entries: Record<string, NowEntryEngagementSummaryDTO>;
 }
 
 export interface NowEntryCommentsResponse {

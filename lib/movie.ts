@@ -1,5 +1,6 @@
 import "server-only";
 
+import { readDurableBadgeCache } from "@/lib/badge-cache";
 import {
   parseMovieInput,
   type MovieItemKind,
@@ -62,8 +63,13 @@ type ResolveOutcome = {
 
 const globalMovie = globalThis as typeof globalThis & {
   __bh8gaMovieMetaCache?: Map<string, CacheEntry>;
+  __bh8gaMovieInFlight?: Map<string, Promise<MovieMetadata | null>>;
 };
 const movieCache = (globalMovie.__bh8gaMovieMetaCache ??= new Map<string, CacheEntry>());
+const movieInFlight = (globalMovie.__bh8gaMovieInFlight ??= new Map<
+  string,
+  Promise<MovieMetadata | null>
+>());
 
 export function isAllowedMovieImageUrl(raw: string): boolean {
   try {
@@ -984,33 +990,55 @@ export async function resolveMovieLink(
   const cached = readCached(cacheKey);
   if (cached.hit) return cached.value;
 
-  let result: ResolveOutcome;
-  switch (ref.provider) {
-    case "tmdb":
-      result = await resolveTmdb(ref, langKey);
-      break;
-    case "imdb":
-      result = await resolveImdb(ref, langKey);
-      break;
-    case "bangumi":
-      result = await resolveBangumi(ref, langKey);
-      break;
-    case "neodb":
-      result = await resolveNeoDb(ref, langKey);
-      break;
-  }
+  const pending = movieInFlight.get(cacheKey);
+  if (pending) return pending;
 
-  if (result.metadata) {
-    writeCached(
-      cacheKey,
-      result.metadata,
-      result.partial ? MEMORY_PARTIAL_TTL_MS : MEMORY_CACHE_TTL_MS,
-    );
-    return result.metadata;
-  }
+  const task = (async (): Promise<MovieMetadata | null> => {
+    let confirmedNotFound = false;
 
-  if (!result.transient) {
-    writeCached(cacheKey, null, MEMORY_NEGATIVE_TTL_MS);
-  }
-  return null;
+    const resolved = await readDurableBadgeCache<MovieMetadata>("movie", cacheKey, async () => {
+      let result: ResolveOutcome;
+      switch (ref.provider) {
+        case "tmdb":
+          result = await resolveTmdb(ref, langKey);
+          break;
+        case "imdb":
+          result = await resolveImdb(ref, langKey);
+          break;
+        case "bangumi":
+          result = await resolveBangumi(ref, langKey);
+          break;
+        case "neodb":
+          result = await resolveNeoDb(ref, langKey);
+          break;
+      }
+
+      if (result.metadata) {
+        return { value: result.metadata, persist: !result.partial };
+      }
+      if (!result.transient) {
+        confirmedNotFound = true;
+      }
+      return null;
+    });
+
+    if (resolved) {
+      writeCached(
+        cacheKey,
+        resolved.value,
+        resolved.persisted ? MEMORY_CACHE_TTL_MS : MEMORY_PARTIAL_TTL_MS,
+      );
+      return resolved.value;
+    }
+
+    if (confirmedNotFound) {
+      writeCached(cacheKey, null, MEMORY_NEGATIVE_TTL_MS);
+    }
+    return null;
+  })().finally(() => {
+    movieInFlight.delete(cacheKey);
+  });
+
+  movieInFlight.set(cacheKey, task);
+  return task;
 }

@@ -13,11 +13,9 @@ import {
 } from "@/lib/now-store";
 
 function refreshNowPages() {
+  // Invalidates both `getCachedPublicNow` and the ISR Full Route Cache for /zh/now & /en/now
+  // without busting unrelated content-addressed HTML or external badge metadata caches.
   updateTag(NOW_CACHE_TAG);
-  revalidatePath("/now");
-  revalidatePath("/zh/now");
-  revalidatePath("/en/now");
-  revalidatePath("/[locale]/now", "page");
   revalidatePath("/dashboard");
   revalidatePath("/zh/dashboard");
   revalidatePath("/en/dashboard");

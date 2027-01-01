@@ -1,5 +1,6 @@
 import "server-only";
 
+import { readDurableBadgeCache } from "@/lib/badge-cache";
 import {
   parseMusicInput,
   type MusicItemKind,
@@ -37,8 +38,13 @@ type CacheEntry = {
 
 const globalMusic = globalThis as typeof globalThis & {
   __bh8gaMusicMetaCache?: Map<string, CacheEntry>;
+  __bh8gaMusicInFlight?: Map<string, Promise<MusicMetadata | null>>;
 };
 const musicCache = (globalMusic.__bh8gaMusicMetaCache ??= new Map<string, CacheEntry>());
+const musicInFlight = (globalMusic.__bh8gaMusicInFlight ??= new Map<
+  string,
+  Promise<MusicMetadata | null>
+>());
 
 export function isAllowedMusicImageUrl(raw: string): boolean {
   try {
@@ -553,22 +559,44 @@ export async function resolveMusicLink(
   const cached = readCached(cacheKey);
   if (cached.hit) return cached.value;
 
-  const result =
-    ref.provider === "apple-music"
-      ? await resolveAppleMusic(ref, langKey)
-      : await resolveNetease(ref);
+  const pending = musicInFlight.get(cacheKey);
+  if (pending) return pending;
 
-  if (result.metadata) {
-    writeCached(
-      cacheKey,
-      result.metadata,
-      result.partial ? MEMORY_PARTIAL_TTL_MS : MEMORY_CACHE_TTL_MS,
-    );
-    return result.metadata;
-  }
+  const task = (async (): Promise<MusicMetadata | null> => {
+    let confirmedNotFound = false;
 
-  if (!result.transient) {
-    writeCached(cacheKey, null, MEMORY_NEGATIVE_TTL_MS);
-  }
-  return null;
+    const resolved = await readDurableBadgeCache<MusicMetadata>("music", cacheKey, async () => {
+      const result =
+        ref.provider === "apple-music"
+          ? await resolveAppleMusic(ref, langKey)
+          : await resolveNetease(ref);
+
+      if (result.metadata) {
+        return { value: result.metadata, persist: !result.partial };
+      }
+      if (!result.transient) {
+        confirmedNotFound = true;
+      }
+      return null;
+    });
+
+    if (resolved) {
+      writeCached(
+        cacheKey,
+        resolved.value,
+        resolved.persisted ? MEMORY_CACHE_TTL_MS : MEMORY_PARTIAL_TTL_MS,
+      );
+      return resolved.value;
+    }
+
+    if (confirmedNotFound) {
+      writeCached(cacheKey, null, MEMORY_NEGATIVE_TTL_MS);
+    }
+    return null;
+  })().finally(() => {
+    musicInFlight.delete(cacheKey);
+  });
+
+  musicInFlight.set(cacheKey, task);
+  return task;
 }

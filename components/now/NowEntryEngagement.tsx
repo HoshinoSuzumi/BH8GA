@@ -2,9 +2,12 @@
 
 import {
   type ChangeEvent,
+  createContext,
   type FormEvent,
   type KeyboardEvent,
+  type ReactNode,
   useCallback,
+  useContext,
   useEffect,
   useId,
   useMemo,
@@ -34,6 +37,7 @@ import {
   type CreateCommentResponse,
   type DeleteCommentResponse,
   type EngagementErrorResponse,
+  type NowEntriesEngagementBatchResponse,
   type NowEntryCommentsResponse,
   type NowEntryEngagementSummaryDTO,
   type NowEntryReactionsResponse,
@@ -47,6 +51,115 @@ import { useAuthSession, type ClientAuthUser } from "@/lib/use-auth-session";
 import { usePathname } from "@/navigation";
 
 const EASE_OUT = [0.22, 1, 0.36, 1] as const;
+const ENGAGEMENT_BATCH_CHUNK_SIZE = 100;
+
+type NowEngagementContextValue = {
+  entries: Record<string, NowEntryEngagementSummaryDTO>;
+  authRevision: number;
+  hasProvider: boolean;
+};
+
+const DEFAULT_ENGAGEMENT_CONTEXT: NowEngagementContextValue = {
+  entries: {},
+  authRevision: 0,
+  hasProvider: false,
+};
+
+const NowEngagementContext = createContext<NowEngagementContextValue>(DEFAULT_ENGAGEMENT_CONTEXT);
+
+function createEmptyEngagementSummary(entryId: string): NowEntryEngagementSummaryDTO {
+  return {
+    entryId,
+    reactions: REACTION_TYPES.map((type) => ({ type, count: 0, reacted: false })),
+    totalReactions: 0,
+    commentCount: 0,
+  };
+}
+
+async function fetchEngagementBatch(
+  idsKey: string,
+): Promise<Record<string, NowEntryEngagementSummaryDTO>> {
+  const ids = idsKey ? idsKey.split(",").filter(Boolean) : [];
+  if (ids.length === 0) return {};
+
+  const chunks: string[][] = [];
+  for (let i = 0; i < ids.length; i += ENGAGEMENT_BATCH_CHUNK_SIZE) {
+    chunks.push(ids.slice(i, i + ENGAGEMENT_BATCH_CHUNK_SIZE));
+  }
+
+  const responses = await Promise.all(
+    chunks.map((chunk) =>
+      fetchJson<NowEntriesEngagementBatchResponse>(nowEngagementKeys.batch(chunk)),
+    ),
+  );
+
+  const merged: Record<string, NowEntryEngagementSummaryDTO> = {};
+  for (const res of responses) {
+    Object.assign(merged, res.entries);
+  }
+  return merged;
+}
+
+/**
+ * Hydrates /now engagement counts and viewer reaction states in a single batched client request
+ * so the /now route stays ISR-cached at the edge without per-request cookies/session reads.
+ */
+export function NowEngagementProvider({
+  entryIds,
+  children,
+}: {
+  entryIds: string[];
+  children: ReactNode;
+}) {
+  const { user, isLoading: authLoading } = useAuthSession();
+  const prevUserIdRef = useRef<string | null | undefined>(undefined);
+  const [authRevision, setAuthRevision] = useState(0);
+
+  const idsKey = useMemo(() => {
+    const unique: string[] = [];
+    const seen = new Set<string>();
+    for (const id of entryIds) {
+      if (id && !seen.has(id)) {
+        seen.add(id);
+        unique.push(id);
+      }
+    }
+    return unique.join(",");
+  }, [entryIds]);
+
+  const { data, mutate } = useSWR<Record<string, NowEntryEngagementSummaryDTO>>(
+    idsKey ? ["now-engagement-batch", idsKey] : null,
+    ([, key]: readonly [string, string]) => fetchEngagementBatch(key),
+    {
+      revalidateOnFocus: false,
+      keepPreviousData: true,
+    },
+  );
+
+  // Revalidate the single batch once when auth identity switches in-place.
+  useEffect(() => {
+    if (authLoading) return;
+    const currentId = user?.id ?? null;
+    if (prevUserIdRef.current !== undefined && prevUserIdRef.current !== currentId) {
+      setAuthRevision((rev) => rev + 1);
+      void mutate();
+    }
+    prevUserIdRef.current = currentId;
+  }, [authLoading, mutate, user?.id]);
+
+  const contextValue = useMemo<NowEngagementContextValue>(
+    () => ({
+      entries: data ?? {},
+      authRevision,
+      hasProvider: true,
+    }),
+    [authRevision, data],
+  );
+
+  return (
+    <NowEngagementContext.Provider value={contextValue}>{children}</NowEngagementContext.Provider>
+  );
+}
 
 type ReplyTarget = {
   rootId: string;
@@ -587,7 +700,7 @@ export function NowEntryEngagement({
   initial,
 }: {
   entryId: string;
-  initial: NowEntryEngagementSummaryDTO;
+  initial?: NowEntryEngagementSummaryDTO;
 }) {
   const tNow = useTranslations("now.engagement");
   const tReactions = useTranslations("home.blog.reactions");
@@ -595,6 +708,12 @@ export function NowEntryEngagement({
   const locale = useLocale();
   const pathname = usePathname();
   const { user, isAdmin, isLoading: authLoading, mutate: mutateSession } = useAuthSession();
+  const batchContext = useContext(NowEngagementContext);
+
+  const resolvedSummary = useMemo<NowEntryEngagementSummaryDTO>(
+    () => batchContext.entries[entryId] ?? initial ?? createEmptyEngagementSummary(entryId),
+    [batchContext.entries, entryId, initial],
+  );
 
   const panelId = useId();
   const pickerRef = useRef<HTMLDivElement>(null);
@@ -602,6 +721,7 @@ export function NowEntryEngagement({
   const inFlightReactionsRef = useRef<Set<ReactionType>>(new Set());
   const feedbackTimerRef = useRef<number | null>(null);
   const prevUserIdRef = useRef<string | null | undefined>(undefined);
+  const prevAuthRevisionRef = useRef<number>(batchContext.authRevision);
 
   const [pickerOpen, setPickerOpen] = useState(false);
   const [pickerPlacement, setPickerPlacement] = useState<"top" | "bottom">("top");
@@ -611,7 +731,7 @@ export function NowEntryEngagement({
   const [srAnnouncement, setSrAnnouncement] = useState("");
 
   const [commentsOpen, setCommentsOpen] = useState(false);
-  const [commentCount, setCommentCount] = useState(initial.commentCount);
+  const [commentCountOverride, setCommentCountOverride] = useState<number | null>(null);
   const [isMac, setIsMac] = useState(false);
   const [replyTarget, setReplyTarget] = useState<ReplyTarget | null>(null);
   const [deleteTarget, setDeleteTarget] = useState<CommentItemDTO | null>(null);
@@ -622,13 +742,13 @@ export function NowEntryEngagement({
     () => ({
       entryId,
       reactions: REACTION_TYPES.map((type) => {
-        const match = initial.reactions.find((item) => item.type === type);
+        const match = resolvedSummary.reactions.find((item) => item.type === type);
         return match ?? { type, count: 0, reacted: false };
       }),
-      totalCount: initial.totalReactions,
+      totalCount: resolvedSummary.totalReactions,
       requiresAuth: false,
     }),
-    [entryId, initial.reactions, initial.totalReactions],
+    [entryId, resolvedSummary.reactions, resolvedSummary.totalReactions],
   );
 
   const reactionKey = nowEngagementKeys.reactions(entryId);
@@ -655,12 +775,8 @@ export function NowEntryEngagement({
   });
 
   useEffect(() => {
-    setCommentCount(initial.commentCount);
-  }, [initial.commentCount]);
-
-  useEffect(() => {
     if (commentsData && typeof commentsData.totalCount === "number") {
-      setCommentCount(commentsData.totalCount);
+      setCommentCountOverride(commentsData.totalCount);
     }
   }, [commentsData]);
 
@@ -668,12 +784,27 @@ export function NowEntryEngagement({
     setIsMac(/Mac|iPhone|iPad|iPod/i.test(navigator.platform || navigator.userAgent));
   }, []);
 
+  // When rendered inside NowEngagementProvider, clear local per-entry reaction overrides on
+  // auth changes so the single revalidated batch supplies fresh viewer state without N requests.
+  useEffect(() => {
+    if (!batchContext.hasProvider) return;
+    if (prevAuthRevisionRef.current !== batchContext.authRevision) {
+      prevAuthRevisionRef.current = batchContext.authRevision;
+      void mutateReactions(undefined, { revalidate: false });
+      if (!commentsOpen) {
+        setCommentCountOverride(null);
+      }
+    }
+  }, [batchContext.authRevision, batchContext.hasProvider, commentsOpen, mutateReactions]);
+
   // Revalidate viewer-specific capabilities (reacted / canDelete) when auth identity switches in-place.
   useEffect(() => {
     if (authLoading) return;
     const currentId = user?.id ?? null;
     if (prevUserIdRef.current !== undefined && prevUserIdRef.current !== currentId) {
-      void mutateReactions();
+      if (!batchContext.hasProvider) {
+        void mutateReactions();
+      }
       if (commentsOpen) {
         void mutateComments();
       }
@@ -684,7 +815,7 @@ export function NowEntryEngagement({
     } else {
       setReplyTarget(null);
     }
-  }, [authLoading, commentsOpen, mutateComments, mutateReactions, user]);
+  }, [authLoading, batchContext.hasProvider, commentsOpen, mutateComments, mutateReactions, user]);
 
   useEffect(() => {
     return () => {
@@ -897,7 +1028,7 @@ export function NowEntryEngagement({
         }
 
         const created = (await response.json()) as CreateCommentResponse;
-        setCommentCount(created.totalCount);
+        setCommentCountOverride(created.totalCount);
         await mutateComments(
           (current) =>
             current
@@ -948,7 +1079,7 @@ export function NowEntryEngagement({
       }
 
       const result = (await response.json()) as DeleteCommentResponse;
-      setCommentCount(result.totalCount);
+      setCommentCountOverride(result.totalCount);
       if (replyTarget?.targetId === deleteTarget.id || replyTarget?.rootId === deleteTarget.id) {
         setReplyTarget(null);
       }
@@ -963,6 +1094,7 @@ export function NowEntryEngagement({
     }
   };
 
+  const commentCount = commentCountOverride ?? resolvedSummary.commentCount;
   const commentToggleLabel =
     commentCount > 0 ? tNow("comments_count", { count: commentCount }) : tNow("no_comments");
 
@@ -970,9 +1102,9 @@ export function NowEntryEngagement({
     <MotionConfig reducedMotion="user">
       <div className="mt-0.5" aria-label={tNow("bar_label")}>
         {/* Compact GitHub-style reactions + default-collapsed comments bar */}
-        <div className="-ml-1.5 flex flex-wrap items-center gap-1">
+        <div className="-ml-1.5 flex flex-wrap items-center gap-y-1">
           {/* Add-reaction trigger + lightweight anchored non-modal popover */}
-          <div ref={pickerRef} className="relative">
+          <div ref={pickerRef} className="relative shrink-0">
             <Tooltip content={tNow("add_reaction")} isDisabled={pickerOpen}>
               <button
                 ref={triggerRef}
@@ -1049,87 +1181,103 @@ export function NowEntryEngagement({
             </AnimatePresence>
           </div>
 
-          {/* Active (count > 0) reaction chips only */}
-          {visibleReactions.length > 0 && (
-            <div
-              role="group"
-              aria-label={tNow("reactions_label")}
-              className="flex flex-wrap items-center gap-1"
-            >
-              <AnimatePresence initial={false}>
-                {visibleReactions.map((item) => {
-                  const label = tReactions(item.type);
-                  const isPulsing = pulseState?.type === item.type;
-                  const ariaLabel = tReactions("pill_aria_count", {
-                    label,
-                    count: item.count,
-                  });
-                  const tooltip =
-                    item.type === "qsl"
-                      ? `${label} · ${tReactions("qsl_hint")}`
-                      : `${label} · ${item.count}`;
+          {/* Active (count > 0) reaction chips with smooth horizontal width enter/exit */}
+          <div
+            role="group"
+            aria-label={tNow("reactions_label")}
+            aria-hidden={visibleReactions.length === 0 || undefined}
+            className="flex flex-wrap items-center gap-y-1"
+          >
+            <AnimatePresence initial={false}>
+              {visibleReactions.map((item) => {
+                const label = tReactions(item.type);
+                const isPulsing = pulseState?.type === item.type;
+                const ariaLabel = tReactions("pill_aria_count", {
+                  label,
+                  count: item.count,
+                });
+                const tooltip =
+                  item.type === "qsl"
+                    ? `${label} · ${tReactions("qsl_hint")}`
+                    : `${label} · ${item.count}`;
 
-                  return (
-                    <Tooltip key={item.type} content={tooltip}>
-                      <motion.button
-                        type="button"
-                        layout="position"
-                        initial={{ opacity: 0, scale: 0.88 }}
-                        animate={{ opacity: 1, scale: 1 }}
-                        exit={{ opacity: 0, scale: 0.88 }}
-                        whileTap={{ scale: 0.94 }}
-                        transition={{ duration: 0.16, ease: EASE_OUT }}
-                        aria-pressed={item.reacted}
-                        aria-label={ariaLabel}
-                        onClick={() => void handleToggleReaction(item.type)}
-                        className={`relative inline-flex h-7 cursor-pointer items-center gap-1 rounded-full px-2 text-[11.5px] transition-colors select-none focus-visible:outline-1 focus-visible:outline-offset-2 focus-visible:outline-[var(--bh-ink)] ${
-                          item.reacted
-                            ? "bg-transparent font-medium text-[var(--bh-ink)] hover:bg-[var(--bh-subtle)]/80"
-                            : "bg-transparent text-[var(--bh-muted)] hover:bg-[var(--bh-subtle)]/80 hover:text-[var(--bh-ink)]"
-                        }`}
-                      >
-                        {isPulsing && pulseState && (
-                          <motion.span
-                            key={`pulse-${pulseState.seq}`}
-                            aria-hidden="true"
-                            initial={{ opacity: 0.55, scale: 0.98 }}
-                            animate={{ opacity: 0, scale: 1.16 }}
-                            transition={{ duration: 0.36, ease: EASE_OUT }}
-                            className="pointer-events-none absolute -inset-px rounded-full border border-[var(--bh-ink)]/35"
-                          />
-                        )}
-                        <motion.span
-                          key={isPulsing ? `icon-${pulseState?.seq}` : "icon-idle"}
-                          initial={false}
-                          animate={isPulsing ? { scale: [1, 1.24, 1] } : { scale: 1 }}
-                          transition={{ type: "spring", stiffness: 520, damping: 24 }}
-                          className="inline-flex shrink-0"
+                return (
+                  <motion.span
+                    key={item.type}
+                    initial={{ width: 0, opacity: 0, scale: 0.88, overflow: "hidden" }}
+                    animate={{
+                      width: "auto",
+                      opacity: 1,
+                      scale: 1,
+                      transitionEnd: { overflow: "visible" },
+                    }}
+                    exit={{ width: 0, opacity: 0, scale: 0.88, overflow: "hidden" }}
+                    transition={{
+                      width: { duration: 0.24, ease: EASE_OUT },
+                      opacity: { duration: 0.18, ease: EASE_OUT },
+                      scale: { duration: 0.22, ease: EASE_OUT },
+                    }}
+                    style={{ transformOrigin: "left center" }}
+                    className="-my-1 inline-flex shrink-0 items-center py-1"
+                  >
+                    <span className="inline-flex shrink-0 items-center pl-1">
+                      <Tooltip content={tooltip}>
+                        <motion.button
+                          type="button"
+                          whileTap={{ scale: 0.94 }}
+                          transition={{ duration: 0.12 }}
+                          aria-pressed={item.reacted}
+                          aria-label={ariaLabel}
+                          onClick={() => void handleToggleReaction(item.type)}
+                          className={`relative inline-flex h-7 shrink-0 cursor-pointer items-center gap-1 rounded-full px-2 text-[11.5px] whitespace-nowrap transition-colors select-none focus-visible:outline-1 focus-visible:outline-offset-2 focus-visible:outline-[var(--bh-ink)] ${
+                            item.reacted
+                              ? "bg-transparent font-medium text-[var(--bh-ink)] hover:bg-[var(--bh-subtle)]/80"
+                              : "bg-transparent text-[var(--bh-muted)] hover:bg-[var(--bh-subtle)]/80 hover:text-[var(--bh-ink)]"
+                          }`}
                         >
-                          <ReactionGlyph type={item.type} filled={item.reacted} />
-                        </motion.span>
-                        <span className="inline-flex h-[1.1em] items-center overflow-hidden font-mono text-[11px] leading-none tabular-nums">
-                          <AnimatePresence mode="popLayout" initial={false}>
+                          {isPulsing && pulseState && (
                             <motion.span
-                              key={item.count}
-                              initial={{ y: item.reacted ? 5 : -5, opacity: 0 }}
-                              animate={{ y: 0, opacity: 1 }}
-                              exit={{ y: item.reacted ? -5 : 5, opacity: 0 }}
-                              transition={{ duration: 0.16, ease: EASE_OUT }}
-                            >
-                              {item.count}
-                            </motion.span>
-                          </AnimatePresence>
-                        </span>
-                      </motion.button>
-                    </Tooltip>
-                  );
-                })}
-              </AnimatePresence>
-            </div>
-          )}
+                              key={`pulse-${pulseState.seq}`}
+                              aria-hidden="true"
+                              initial={{ opacity: 0.55, scale: 0.98 }}
+                              animate={{ opacity: 0, scale: 1.16 }}
+                              transition={{ duration: 0.36, ease: EASE_OUT }}
+                              className="pointer-events-none absolute -inset-px rounded-full border border-[var(--bh-ink)]/35"
+                            />
+                          )}
+                          <motion.span
+                            key={isPulsing ? `icon-${pulseState?.seq}` : "icon-idle"}
+                            initial={false}
+                            animate={isPulsing ? { scale: [1, 1.24, 1] } : { scale: 1 }}
+                            transition={{ type: "spring", stiffness: 520, damping: 24 }}
+                            className="inline-flex shrink-0"
+                          >
+                            <ReactionGlyph type={item.type} filled={item.reacted} />
+                          </motion.span>
+                          <span className="inline-flex h-[1.1em] items-center overflow-hidden font-mono text-[11px] leading-none tabular-nums">
+                            <AnimatePresence mode="popLayout" initial={false}>
+                              <motion.span
+                                key={item.count}
+                                initial={{ y: item.reacted ? 5 : -5, opacity: 0 }}
+                                animate={{ y: 0, opacity: 1 }}
+                                exit={{ y: item.reacted ? -5 : 5, opacity: 0 }}
+                                transition={{ duration: 0.16, ease: EASE_OUT }}
+                              >
+                                {item.count}
+                              </motion.span>
+                            </AnimatePresence>
+                          </span>
+                        </motion.button>
+                      </Tooltip>
+                    </span>
+                  </motion.span>
+                );
+              })}
+            </AnimatePresence>
+          </div>
 
           {/* Subtle divider between reactions and comment toggle */}
-          <span aria-hidden="true" className="mx-0.5 h-3 w-px bg-[var(--bh-line)]" />
+          <span aria-hidden="true" className="mx-1.5 h-3 w-px shrink-0 bg-[var(--bh-line)]" />
 
           {/* Default-collapsed comment toggle button */}
           <Tooltip content={commentsOpen ? tNow("collapse_comments") : tNow("expand_comments")}>
@@ -1138,14 +1286,27 @@ export function NowEntryEngagement({
               aria-expanded={commentsOpen}
               aria-controls={panelId}
               onClick={() => setCommentsOpen((prev) => !prev)}
-              className={`inline-flex h-7 cursor-pointer items-center gap-1.5 rounded-full px-2.5 text-[12px] transition-colors select-none focus-visible:outline-1 focus-visible:outline-offset-2 focus-visible:outline-[var(--bh-ink)] ${
+              className={`inline-flex h-7 shrink-0 cursor-pointer items-center gap-1.5 rounded-full px-2.5 text-[12px] whitespace-nowrap transition-colors select-none focus-visible:outline-1 focus-visible:outline-offset-2 focus-visible:outline-[var(--bh-ink)] ${
                 commentsOpen
                   ? "bg-[var(--bh-signal-soft)] font-medium text-[var(--bh-ink)]"
                   : "text-[var(--bh-muted)] hover:bg-[var(--bh-subtle)]/80 hover:text-[var(--bh-ink)]"
               }`}
             >
               <TablerMessageCircle aria-hidden="true" className="size-[13.5px] shrink-0" />
-              <span className="tabular-nums">{commentToggleLabel}</span>
+              <span className="inline-flex h-[1.2em] items-center overflow-hidden tabular-nums">
+                <AnimatePresence mode="popLayout" initial={false}>
+                  <motion.span
+                    key={commentToggleLabel}
+                    initial={{ opacity: 0, y: 4 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    exit={{ opacity: 0, y: -4 }}
+                    transition={{ duration: 0.18, ease: EASE_OUT }}
+                    className="inline-block whitespace-nowrap"
+                  >
+                    {commentToggleLabel}
+                  </motion.span>
+                </AnimatePresence>
+              </span>
               <svg
                 aria-hidden="true"
                 viewBox="0 0 24 24"

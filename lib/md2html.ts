@@ -33,6 +33,7 @@ export type TocHeading = {
 export type RenderedMarkdown = {
   html: string;
   headings: TocHeading[];
+  hasUnresolvedBadges?: boolean;
 };
 
 type HastText = {
@@ -179,6 +180,8 @@ const shikiOptions: RehypeShikiOptions = {
     light: "github-light-default",
     dark: "github-dark-default",
   },
+  langs: [],
+  lazy: true,
   defaultColor: "light",
   defaultLanguage: "text",
   fallbackLanguage: "text",
@@ -375,7 +378,7 @@ function hasPendingDirective(text: string): boolean {
 }
 
 function remarkInlineBadges() {
-  return async (tree: MdastNode) => {
+  return async (tree: MdastNode, file: { data: Record<string, unknown> }) => {
     // Pass 1: Reassemble inline badge directives split by remark-gfm autolink literals.
     const reassembleAutolinks = (node: MdastNode) => {
       if (SKIPPED_MDAST_CONTAINERS.has(node.type) || !Array.isArray(node.children)) {
@@ -493,32 +496,44 @@ function remarkInlineBadges() {
     const musicLabels = new Map<string, string>();
     const movieLabels = new Map<string, string>();
     const bookLabels = new Map<string, string>();
+    let unresolvedBadgeCount = 0;
+
     await Promise.all([
       ...[...unresolvedSteamIds].map(async (appId) => {
         const meta = await resolveSteamApp(appId, "zh").catch(() => null);
         if (meta?.name) {
           steamNames.set(appId, meta.name);
+        } else {
+          unresolvedBadgeCount += 1;
         }
       }),
       ...[...unresolvedMusicUrls].map(async (url) => {
         const meta = await resolveMusicLink(url, "zh").catch(() => null);
         if (meta?.displayLabel) {
           musicLabels.set(url, meta.displayLabel);
+        } else {
+          unresolvedBadgeCount += 1;
         }
       }),
       ...[...unresolvedMovieUrls].map(async (url) => {
         const meta = await resolveMovieLink(url, "zh").catch(() => null);
         if (meta?.displayLabel) {
           movieLabels.set(url, meta.displayLabel);
+        } else {
+          unresolvedBadgeCount += 1;
         }
       }),
       ...[...unresolvedBookUrls].map(async (url) => {
         const meta = await resolveBookLink(url, "zh").catch(() => null);
         if (meta?.displayLabel) {
           bookLabels.set(url, meta.displayLabel);
+        } else {
+          unresolvedBadgeCount += 1;
         }
       }),
     ]);
+
+    file.data.hasUnresolvedBadges = unresolvedBadgeCount > 0;
 
     // Pass 3: Replace badge directives with rendered HAST inline badge nodes.
     const walk = (node: MdastNode) => {
@@ -585,6 +600,7 @@ export async function renderPostMarkdown(markdown: string): Promise<RenderedMark
   return {
     html: String(file),
     headings,
+    hasUnresolvedBadges: Boolean(file.data.hasUnresolvedBadges),
   };
 }
 

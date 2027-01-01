@@ -1,6 +1,6 @@
 "use server";
 
-import { revalidatePath, updateTag } from "next/cache";
+import { revalidatePath } from "next/cache";
 import {
   getAdminCommentsOverview,
   permanentlyDeleteAdminComment,
@@ -9,9 +9,8 @@ import {
   type AdminCommentsOverview,
   type AdminCommentStatus,
 } from "@/lib/admin-community-store";
-import { NOW_CACHE_TAG } from "@/lib/now-store";
 
-function refreshModerationViews(source: AdminCommentSource = "post") {
+function refreshModerationViews() {
   revalidatePath("/dashboard");
   revalidatePath("/zh/dashboard");
   revalidatePath("/en/dashboard");
@@ -20,14 +19,6 @@ function refreshModerationViews(source: AdminCommentSource = "post") {
   revalidatePath("/zh/dashboard/comments");
   revalidatePath("/en/dashboard/comments");
   revalidatePath("/[locale]/dashboard/comments", "page");
-
-  if (source === "now") {
-    updateTag(NOW_CACHE_TAG);
-    revalidatePath("/now");
-    revalidatePath("/zh/now");
-    revalidatePath("/en/now");
-    revalidatePath("/[locale]/now", "page");
-  }
 }
 
 export async function fetchAdminCommentsAction(): Promise<AdminCommentsOverview> {
@@ -39,7 +30,7 @@ export async function hideCommentAction(
   source: AdminCommentSource = "post",
 ): Promise<{ ok: true; status: AdminCommentStatus }> {
   const result = await setAdminCommentHidden(commentId, true, source);
-  refreshModerationViews(source);
+  refreshModerationViews();
   return result;
 }
 
@@ -48,7 +39,7 @@ export async function restoreCommentAction(
   source: AdminCommentSource = "post",
 ): Promise<{ ok: true; status: AdminCommentStatus }> {
   const result = await setAdminCommentHidden(commentId, false, source);
-  refreshModerationViews(source);
+  refreshModerationViews();
   return result;
 }
 
@@ -57,6 +48,6 @@ export async function permanentlyDeleteCommentAction(
   source: AdminCommentSource = "post",
 ): Promise<{ ok: true; deletedId: string }> {
   const result = await permanentlyDeleteAdminComment(commentId, source);
-  refreshModerationViews(source);
+  refreshModerationViews();
   return result;
 }

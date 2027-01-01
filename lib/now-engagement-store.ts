@@ -120,77 +120,106 @@ function checkSlidingWindow(
 
 /**
  * Ensures /now engagement tables exist without using Kysely transactions
- * (unsupported by @vercel/postgres-kysely). Memoized per server process.
+ * (unsupported by @vercel/postgres-kysely). Only invoked lazily when a query
+ * hits PostgreSQL `42P01` (undefined_table), keeping cold-start hot paths at 0 DDL RTTs.
  */
 async function ensureNowEngagementTables(): Promise<void> {
   if (!hasDatabaseConfig()) return;
   if (!ensureTablesPromise) {
     ensureTablesPromise = (async () => {
       const db = getDb();
-      await sql`
-        CREATE TABLE IF NOT EXISTS public.ga_now_comments (
-          id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
-          entry_id uuid NOT NULL REFERENCES public.ga_now_entries(id) ON DELETE CASCADE,
-          user_id uuid NOT NULL REFERENCES public.ga_users(id) ON DELETE CASCADE,
-          parent_id uuid REFERENCES public.ga_now_comments(id) ON DELETE CASCADE,
-          reply_to_id uuid REFERENCES public.ga_now_comments(id) ON DELETE SET NULL,
-          content text NOT NULL CHECK (char_length(btrim(content)) BETWEEN 1 AND 2000),
-          hidden_at timestamptz,
-          hidden_by uuid REFERENCES public.ga_users(id) ON DELETE SET NULL,
-          deleted_at timestamptz,
-          deleted_by uuid REFERENCES public.ga_users(id) ON DELETE SET NULL,
-          created_at timestamptz NOT NULL DEFAULT now(),
-          updated_at timestamptz NOT NULL DEFAULT now(),
-          CONSTRAINT ga_now_comments_no_self_parent CHECK (parent_id IS DISTINCT FROM id),
-          CONSTRAINT ga_now_comments_no_self_reply_to CHECK (reply_to_id IS DISTINCT FROM id)
-        )
-      `.execute(db);
-      await sql`
-        CREATE INDEX IF NOT EXISTS ga_now_comments_entry_created_idx
-          ON public.ga_now_comments (entry_id, created_at DESC)
-      `.execute(db);
-      await sql`
-        CREATE INDEX IF NOT EXISTS ga_now_comments_created_idx
-          ON public.ga_now_comments (created_at DESC)
-      `.execute(db);
-      await sql`
-        CREATE INDEX IF NOT EXISTS ga_now_comments_parent_created_idx
-          ON public.ga_now_comments (parent_id, created_at ASC)
-          WHERE parent_id IS NOT NULL
-      `.execute(db);
-      await sql`
-        CREATE INDEX IF NOT EXISTS ga_now_comments_user_created_idx
-          ON public.ga_now_comments (user_id, created_at DESC)
-      `.execute(db);
-      await sql`
-        CREATE TABLE IF NOT EXISTS public.ga_now_reactions (
-          id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
-          entry_id uuid NOT NULL REFERENCES public.ga_now_entries(id) ON DELETE CASCADE,
-          reaction_type text NOT NULL CHECK (reaction_type IN ('like', 'insightful', 'cheer', 'qsl')),
-          actor_key text NOT NULL CHECK (actor_key ~ '^(user|guest):[a-zA-Z0-9_-]{8,128}$'),
-          user_id uuid REFERENCES public.ga_users(id) ON DELETE CASCADE,
-          created_at timestamptz NOT NULL DEFAULT now(),
-          CONSTRAINT ga_now_reactions_actor_user_consistency CHECK (
-            (user_id IS NOT NULL AND actor_key = 'user:' || user_id::text)
-            OR (user_id IS NULL AND actor_key LIKE 'guest:%')
-          ),
-          CONSTRAINT ga_now_reactions_entry_actor_type_uniq UNIQUE (entry_id, actor_key, reaction_type)
-        )
-      `.execute(db);
-      await sql`
-        CREATE INDEX IF NOT EXISTS ga_now_reactions_entry_type_idx
-          ON public.ga_now_reactions (entry_id, reaction_type)
-      `.execute(db);
-      await sql`
-        CREATE INDEX IF NOT EXISTS ga_now_reactions_actor_created_idx
-          ON public.ga_now_reactions (actor_key, created_at DESC)
-      `.execute(db);
+      await Promise.all([
+        sql`
+          CREATE TABLE IF NOT EXISTS public.ga_now_comments (
+            id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+            entry_id uuid NOT NULL REFERENCES public.ga_now_entries(id) ON DELETE CASCADE,
+            user_id uuid NOT NULL REFERENCES public.ga_users(id) ON DELETE CASCADE,
+            parent_id uuid REFERENCES public.ga_now_comments(id) ON DELETE CASCADE,
+            reply_to_id uuid REFERENCES public.ga_now_comments(id) ON DELETE SET NULL,
+            content text NOT NULL CHECK (char_length(btrim(content)) BETWEEN 1 AND 2000),
+            hidden_at timestamptz,
+            hidden_by uuid REFERENCES public.ga_users(id) ON DELETE SET NULL,
+            deleted_at timestamptz,
+            deleted_by uuid REFERENCES public.ga_users(id) ON DELETE SET NULL,
+            created_at timestamptz NOT NULL DEFAULT now(),
+            updated_at timestamptz NOT NULL DEFAULT now(),
+            CONSTRAINT ga_now_comments_no_self_parent CHECK (parent_id IS DISTINCT FROM id),
+            CONSTRAINT ga_now_comments_no_self_reply_to CHECK (reply_to_id IS DISTINCT FROM id)
+          )
+        `.execute(db),
+        sql`
+          CREATE TABLE IF NOT EXISTS public.ga_now_reactions (
+            id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+            entry_id uuid NOT NULL REFERENCES public.ga_now_entries(id) ON DELETE CASCADE,
+            reaction_type text NOT NULL CHECK (reaction_type IN ('like', 'insightful', 'cheer', 'qsl')),
+            actor_key text NOT NULL CHECK (actor_key ~ '^(user|guest):[a-zA-Z0-9_-]{8,128}$'),
+            user_id uuid REFERENCES public.ga_users(id) ON DELETE CASCADE,
+            created_at timestamptz NOT NULL DEFAULT now(),
+            CONSTRAINT ga_now_reactions_actor_user_consistency CHECK (
+              (user_id IS NOT NULL AND actor_key = 'user:' || user_id::text)
+              OR (user_id IS NULL AND actor_key LIKE 'guest:%')
+            ),
+            CONSTRAINT ga_now_reactions_entry_actor_type_uniq UNIQUE (entry_id, actor_key, reaction_type)
+          )
+        `.execute(db),
+      ]);
+      await Promise.all([
+        sql`
+          CREATE INDEX IF NOT EXISTS ga_now_comments_entry_created_idx
+            ON public.ga_now_comments (entry_id, created_at DESC)
+        `.execute(db),
+        sql`
+          CREATE INDEX IF NOT EXISTS ga_now_comments_created_idx
+            ON public.ga_now_comments (created_at DESC)
+        `.execute(db),
+        sql`
+          CREATE INDEX IF NOT EXISTS ga_now_comments_parent_created_idx
+            ON public.ga_now_comments (parent_id, created_at ASC)
+            WHERE parent_id IS NOT NULL
+        `.execute(db),
+        sql`
+          CREATE INDEX IF NOT EXISTS ga_now_comments_user_created_idx
+            ON public.ga_now_comments (user_id, created_at DESC)
+        `.execute(db),
+        sql`
+          CREATE INDEX IF NOT EXISTS ga_now_reactions_entry_type_idx
+            ON public.ga_now_reactions (entry_id, reaction_type)
+        `.execute(db),
+        sql`
+          CREATE INDEX IF NOT EXISTS ga_now_reactions_actor_created_idx
+            ON public.ga_now_reactions (actor_key, created_at DESC)
+        `.execute(db),
+      ]);
     })().catch((error) => {
       ensureTablesPromise = null;
       throw error;
     });
   }
   await ensureTablesPromise;
+}
+
+function isUndefinedTableError(error: unknown): boolean {
+  let current: unknown = error;
+  for (let depth = 0; depth < 4 && current && typeof current === "object"; depth += 1) {
+    const record = current as { code?: unknown; cause?: unknown };
+    if (record.code === "42P01") {
+      return true;
+    }
+    current = record.cause;
+  }
+  return false;
+}
+
+async function withNowEngagementTables<T>(operation: () => Promise<T>): Promise<T> {
+  try {
+    return await operation();
+  } catch (error) {
+    if (!isUndefinedTableError(error)) {
+      throw error;
+    }
+    await ensureNowEngagementTables();
+    return operation();
+  }
 }
 
 async function resolveVisibleNowEntryById(entryId: string): Promise<{ id: string } | null> {
@@ -286,32 +315,40 @@ export async function getNowEntriesEngagementMap(
   }
 
   try {
-    await ensureNowEngagementTables();
     const db = getDb();
 
-    const [reactionRows, commentCountRows] = await Promise.all([
-      db
-        .selectFrom("ga_now_reactions")
-        .select([
-          "entry_id",
-          "reaction_type",
-          (eb) => eb.fn.countAll<string>().as("count"),
-          actorKey
-            ? sql<boolean>`bool_or(actor_key = ${actorKey})`.as("reacted")
-            : sql<boolean>`false`.as("reacted"),
-        ])
-        .where("entry_id", "in", validIds)
-        .groupBy(["entry_id", "reaction_type"])
-        .execute(),
-      db
-        .selectFrom("ga_now_comments")
-        .select(["entry_id", (eb) => eb.fn.countAll<string>().as("count")])
-        .where("entry_id", "in", validIds)
-        .where("deleted_at", "is", null)
-        .where("hidden_at", "is", null)
-        .groupBy("entry_id")
-        .execute(),
-    ]);
+    const [reactionRows, commentCountRows] = await withNowEngagementTables(() =>
+      Promise.all([
+        db
+          .selectFrom("ga_now_reactions")
+          .innerJoin("ga_now_entries", "ga_now_entries.id", "ga_now_reactions.entry_id")
+          .select([
+            "ga_now_reactions.entry_id as entry_id",
+            "ga_now_reactions.reaction_type as reaction_type",
+            (eb) => eb.fn.countAll<string>().as("count"),
+            actorKey
+              ? sql<boolean>`bool_or(ga_now_reactions.actor_key = ${actorKey})`.as("reacted")
+              : sql<boolean>`false`.as("reacted"),
+          ])
+          .where("ga_now_reactions.entry_id", "in", validIds)
+          .where("ga_now_entries.hidden", "=", false)
+          .groupBy(["ga_now_reactions.entry_id", "ga_now_reactions.reaction_type"])
+          .execute(),
+        db
+          .selectFrom("ga_now_comments")
+          .innerJoin("ga_now_entries", "ga_now_entries.id", "ga_now_comments.entry_id")
+          .select([
+            "ga_now_comments.entry_id as entry_id",
+            (eb) => eb.fn.countAll<string>().as("count"),
+          ])
+          .where("ga_now_comments.entry_id", "in", validIds)
+          .where("ga_now_entries.hidden", "=", false)
+          .where("ga_now_comments.deleted_at", "is", null)
+          .where("ga_now_comments.hidden_at", "is", null)
+          .groupBy("ga_now_comments.entry_id")
+          .execute(),
+      ]),
+    );
 
     const reactionLookup = new Map<string, Map<string, { count: number; reacted: boolean }>>();
     for (const row of reactionRows) {
@@ -369,8 +406,9 @@ export async function getNowEntryReactions(
     return null;
   }
 
-  await ensureNowEngagementTables();
-  const { reactions, totalCount } = await readNowReactionSummary(entry.id, actorKey);
+  const { reactions, totalCount } = await withNowEngagementTables(() =>
+    readNowReactionSummary(entry.id, actorKey),
+  );
 
   return {
     entryId: entry.id,
@@ -407,7 +445,6 @@ export async function toggleNowEntryReaction(params: {
     };
   }
 
-  await ensureNowEngagementTables();
   const db = getDb();
 
   if (params.userId !== null) {
@@ -462,62 +499,66 @@ export async function toggleNowEntryReaction(params: {
         };
       }
     }
+  }
 
-    const recentDbRow = await db
-      .selectFrom("ga_now_reactions")
-      .select((eb) => eb.fn.countAll<string>().as("count"))
-      .where("actor_key", "=", params.actorKey)
-      .where("created_at", ">=", sql<Date>`now() - interval '60 seconds'`)
-      .executeTakeFirst();
+  return withNowEngagementTables(async (): Promise<ToggleNowReactionStoreResult> => {
+    if (!params.isAdmin) {
+      const recentDbRow = await db
+        .selectFrom("ga_now_reactions")
+        .select((eb) => eb.fn.countAll<string>().as("count"))
+        .where("actor_key", "=", params.actorKey)
+        .where("created_at", ">=", sql<Date>`now() - interval '60 seconds'`)
+        .executeTakeFirst();
 
-    if (Number(recentDbRow?.count ?? 0) >= REACTION_ACTOR_LIMIT_PER_MIN) {
-      return {
-        ok: false,
-        status: 429,
-        code: "RATE_LIMITED",
-        message: "Too many reactions in a short time. Please slow down.",
-        retryAfterSeconds: 60,
-      };
+      if (Number(recentDbRow?.count ?? 0) >= REACTION_ACTOR_LIMIT_PER_MIN) {
+        return {
+          ok: false,
+          status: 429,
+          code: "RATE_LIMITED",
+          message: "Too many reactions in a short time. Please slow down.",
+          retryAfterSeconds: 60,
+        };
+      }
     }
-  }
 
-  // Atomic toggle: DELETE first; if nothing was removed, INSERT with ON CONFLICT DO NOTHING.
-  const deleted = await db
-    .deleteFrom("ga_now_reactions")
-    .where("entry_id", "=", entry.id)
-    .where("actor_key", "=", params.actorKey)
-    .where("reaction_type", "=", params.type)
-    .returning("id")
-    .execute();
-
-  let reacted: boolean;
-  if (deleted.length > 0) {
-    reacted = false;
-  } else {
-    await db
-      .insertInto("ga_now_reactions")
-      .values({
-        entry_id: entry.id,
-        reaction_type: params.type,
-        actor_key: params.actorKey,
-        user_id: params.userId,
-      })
-      .onConflict((oc) => oc.columns(["entry_id", "actor_key", "reaction_type"]).doNothing())
+    // Atomic toggle: DELETE first; if nothing was removed, INSERT with ON CONFLICT DO NOTHING.
+    const deleted = await db
+      .deleteFrom("ga_now_reactions")
+      .where("entry_id", "=", entry.id)
+      .where("actor_key", "=", params.actorKey)
+      .where("reaction_type", "=", params.type)
+      .returning("id")
       .execute();
-    reacted = true;
-  }
 
-  const { reactions, totalCount } = await readNowReactionSummary(entry.id, params.actorKey);
+    let reacted: boolean;
+    if (deleted.length > 0) {
+      reacted = false;
+    } else {
+      await db
+        .insertInto("ga_now_reactions")
+        .values({
+          entry_id: entry.id,
+          reaction_type: params.type,
+          actor_key: params.actorKey,
+          user_id: params.userId,
+        })
+        .onConflict((oc) => oc.columns(["entry_id", "actor_key", "reaction_type"]).doNothing())
+        .execute();
+      reacted = true;
+    }
 
-  return {
-    ok: true,
-    data: {
-      entryId: entry.id,
-      toggled: { type: params.type, reacted },
-      reactions,
-      totalCount,
-    },
-  };
+    const { reactions, totalCount } = await readNowReactionSummary(entry.id, params.actorKey);
+
+    return {
+      ok: true,
+      data: {
+        entryId: entry.id,
+        toggled: { type: params.type, reacted },
+        reactions,
+        totalCount,
+      },
+    };
+  });
 }
 
 export async function listNowEntryComments(
@@ -529,31 +570,31 @@ export async function listNowEntryComments(
     return null;
   }
 
-  await ensureNowEngagementTables();
-
-  const rows = await getDb()
-    .selectFrom("ga_now_comments")
-    .innerJoin("ga_users", "ga_users.id", "ga_now_comments.user_id")
-    .select([
-      "ga_now_comments.id as id",
-      "ga_now_comments.parent_id as parent_id",
-      "ga_now_comments.reply_to_id as reply_to_id",
-      "ga_now_comments.user_id as user_id",
-      "ga_now_comments.content as content",
-      "ga_now_comments.hidden_at as hidden_at",
-      "ga_now_comments.deleted_at as deleted_at",
-      "ga_now_comments.created_at as created_at",
-      "ga_users.name as author_name",
-      "ga_users.image as author_image",
-      // Selected strictly for internal single-admin evaluation; never exposed in public DTOs.
-      "ga_users.email as author_email",
-      "ga_users.email_verified as author_email_verified",
-      "ga_users.identra_sub as author_identra_sub",
-    ])
-    .where("ga_now_comments.entry_id", "=", entry.id)
-    .orderBy("ga_now_comments.created_at", "asc")
-    .orderBy("ga_now_comments.id", "asc")
-    .execute();
+  const rows = await withNowEngagementTables(() =>
+    getDb()
+      .selectFrom("ga_now_comments")
+      .innerJoin("ga_users", "ga_users.id", "ga_now_comments.user_id")
+      .select([
+        "ga_now_comments.id as id",
+        "ga_now_comments.parent_id as parent_id",
+        "ga_now_comments.reply_to_id as reply_to_id",
+        "ga_now_comments.user_id as user_id",
+        "ga_now_comments.content as content",
+        "ga_now_comments.hidden_at as hidden_at",
+        "ga_now_comments.deleted_at as deleted_at",
+        "ga_now_comments.created_at as created_at",
+        "ga_users.name as author_name",
+        "ga_users.image as author_image",
+        // Selected strictly for internal single-admin evaluation; never exposed in public DTOs.
+        "ga_users.email as author_email",
+        "ga_users.email_verified as author_email_verified",
+        "ga_users.identra_sub as author_identra_sub",
+      ])
+      .where("ga_now_comments.entry_id", "=", entry.id)
+      .orderBy("ga_now_comments.created_at", "asc")
+      .orderBy("ga_now_comments.id", "asc")
+      .execute(),
+  );
 
   const rowsById = new Map(rows.map((row) => [row.id, row]));
   const repliesByParent = new Map<string, CommentItemDTO[]>();
@@ -710,7 +751,6 @@ export async function createNowEntryComment(params: {
     };
   }
 
-  await ensureNowEngagementTables();
   const db = getDb();
 
   const authorRow = await db
@@ -728,155 +768,160 @@ export async function createNowEntryComment(params: {
     };
   }
 
-  let resolvedParentId: string | null = null;
-  let resolvedReplyToId: string | null = null;
-  let replyTo: CommentReplyTargetDTO | null = null;
+  return withNowEngagementTables(async (): Promise<CreateCommentStoreResult> => {
+    let resolvedParentId: string | null = null;
+    let resolvedReplyToId: string | null = null;
+    let replyTo: CommentReplyTargetDTO | null = null;
 
-  if (params.parentId !== undefined && params.parentId !== null && params.parentId !== "") {
-    if (!isUuid(params.parentId)) {
-      return {
-        ok: false,
-        status: 400,
-        code: "INVALID_INPUT",
-        message: "Invalid parent comment identifier.",
-      };
-    }
-
-    const target = await db
-      .selectFrom("ga_now_comments")
-      .innerJoin("ga_users", "ga_users.id", "ga_now_comments.user_id")
-      .select([
-        "ga_now_comments.id as id",
-        "ga_now_comments.parent_id as parent_id",
-        "ga_users.name as author_name",
-      ])
-      .where("ga_now_comments.id", "=", params.parentId)
-      .where("ga_now_comments.entry_id", "=", entry.id)
-      .where("ga_now_comments.deleted_at", "is", null)
-      .where("ga_now_comments.hidden_at", "is", null)
-      .executeTakeFirst();
-
-    if (!target) {
-      return {
-        ok: false,
-        status: 404,
-        code: "NOT_FOUND",
-        message: "Parent comment not found.",
-      };
-    }
-
-    if (target.parent_id === null) {
-      resolvedParentId = target.id;
-      resolvedReplyToId = null;
-    } else {
-      resolvedParentId = target.parent_id;
-      resolvedReplyToId = target.id;
-      replyTo = {
-        commentId: target.id,
-        authorName: normalizeAuthorName(target.author_name),
-      };
-    }
-  }
-
-  // PostgreSQL-backed rate limiting & duplicate guard (admin exempt).
-  if (!params.isAdmin) {
-    const nowMs = Date.now();
-    const recentRows = await db
-      .selectFrom("ga_now_comments")
-      .select(["entry_id", "content", "hidden_at", "deleted_at", "created_at"])
-      .where("user_id", "=", params.userId)
-      .where(
-        "created_at",
-        ">=",
-        sql<Date>`now() - make_interval(secs => ${COMMENT_BURST_WINDOW_SECONDS})`,
-      )
-      .orderBy("created_at", "desc")
-      .limit(COMMENT_BURST_LIMIT + 1)
-      .execute();
-
-    if (recentRows.length > 0) {
-      const newestAgeSec = (nowMs - toEpochMs(recentRows[0].created_at)) / 1000;
-      if (newestAgeSec < COMMENT_COOLDOWN_SECONDS) {
-        const retryAfterSeconds = Math.max(1, Math.ceil(COMMENT_COOLDOWN_SECONDS - newestAgeSec));
+    if (params.parentId !== undefined && params.parentId !== null && params.parentId !== "") {
+      if (!isUuid(params.parentId)) {
         return {
           ok: false,
-          status: 429,
-          code: "RATE_LIMITED",
-          message: "You are commenting too quickly. Please wait a moment.",
-          retryAfterSeconds,
+          status: 400,
+          code: "INVALID_INPUT",
+          message: "Invalid parent comment identifier.",
+        };
+      }
+
+      const target = await db
+        .selectFrom("ga_now_comments")
+        .innerJoin("ga_users", "ga_users.id", "ga_now_comments.user_id")
+        .select([
+          "ga_now_comments.id as id",
+          "ga_now_comments.parent_id as parent_id",
+          "ga_users.name as author_name",
+        ])
+        .where("ga_now_comments.id", "=", params.parentId)
+        .where("ga_now_comments.entry_id", "=", entry.id)
+        .where("ga_now_comments.deleted_at", "is", null)
+        .where("ga_now_comments.hidden_at", "is", null)
+        .executeTakeFirst();
+
+      if (!target) {
+        return {
+          ok: false,
+          status: 404,
+          code: "NOT_FOUND",
+          message: "Parent comment not found.",
+        };
+      }
+
+      if (target.parent_id === null) {
+        resolvedParentId = target.id;
+        resolvedReplyToId = null;
+      } else {
+        resolvedParentId = target.parent_id;
+        resolvedReplyToId = target.id;
+        replyTo = {
+          commentId: target.id,
+          authorName: normalizeAuthorName(target.author_name),
         };
       }
     }
 
-    if (recentRows.length >= COMMENT_BURST_LIMIT) {
-      const oldestInWindow = recentRows[COMMENT_BURST_LIMIT - 1];
-      const oldestAgeSec = (nowMs - toEpochMs(oldestInWindow.created_at)) / 1000;
-      const retryAfterSeconds = Math.max(1, Math.ceil(COMMENT_BURST_WINDOW_SECONDS - oldestAgeSec));
-      return {
-        ok: false,
-        status: 429,
-        code: "RATE_LIMITED",
-        message: "Too many comments posted recently. Please try again later.",
-        retryAfterSeconds,
-      };
-    }
+    // PostgreSQL-backed rate limiting & duplicate guard (admin exempt).
+    if (!params.isAdmin) {
+      const nowMs = Date.now();
+      const recentRows = await db
+        .selectFrom("ga_now_comments")
+        .select(["entry_id", "content", "hidden_at", "deleted_at", "created_at"])
+        .where("user_id", "=", params.userId)
+        .where(
+          "created_at",
+          ">=",
+          sql<Date>`now() - make_interval(secs => ${COMMENT_BURST_WINDOW_SECONDS})`,
+        )
+        .orderBy("created_at", "desc")
+        .limit(COMMENT_BURST_LIMIT + 1)
+        .execute();
 
-    const duplicate = recentRows.some((row) => {
-      if (row.entry_id !== entry.id || row.deleted_at !== null || row.hidden_at !== null) {
-        return false;
+      if (recentRows.length > 0) {
+        const newestAgeSec = (nowMs - toEpochMs(recentRows[0].created_at)) / 1000;
+        if (newestAgeSec < COMMENT_COOLDOWN_SECONDS) {
+          const retryAfterSeconds = Math.max(1, Math.ceil(COMMENT_COOLDOWN_SECONDS - newestAgeSec));
+          return {
+            ok: false,
+            status: 429,
+            code: "RATE_LIMITED",
+            message: "You are commenting too quickly. Please wait a moment.",
+            retryAfterSeconds,
+          };
+        }
       }
-      const ageSec = (nowMs - toEpochMs(row.created_at)) / 1000;
-      return ageSec < COMMENT_DUPLICATE_WINDOW_SECONDS && row.content === validated.content;
-    });
 
-    if (duplicate) {
-      return {
-        ok: false,
-        status: 409,
-        code: "DUPLICATE_COMMENT",
-        message: "You already posted this comment a moment ago.",
-      };
+      if (recentRows.length >= COMMENT_BURST_LIMIT) {
+        const oldestInWindow = recentRows[COMMENT_BURST_LIMIT - 1];
+        const oldestAgeSec = (nowMs - toEpochMs(oldestInWindow.created_at)) / 1000;
+        const retryAfterSeconds = Math.max(
+          1,
+          Math.ceil(COMMENT_BURST_WINDOW_SECONDS - oldestAgeSec),
+        );
+        return {
+          ok: false,
+          status: 429,
+          code: "RATE_LIMITED",
+          message: "Too many comments posted recently. Please try again later.",
+          retryAfterSeconds,
+        };
+      }
+
+      const duplicate = recentRows.some((row) => {
+        if (row.entry_id !== entry.id || row.deleted_at !== null || row.hidden_at !== null) {
+          return false;
+        }
+        const ageSec = (nowMs - toEpochMs(row.created_at)) / 1000;
+        return ageSec < COMMENT_DUPLICATE_WINDOW_SECONDS && row.content === validated.content;
+      });
+
+      if (duplicate) {
+        return {
+          ok: false,
+          status: 409,
+          code: "DUPLICATE_COMMENT",
+          message: "You already posted this comment a moment ago.",
+        };
+      }
     }
-  }
 
-  const inserted = await db
-    .insertInto("ga_now_comments")
-    .values({
-      entry_id: entry.id,
-      user_id: authorRow.id,
-      parent_id: resolvedParentId,
-      reply_to_id: resolvedReplyToId,
-      content: validated.content,
-    })
-    .returning(["id", "parent_id", "content", "created_at"])
-    .executeTakeFirstOrThrow();
+    const inserted = await db
+      .insertInto("ga_now_comments")
+      .values({
+        entry_id: entry.id,
+        user_id: authorRow.id,
+        parent_id: resolvedParentId,
+        reply_to_id: resolvedReplyToId,
+        content: validated.content,
+      })
+      .returning(["id", "parent_id", "content", "created_at"])
+      .executeTakeFirstOrThrow();
 
-  const totalCount = await countActiveNowComments(entry.id);
+    const totalCount = await countActiveNowComments(entry.id);
 
-  const comment: CommentItemDTO = {
-    id: inserted.id,
-    parentId: inserted.parent_id,
-    replyTo,
-    content: inserted.content,
-    isDeleted: false,
-    createdAt: toIsoTimestamp(inserted.created_at),
-    author: {
-      id: authorRow.id,
-      name: normalizeAuthorName(authorRow.name),
-      image: sanitizeAvatarUrl(authorRow.image),
-      isAdmin: params.isAdmin,
-    },
-    canDelete: true,
-    replies: [],
-  };
+    const comment: CommentItemDTO = {
+      id: inserted.id,
+      parentId: inserted.parent_id,
+      replyTo,
+      content: inserted.content,
+      isDeleted: false,
+      createdAt: toIsoTimestamp(inserted.created_at),
+      author: {
+        id: authorRow.id,
+        name: normalizeAuthorName(authorRow.name),
+        image: sanitizeAvatarUrl(authorRow.image),
+        isAdmin: params.isAdmin,
+      },
+      canDelete: true,
+      replies: [],
+    };
 
-  return {
-    ok: true,
-    data: {
-      comment,
-      totalCount,
-    },
-  };
+    return {
+      ok: true,
+      data: {
+        comment,
+        totalCount,
+      },
+    };
+  });
 }
 
 export async function deleteNowEntryComment(params: {
@@ -922,82 +967,83 @@ export async function deleteNowEntryComment(params: {
     };
   }
 
-  await ensureNowEngagementTables();
   const db = getDb();
 
-  const target = await db
-    .selectFrom("ga_now_comments")
-    .select(["id", "user_id", "parent_id", "hidden_at", "deleted_at"])
-    .where("id", "=", params.commentId)
-    .where("entry_id", "=", entry.id)
-    .executeTakeFirst();
-
-  if (!target || target.deleted_at !== null || (!params.isAdmin && target.hidden_at !== null)) {
-    return {
-      ok: false,
-      status: 404,
-      code: "NOT_FOUND",
-      message: "Comment not found.",
-    };
-  }
-
-  if (target.user_id !== params.userId && !params.isAdmin) {
-    return {
-      ok: false,
-      status: 403,
-      code: "FORBIDDEN",
-      message: "You can only delete your own comments.",
-    };
-  }
-
-  const actorExists = await db
-    .selectFrom("ga_users")
-    .select("id")
-    .where("id", "=", params.userId)
-    .executeTakeFirst();
-
-  const updated = await db
-    .updateTable("ga_now_comments")
-    .set({
-      deleted_at: new Date(),
-      deleted_by: actorExists ? actorExists.id : null,
-      updated_at: new Date(),
-    })
-    .where("id", "=", target.id)
-    .where("entry_id", "=", entry.id)
-    .where("deleted_at", "is", null)
-    .returning("id")
-    .executeTakeFirst();
-
-  if (!updated) {
-    return {
-      ok: false,
-      status: 404,
-      code: "NOT_FOUND",
-      message: "Comment not found.",
-    };
-  }
-
-  let tombstoned = false;
-  if (target.parent_id === null) {
-    const childRow = await db
+  return withNowEngagementTables(async (): Promise<DeleteCommentStoreResult> => {
+    const target = await db
       .selectFrom("ga_now_comments")
-      .select((eb) => eb.fn.countAll<string>().as("count"))
-      .where("parent_id", "=", target.id)
-      .where("deleted_at", "is", null)
-      .where("hidden_at", "is", null)
+      .select(["id", "user_id", "parent_id", "hidden_at", "deleted_at"])
+      .where("id", "=", params.commentId)
+      .where("entry_id", "=", entry.id)
       .executeTakeFirst();
-    tombstoned = Number(childRow?.count ?? 0) > 0;
-  }
 
-  const totalCount = await countActiveNowComments(entry.id);
+    if (!target || target.deleted_at !== null || (!params.isAdmin && target.hidden_at !== null)) {
+      return {
+        ok: false,
+        status: 404,
+        code: "NOT_FOUND",
+        message: "Comment not found.",
+      };
+    }
 
-  return {
-    ok: true,
-    data: {
-      deletedId: target.id,
-      tombstoned,
-      totalCount,
-    },
-  };
+    if (target.user_id !== params.userId && !params.isAdmin) {
+      return {
+        ok: false,
+        status: 403,
+        code: "FORBIDDEN",
+        message: "You can only delete your own comments.",
+      };
+    }
+
+    const actorExists = await db
+      .selectFrom("ga_users")
+      .select("id")
+      .where("id", "=", params.userId)
+      .executeTakeFirst();
+
+    const updated = await db
+      .updateTable("ga_now_comments")
+      .set({
+        deleted_at: new Date(),
+        deleted_by: actorExists ? actorExists.id : null,
+        updated_at: new Date(),
+      })
+      .where("id", "=", target.id)
+      .where("entry_id", "=", entry.id)
+      .where("deleted_at", "is", null)
+      .returning("id")
+      .executeTakeFirst();
+
+    if (!updated) {
+      return {
+        ok: false,
+        status: 404,
+        code: "NOT_FOUND",
+        message: "Comment not found.",
+      };
+    }
+
+    let tombstoned = false;
+    if (target.parent_id === null) {
+      const childRow = await db
+        .selectFrom("ga_now_comments")
+        .select((eb) => eb.fn.countAll<string>().as("count"))
+        .where("parent_id", "=", target.id)
+        .where("deleted_at", "is", null)
+        .where("hidden_at", "is", null)
+        .executeTakeFirst();
+      tombstoned = Number(childRow?.count ?? 0) > 0;
+    }
+
+    const totalCount = await countActiveNowComments(entry.id);
+
+    return {
+      ok: true,
+      data: {
+        deletedId: target.id,
+        tombstoned,
+        totalCount,
+      },
+    };
+  });
 }
