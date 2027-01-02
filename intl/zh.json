@@ -121,63 +121,6 @@
         "title": "用户管理",
         "description": "查看已通过 Uniiem ID 登录的成员与互动活跃度"
       },
-      "comments": {
-        "page_title": "评论管理",
-        "subtitle": "查看、隐藏、恢复或彻底删除文章评论，并概览互动数据",
-        "summary_label": "评论与互动概览",
-        "refresh": "刷新",
-        "stats": {
-          "visible": "公开评论",
-          "hidden": "已隐藏",
-          "deleted": "已软删除",
-          "reactions": "累计互动"
-        },
-        "search_placeholder": "搜索评论内容、作者或文章…",
-        "clear_search": "清空搜索",
-        "post_filter": "按文章筛选",
-        "all_posts": "全部文章",
-        "status_filter": "按状态筛选",
-        "all": "全部",
-        "status_visible": "显示中",
-        "status_hidden": "已隐藏",
-        "status_deleted": "已删除",
-        "author_badge": "作者",
-        "reply_badge": "回复",
-        "reply_to_user": "回复 @{name}",
-        "reply_count": "{count} 条回复",
-        "hide": "隐藏",
-        "unhide": "取消隐藏",
-        "restore": "恢复显示",
-        "delete_permanently": "彻底删除",
-        "permanent_delete_title": "彻底删除评论？",
-        "permanent_delete_confirm": "此操作将永久从数据库删除这条评论，无法恢复。",
-        "permanent_delete_confirm_with_replies": "此操作将永久删除这条评论及其下方的 {count} 条回复，无法恢复。",
-        "cancel": "取消",
-        "empty": "暂时还没有任何评论。",
-        "no_matches": "没有匹配当前筛选条件的评论。",
-        "request_failed": "操作失败，请稍后重试。"
-      },
-      "users": {
-        "page_title": "用户管理",
-        "subtitle": "查看已通过 Uniiem ID 登录的站点成员与活跃记录",
-        "refresh": "刷新",
-        "search_placeholder": "搜索用户名或邮箱…",
-        "clear_search": "清空搜索",
-        "role_filter": "按角色筛选",
-        "all": "全部",
-        "role_admin": "管理员",
-        "role_user": "普通用户",
-        "no_email": "未提供邮箱",
-        "activity_summary": "{comments} 评论 · {reactions} 互动",
-        "empty": "暂无匹配的用户记录。",
-        "columns": {
-          "user": "用户",
-          "role": "角色",
-          "activity": "互动记录",
-          "created_at": "首次登录",
-          "last_login_at": "最近登录"
-        }
-      },
       "projects": {
         "title": "作品集管理",
         "description": "管理首页作品、图标、排序与展示状态"

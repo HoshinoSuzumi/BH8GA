@@ -89,6 +89,13 @@ export default async function Page() {
       icon: TablerUsers,
     },
     {
+      href: "/dashboard/now",
+      title: t("now.title"),
+      description: t("now.description"),
+      badge: nowRes ? String(nowRes.total) : undefined,
+      icon: TablerClock,
+    },
+    {
       href: "/dashboard/projects",
       title: t("projects.title"),
       description: t("projects.description"),
@@ -101,13 +108,6 @@ export default async function Page() {
       description: t("bio.description"),
       badge: "ZH · EN",
       icon: TablerId,
-    },
-    {
-      href: "/dashboard/now",
-      title: t("now.title"),
-      description: t("now.description"),
-      badge: nowRes ? String(nowRes.total) : undefined,
-      icon: TablerClock,
     },
     {
       href: "/dashboard/send-card",

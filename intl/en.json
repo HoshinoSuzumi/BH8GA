@@ -126,63 +126,6 @@
         "title": "Users",
         "description": "View members signed in via Uniiem ID and their activity"
       },
-      "comments": {
-        "page_title": "Comments",
-        "subtitle": "Review, hide, restore, or permanently delete reader comments and track reactions",
-        "summary_label": "Comments and reactions summary",
-        "refresh": "Refresh",
-        "stats": {
-          "visible": "Visible",
-          "hidden": "Hidden",
-          "deleted": "Soft-deleted",
-          "reactions": "Reactions"
-        },
-        "search_placeholder": "Search content, author, or post…",
-        "clear_search": "Clear search",
-        "post_filter": "Filter by post",
-        "all_posts": "All posts",
-        "status_filter": "Filter by status",
-        "all": "All",
-        "status_visible": "Visible",
-        "status_hidden": "Hidden",
-        "status_deleted": "Deleted",
-        "author_badge": "Author",
-        "reply_badge": "Reply",
-        "reply_to_user": "Reply to @{name}",
-        "reply_count": "{count, plural, one {# reply} other {# replies}}",
-        "hide": "Hide",
-        "unhide": "Unhide",
-        "restore": "Restore",
-        "delete_permanently": "Delete permanently",
-        "permanent_delete_title": "Permanently delete comment?",
-        "permanent_delete_confirm": "This will permanently remove this comment from the database. This action cannot be undone.",
-        "permanent_delete_confirm_with_replies": "This will permanently remove this comment and its {count, plural, one {# reply} other {# replies}}. This action cannot be undone.",
-        "cancel": "Cancel",
-        "empty": "No comments yet.",
-        "no_matches": "No comments match your current filters.",
-        "request_failed": "Action failed. Please try again."
-      },
-      "users": {
-        "page_title": "Users",
-        "subtitle": "Review members authenticated via Uniiem ID and their engagement",
-        "refresh": "Refresh",
-        "search_placeholder": "Search name or email…",
-        "clear_search": "Clear search",
-        "role_filter": "Filter by role",
-        "all": "All",
-        "role_admin": "Admin",
-        "role_user": "Member",
-        "no_email": "No email",
-        "activity_summary": "{comments} comments · {reactions} reactions",
-        "empty": "No matching users found.",
-        "columns": {
-          "user": "User",
-          "role": "Role",
-          "activity": "Activity",
-          "created_at": "First sign-in",
-          "last_login_at": "Last sign-in"
-        }
-      },
       "projects": {
         "title": "Portfolio",
         "description": "Manage homepage projects, icons, order and visibility"

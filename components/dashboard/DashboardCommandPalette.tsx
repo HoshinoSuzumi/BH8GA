@@ -147,19 +147,6 @@ export function DashboardCommandPalette({
         },
       },
       {
-        id: "site:projects",
-        group: "site",
-        label: tCmd("actions.site_projects"),
-        hint: "/projects",
-        icon: TablerBoxSeam,
-        keywords: ["projects", "portfolio", "public", "项目", "作品"],
-        externalStyle: true,
-        perform: () => {
-          close();
-          router.push("/projects");
-        },
-      },
-      {
         id: "site:now",
         group: "site",
         label: tCmd("actions.site_now"),
@@ -170,6 +157,19 @@ export function DashboardCommandPalette({
         perform: () => {
           close();
           router.push("/now");
+        },
+      },
+      {
+        id: "site:projects",
+        group: "site",
+        label: tCmd("actions.site_projects"),
+        hint: "/projects",
+        icon: TablerBoxSeam,
+        keywords: ["projects", "portfolio", "public", "项目", "作品"],
+        externalStyle: true,
+        perform: () => {
+          close();
+          router.push("/projects");
         },
       },
       {

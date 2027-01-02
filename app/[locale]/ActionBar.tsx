@@ -116,16 +116,16 @@ export const ActionBar = () => {
   const navItems = [
     { href: "/posts", label: t("home.blog.title"), active: inBlog, Icon: TablerArticle },
     {
-      href: "/projects",
-      label: t("projects.title"),
-      active: pathname === "/projects",
-      Icon: TablerBoxSeam,
-    },
-    {
       href: "/now",
       label: t("now.nav"),
       active: pathname === "/now",
       Icon: TablerClock,
+    },
+    {
+      href: "/projects",
+      label: t("projects.title"),
+      active: pathname === "/projects",
+      Icon: TablerBoxSeam,
     },
     {
       href: "/gallery",
