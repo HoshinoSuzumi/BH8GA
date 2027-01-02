@@ -83,7 +83,7 @@
     --bh-scrollbar-thumb: rgba(255, 255, 255, 0.13);
     --bh-scrollbar-thumb-hover: rgba(255, 255, 255, 0.24);
     --bh-scrollbar-thumb-active: rgba(255, 255, 255, 0.34);
-    --bh-year-watermark: rgba(255, 255, 255, 0.042);
+    --bh-year-watermark: rgba(255, 255, 255, 0.09);
     --bh-selection-bg: rgba(255, 255, 255, 0.15);
 
     --background: var(--bh-bg);
