@@ -1,13 +1,20 @@
 "use client";
 
-import { type ReactNode, useEffect, useRef, useState } from "react";
-import Lenis from "lenis";
+import { type ReactNode, useCallback, useEffect, useRef, useState } from "react";
 import { useTranslations } from "next-intl";
+import { type LightboxItem, PostLightbox } from "@/components/blog/PostLightbox";
 
 type LightboxState = {
-  src: string;
-  alt: string;
+  isOpen: boolean;
+  items: LightboxItem[];
+  index: number;
 };
+
+function isLightboxEligibleImage(img: HTMLImageElement): boolean {
+  return (
+    !img.closest("a") && img.dataset.noLightbox !== "true" && !img.closest(".post-inline-badge")
+  );
+}
 
 async function copyText(text: string): Promise<boolean> {
   try {
@@ -57,9 +64,26 @@ export function PostContentEnhancer({
 }) {
   const t = useTranslations("home.blog");
   const containerRef = useRef<HTMLDivElement>(null);
-  const closeButtonRef = useRef<HTMLButtonElement>(null);
   const lastFocusedRef = useRef<HTMLElement | null>(null);
-  const [lightbox, setLightbox] = useState<LightboxState | null>(null);
+  const [lightbox, setLightbox] = useState<LightboxState>({
+    isOpen: false,
+    items: [],
+    index: 0,
+  });
+
+  const handleLightboxIndexChange = useCallback((nextIndex: number) => {
+    setLightbox((prev) => {
+      if (prev.items.length === 0) return prev;
+      const len = prev.items.length;
+      const normalized = ((nextIndex % len) + len) % len;
+      if (normalized === prev.index) return prev;
+      return { ...prev, index: normalized };
+    });
+  }, []);
+
+  const handleLightboxClose = useCallback(() => {
+    setLightbox((prev) => (prev.isOpen ? { ...prev, isOpen: false } : prev));
+  }, []);
 
   const copyCodeLabel = t("copy_code");
   const copiedLabel = t("copied");
@@ -215,11 +239,28 @@ export function PostContentEnhancer({
     }
 
     const openImageLightbox = (img: HTMLImageElement) => {
-      const src = img.currentSrc || img.src;
-      if (!src) return;
+      const clickedSrc = img.currentSrc || img.src;
+      if (!clickedSrc) return;
+
+      const eligibleImages = Array.from(
+        container.querySelectorAll<HTMLImageElement>(".post-prose img"),
+      ).filter((el) => isLightboxEligibleImage(el) && Boolean(el.currentSrc || el.src));
+
+      const items: LightboxItem[] = eligibleImages.map((el) => ({
+        src: el.currentSrc || el.src,
+        alt: el.alt || "",
+        caption: el.dataset.caption?.trim() || el.getAttribute("title")?.trim() || "",
+        sourceEl: el,
+      }));
+
+      if (items.length === 0) return;
+
+      const foundIndex = eligibleImages.indexOf(img);
+      const index = foundIndex >= 0 ? foundIndex : 0;
+
       lastFocusedRef.current =
         document.activeElement instanceof HTMLElement ? document.activeElement : null;
-      setLightbox({ src, alt: img.alt || "" });
+      setLightbox({ isOpen: true, items, index });
     };
 
     const handleClick = async (event: MouseEvent) => {
@@ -267,13 +308,7 @@ export function PostContentEnhancer({
       }
 
       const image = target.closest<HTMLImageElement>(".post-prose img");
-      if (
-        image &&
-        container.contains(image) &&
-        !image.closest("a") &&
-        image.dataset.noLightbox !== "true" &&
-        !image.closest(".post-inline-badge")
-      ) {
+      if (image && container.contains(image) && isLightboxEligibleImage(image)) {
         openImageLightbox(image);
       }
     };
@@ -282,12 +317,7 @@ export function PostContentEnhancer({
       if (event.key !== "Enter" && event.key !== " ") return;
       const target = event.target;
       if (!(target instanceof HTMLImageElement)) return;
-      if (
-        !target.closest(".post-prose") ||
-        target.closest("a") ||
-        target.dataset.noLightbox === "true" ||
-        target.closest(".post-inline-badge")
-      ) {
+      if (!target.closest(".post-prose") || !isLightboxEligibleImage(target)) {
         return;
       }
 
@@ -311,70 +341,18 @@ export function PostContentEnhancer({
     };
   }, [copyCodeLabel, copiedLabel, copyLinkLabel, externalLinksNewTab, revision]);
 
-  // Lightbox Esc close, scroll lock (with Lenis sync), and focus management.
-  useEffect(() => {
-    if (!lightbox) return;
-
-    const lenis = Lenis.get(document.documentElement);
-    const previousOverflow = document.body.style.overflow;
-    document.body.style.overflow = "hidden";
-    lenis?.stop();
-    closeButtonRef.current?.focus();
-
-    const handleKeyDown = (event: KeyboardEvent) => {
-      if (event.key === "Escape") {
-        setLightbox(null);
-      }
-    };
-
-    window.addEventListener("keydown", handleKeyDown);
-
-    return () => {
-      window.removeEventListener("keydown", handleKeyDown);
-      document.body.style.overflow = previousOverflow;
-      lenis?.start();
-      lastFocusedRef.current?.focus();
-    };
-  }, [lightbox]);
-
   return (
     <div ref={containerRef}>
       {children}
 
-      {lightbox && (
-        <div
-          role="dialog"
-          aria-modal="true"
-          aria-label={lightbox.alt || t("close_lightbox")}
-          onClick={() => setLightbox(null)}
-          className="fixed inset-0 z-[80] flex flex-col items-center justify-center gap-4 bg-black/85 p-4 backdrop-blur-xs sm:p-8"
-        >
-          <button
-            ref={closeButtonRef}
-            type="button"
-            onClick={() => setLightbox(null)}
-            className="fixed top-4 right-4 cursor-pointer rounded-sm px-2.5 py-1 text-xs text-white/75 transition-colors hover:bg-white/10 hover:text-white focus-visible:outline-1 focus-visible:outline-white"
-          >
-            {t("close_lightbox")}
-          </button>
-
-          <img
-            src={lightbox.src}
-            alt={lightbox.alt}
-            onClick={(event) => event.stopPropagation()}
-            className="max-h-[84vh] max-w-[92vw] rounded-sm object-contain"
-          />
-
-          {lightbox.alt && (
-            <p
-              onClick={(event) => event.stopPropagation()}
-              className="max-w-[70ch] text-center text-xs text-white/75"
-            >
-              {lightbox.alt}
-            </p>
-          )}
-        </div>
-      )}
+      <PostLightbox
+        isOpen={lightbox.isOpen}
+        items={lightbox.items}
+        index={lightbox.index}
+        onIndexChange={handleLightboxIndexChange}
+        onClose={handleLightboxClose}
+        restoreFocusRef={lastFocusedRef}
+      />
     </div>
   );
 }

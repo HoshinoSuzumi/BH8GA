@@ -175,6 +175,216 @@ function rehypeWrapTablesAndCleanInlineCode() {
   };
 }
 
+type ImageItem = {
+  node: HastElement;
+  img: HastElement;
+};
+
+function isHastElement(node: HastNode): node is HastElement {
+  return node.type === "element" && "tagName" in node && typeof node.tagName === "string";
+}
+
+function isWhitespaceText(node: HastNode): boolean {
+  return (
+    node.type === "text" && "value" in node && typeof node.value === "string" && !node.value.trim()
+  );
+}
+
+function hasHastClass(el: HastElement, target: string): boolean {
+  const raw = el.properties?.className;
+  if (Array.isArray(raw)) {
+    return raw.includes(target);
+  }
+  if (typeof raw === "string") {
+    return raw.split(/\s+/).includes(target);
+  }
+  return false;
+}
+
+function isInlineBadgeContainer(el: HastElement): boolean {
+  return hasHastClass(el, "post-inline-badge");
+}
+
+function isSkippedBadgeImage(el: HastElement, insideBadge: boolean): boolean {
+  if (insideBadge) return true;
+  const noLightbox = el.properties?.["data-no-lightbox"] ?? el.properties?.dataNoLightbox;
+  if (noLightbox === "true" || noLightbox === true) return true;
+  return (
+    hasHastClass(el, "post-inline-badge__avatar") || hasHastClass(el, "post-inline-badge__icon-img")
+  );
+}
+
+function applyDefaultImageAttrs(img: HastElement): void {
+  img.properties ??= {};
+  if (
+    img.properties.loading === undefined ||
+    img.properties.loading === null ||
+    img.properties.loading === ""
+  ) {
+    img.properties.loading = "lazy";
+  }
+  if (
+    img.properties.decoding === undefined ||
+    img.properties.decoding === null ||
+    img.properties.decoding === ""
+  ) {
+    img.properties.decoding = "async";
+  }
+}
+
+function getTrimmedImageTitle(img: HastElement): string {
+  const raw = img.properties?.title;
+  return typeof raw === "string" ? raw.trim() : "";
+}
+
+function transferTitleToCaption(img: HastElement, caption: string): void {
+  img.properties ??= {};
+  img.properties["data-caption"] = caption;
+  delete img.properties.title;
+}
+
+function extractImageItem(node: HastNode, insideBadge: boolean): ImageItem | null {
+  if (!isHastElement(node)) return null;
+
+  if (node.tagName === "img") {
+    if (isSkippedBadgeImage(node, insideBadge)) return null;
+    return { node, img: node };
+  }
+
+  if (node.tagName === "a") {
+    if (insideBadge || isInlineBadgeContainer(node)) return null;
+    const children = node.children;
+    if (!Array.isArray(children) || children.length === 0) return null;
+
+    let foundImg: HastElement | null = null;
+    for (const child of children) {
+      if (isWhitespaceText(child)) continue;
+      if (isHastElement(child) && child.tagName === "img") {
+        if (foundImg !== null || isSkippedBadgeImage(child, false)) {
+          return null;
+        }
+        foundImg = child;
+        continue;
+      }
+      return null;
+    }
+
+    if (foundImg) {
+      return { node, img: foundImg };
+    }
+  }
+
+  return null;
+}
+
+function extractParagraphImageItems(
+  paragraph: HastElement,
+  insideBadge: boolean,
+): ImageItem[] | null {
+  const children = paragraph.children;
+  if (!Array.isArray(children) || children.length === 0) return null;
+
+  const items: ImageItem[] = [];
+  for (const child of children) {
+    if (isWhitespaceText(child)) continue;
+    if (isHastElement(child) && child.tagName === "br") continue;
+    const item = extractImageItem(child, insideBadge);
+    if (!item) return null;
+    items.push(item);
+  }
+
+  return items.length > 0 ? items : null;
+}
+
+function rehypeEnhanceImages() {
+  return (tree: HastRoot) => {
+    const walk = (node: HastNode, insideBadge: boolean) => {
+      if (!("children" in node) || !Array.isArray(node.children)) {
+        return;
+      }
+
+      for (let i = 0; i < node.children.length; i++) {
+        const child = node.children[i];
+        if (!isHastElement(child)) continue;
+
+        if (insideBadge || isInlineBadgeContainer(child)) {
+          continue;
+        }
+
+        if (child.tagName === "p") {
+          const imageItems = extractParagraphImageItems(child, false);
+          if (imageItems !== null) {
+            if (imageItems.length === 1) {
+              const [only] = imageItems;
+              applyDefaultImageAttrs(only.img);
+              const caption = getTrimmedImageTitle(only.img);
+              if (caption) {
+                transferTitleToCaption(only.img, caption);
+                node.children[i] = {
+                  type: "element",
+                  tagName: "figure",
+                  properties: { className: ["post-figure"] },
+                  children: [
+                    only.node,
+                    {
+                      type: "element",
+                      tagName: "figcaption",
+                      properties: { className: ["post-figcaption"] },
+                      children: [{ type: "text", value: caption }],
+                    },
+                  ],
+                };
+              }
+              continue;
+            }
+
+            const count = imageItems.length;
+            const cols = count === 2 || count === 4 ? "2" : "3";
+            for (const item of imageItems) {
+              applyDefaultImageAttrs(item.img);
+              const caption = getTrimmedImageTitle(item.img);
+              if (caption) {
+                transferTitleToCaption(item.img, caption);
+              }
+            }
+            node.children[i] = {
+              type: "element",
+              tagName: "div",
+              properties: {
+                className: ["post-img-grid"],
+                "data-img-count": String(count),
+                "data-img-cols": cols,
+              },
+              children: imageItems.map((item) => ({
+                type: "element",
+                tagName: "div",
+                properties: { className: ["post-img-grid__item"] },
+                children: [item.node],
+              })),
+            };
+            continue;
+          }
+        }
+
+        if (child.tagName === "img") {
+          if (!isSkippedBadgeImage(child, false)) {
+            applyDefaultImageAttrs(child);
+            const caption = getTrimmedImageTitle(child);
+            if (caption && child.properties && child.properties["data-caption"] === undefined) {
+              child.properties["data-caption"] = caption;
+            }
+          }
+          continue;
+        }
+
+        walk(child, false);
+      }
+    };
+
+    walk(tree, false);
+  };
+}
+
 const shikiOptions: RehypeShikiOptions = {
   themes: {
     light: "github-light-default",
@@ -592,6 +802,7 @@ const processor = unified()
   .use(rehypeShiki, shikiOptions)
   .use(rehypeHeadingIds)
   .use(rehypeWrapTablesAndCleanInlineCode)
+  .use(rehypeEnhanceImages)
   .use(rehypeStringify);
 
 export async function renderPostMarkdown(markdown: string): Promise<RenderedMarkdown> {
