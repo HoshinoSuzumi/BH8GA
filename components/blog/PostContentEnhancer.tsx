@@ -94,6 +94,7 @@ export function PostContentEnhancer({
     const container = containerRef.current;
     if (!container) return;
 
+    let cancelled = false;
     const activeTimers = new Set<number>();
 
     // 1. Enhance code blocks with slim language header & Copy button.
@@ -222,7 +223,63 @@ export function PostContentEnhancer({
       img.tabIndex = 0;
     }
 
-    // 4. Optionally ensure external links open safely in a new tab (e.g. homepage bio).
+    // 4. Hydrate progressive ThumbHash content-image frames (decode before reveal).
+    const thumbFrames = container.querySelectorAll<HTMLElement>(
+      '.post-prose [data-thumb-frame="true"]',
+    );
+    const thumbImgListeners: Array<{
+      img: HTMLImageElement;
+      event: "error" | "load";
+      listener: () => void;
+    }> = [];
+
+    for (const frame of thumbFrames) {
+      if (frame.dataset.ready === "true") continue;
+
+      const img = frame.querySelector<HTMLImageElement>("img.post-thumb-original");
+      if (!img) {
+        frame.dataset.ready = "true";
+        continue;
+      }
+
+      const revealAfterDecode = () => {
+        const finish = () => {
+          if (!cancelled) {
+            frame.dataset.ready = "true";
+          }
+        };
+        if (typeof img.decode === "function") {
+          img.decode().then(finish, finish);
+        } else {
+          finish();
+        }
+      };
+
+      if (img.complete) {
+        if (img.naturalWidth > 0) {
+          revealAfterDecode();
+        } else {
+          frame.dataset.ready = "true";
+        }
+      } else {
+        const handleLoad = () => {
+          revealAfterDecode();
+        };
+        const handleError = () => {
+          if (!cancelled) {
+            frame.dataset.ready = "true";
+          }
+        };
+        img.addEventListener("load", handleLoad);
+        img.addEventListener("error", handleError);
+        thumbImgListeners.push(
+          { img, event: "load", listener: handleLoad },
+          { img, event: "error", listener: handleError },
+        );
+      }
+    }
+
+    // 5. Optionally ensure external links open safely in a new tab (e.g. homepage bio).
     if (externalLinksNewTab) {
       const externalLinks = container.querySelectorAll<HTMLAnchorElement>(
         '.post-prose a[href^="http://"], .post-prose a[href^="https://"]',
@@ -329,9 +386,13 @@ export function PostContentEnhancer({
     container.addEventListener("keydown", handleKeyDown);
 
     return () => {
+      cancelled = true;
       container.removeEventListener("click", handleClick);
       container.removeEventListener("keydown", handleKeyDown);
       for (const { img, event, listener } of badgeImgListeners) {
+        img.removeEventListener(event, listener);
+      }
+      for (const { img, event, listener } of thumbImgListeners) {
         img.removeEventListener(event, listener);
       }
       for (const timerId of activeTimers) {

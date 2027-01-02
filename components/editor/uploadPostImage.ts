@@ -1,5 +1,6 @@
 import { upload } from "@vercel/blob/client";
 import { ALLOWED_IMAGE_TYPES, BLOB_ACCESS, MAX_IMAGE_SIZE } from "@/lib/blob-config";
+import { createImageThumbhash } from "@/lib/thumbhash";
 
 export const POST_IMAGE_PREFIX = "posts/";
 export const POST_IMAGE_UPLOAD_URL = "/api/posts/upload";
@@ -42,20 +43,23 @@ export async function uploadPostImage(
   const ext = MIME_EXTENSIONS[file.type] ?? "png";
   const pathname = `${POST_IMAGE_PREFIX}${crypto.randomUUID()}.${ext}`;
 
+  let blobUrl: string;
+  let thumbMeta: { thumbhash: string; width: number; height: number } | null;
+
   try {
     onProgress?.(0);
-    const blob = await upload(pathname, file, {
-      access: BLOB_ACCESS,
-      handleUploadUrl: POST_IMAGE_UPLOAD_URL,
-      onUploadProgress: ({ percentage }) => {
-        onProgress?.(Math.round(percentage));
-      },
-    });
-    const baseName = file.name.replace(/\.[^/.]+$/, "").trim();
-    return {
-      url: blob.url,
-      alt: baseName,
-    };
+    const [blob, computedThumb] = await Promise.all([
+      upload(pathname, file, {
+        access: BLOB_ACCESS,
+        handleUploadUrl: POST_IMAGE_UPLOAD_URL,
+        onUploadProgress: ({ percentage }) => {
+          onProgress?.(Math.round(percentage));
+        },
+      }),
+      createImageThumbhash(file).catch(() => null),
+    ]);
+    blobUrl = blob.url;
+    thumbMeta = computedThumb;
   } catch (error) {
     if (error instanceof PostImageUploadError) {
       throw error;
@@ -65,4 +69,30 @@ export async function uploadPostImage(
       error instanceof Error ? error.message : "Upload failed",
     );
   }
+
+  if (thumbMeta) {
+    try {
+      const response = await fetch("/api/media/thumbhash", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          url: blobUrl,
+          thumbhash: thumbMeta.thumbhash,
+          width: thumbMeta.width,
+          height: thumbMeta.height,
+        }),
+      });
+      if (!response.ok) {
+        console.warn("Failed to save image thumbhash metadata:", response.status);
+      }
+    } catch (error) {
+      console.warn("Failed to save image thumbhash metadata:", error);
+    }
+  }
+
+  const baseName = file.name.replace(/\.[^/.]+$/, "").trim();
+  return {
+    url: blobUrl,
+    alt: baseName,
+  };
 }

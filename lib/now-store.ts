@@ -209,7 +209,7 @@ export async function renderCachedNowMarkdown(markdown: string): Promise<string>
         }
         return rendered.html;
       },
-      ["bh8ga-now-html-v2", contentHash],
+      ["bh8ga-now-html-v3", contentHash],
       {
         tags: [NOW_HTML_CACHE_TAG],
         revalidate: NOW_HTML_DURABLE_REVALIDATE_SECONDS,

@@ -6,6 +6,7 @@ import remarkRehype from "remark-rehype";
 import rehypeKatex from "rehype-katex";
 import rehypeShiki, { type RehypeShikiOptions } from "@shikijs/rehype";
 import rehypeStringify from "rehype-stringify";
+import { thumbHashToApproximateAspectRatio, thumbHashToDataURL } from "thumbhash";
 import {
   BADGE_ICON_PRIMITIVES,
   getBadgeHref,
@@ -20,9 +21,11 @@ import {
   type InlineBadgeData,
 } from "@/lib/inline-badges";
 import { resolveBookLink } from "@/lib/book";
+import { getMediaAssetsByUrls, type MediaAsset } from "@/lib/media-store";
 import { resolveMovieLink } from "@/lib/movie";
 import { resolveMusicLink } from "@/lib/music";
 import { resolveSteamApp } from "@/lib/steam";
+import { decodeThumbhash } from "@/lib/thumbhash";
 
 export type TocHeading = {
   id: string;
@@ -34,6 +37,10 @@ export type RenderedMarkdown = {
   html: string;
   headings: TocHeading[];
   hasUnresolvedBadges?: boolean;
+};
+
+export type RenderPostMarkdownOptions = {
+  mediaAssets?: ReadonlyMap<string, MediaAsset>;
 };
 
 type HastText = {
@@ -296,15 +303,216 @@ function extractParagraphImageItems(
   return items.length > 0 ? items : null;
 }
 
+type ResolvedThumbData = {
+  placeholderUrl: string;
+  width: number | null;
+  height: number | null;
+  frameStyle: string;
+};
+
+function addHastClass(el: HastElement, className: string): void {
+  el.properties ??= {};
+  const raw = el.properties.className;
+  if (Array.isArray(raw)) {
+    if (!raw.includes(className)) {
+      raw.push(className);
+    }
+    return;
+  }
+  if (typeof raw === "string") {
+    const tokens = raw.split(/\s+/).filter(Boolean);
+    if (!tokens.includes(className)) {
+      tokens.push(className);
+    }
+    el.properties.className = tokens;
+    return;
+  }
+  el.properties.className = [className];
+}
+
+function getImageSrc(img: HastElement): string | null {
+  const raw = img.properties?.src;
+  if (typeof raw !== "string") return null;
+  const trimmed = raw.trim();
+  return trimmed.length > 0 ? trimmed : null;
+}
+
+function resolveThumbData(asset: MediaAsset): ResolvedThumbData | null {
+  const bytes = decodeThumbhash(asset.thumbhash);
+  if (!bytes) return null;
+
+  try {
+    const placeholderUrl = thumbHashToDataURL(bytes);
+    if (!placeholderUrl || !placeholderUrl.startsWith("data:image/png;base64,")) {
+      return null;
+    }
+
+    const hasDimensions =
+      typeof asset.width === "number" &&
+      typeof asset.height === "number" &&
+      Number.isFinite(asset.width) &&
+      Number.isFinite(asset.height) &&
+      asset.width > 0 &&
+      asset.height > 0;
+
+    if (hasDimensions) {
+      const width = asset.width as number;
+      const height = asset.height as number;
+      const ratio = Number((width / height).toFixed(6));
+      return {
+        placeholderUrl,
+        width,
+        height,
+        frameStyle: `--thumb-w:${width}px;--thumb-ratio:${ratio};aspect-ratio:${width} / ${height}`,
+      };
+    }
+
+    const rawRatio = thumbHashToApproximateAspectRatio(bytes);
+    const clampedRatio =
+      Number.isFinite(rawRatio) && rawRatio > 0 ? Math.min(10, Math.max(0.1, rawRatio)) : 1;
+    const ratio = Number(clampedRatio.toFixed(6));
+    return {
+      placeholderUrl,
+      width: null,
+      height: null,
+      frameStyle: `--thumb-w:100%;--thumb-ratio:${ratio};aspect-ratio:${ratio}`,
+    };
+  } catch {
+    return null;
+  }
+}
+
+function wrapImageItemWithThumbFrame(
+  item: ImageItem,
+  assetMap: ReadonlyMap<string, MediaAsset>,
+  resolvedCache: Map<string, ResolvedThumbData | null>,
+  inGrid: boolean,
+): HastElement {
+  const src = getImageSrc(item.img);
+  if (!src) return item.node;
+
+  let resolved = resolvedCache.get(src);
+  if (resolved === undefined) {
+    const asset = assetMap.get(src);
+    resolved = asset ? resolveThumbData(asset) : null;
+    resolvedCache.set(src, resolved);
+  }
+  if (!resolved) return item.node;
+
+  item.img.properties ??= {};
+  if (resolved.width !== null && resolved.height !== null) {
+    if (
+      item.img.properties.width === undefined ||
+      item.img.properties.width === null ||
+      item.img.properties.width === ""
+    ) {
+      item.img.properties.width = resolved.width;
+    }
+    if (
+      item.img.properties.height === undefined ||
+      item.img.properties.height === null ||
+      item.img.properties.height === ""
+    ) {
+      item.img.properties.height = resolved.height;
+    }
+  }
+
+  addHastClass(item.img, "post-thumb-original");
+
+  if (item.node !== item.img && item.node.tagName === "a") {
+    addHastClass(item.node, "post-thumb-link");
+  }
+
+  const frameProperties: Record<string, unknown> = {
+    className: ["post-thumb-frame"],
+    "data-thumb-frame": "true",
+    "data-ready": "false",
+  };
+  if (!inGrid) {
+    frameProperties.style = resolved.frameStyle;
+  }
+
+  return {
+    type: "element",
+    tagName: "span",
+    properties: frameProperties,
+    children: [
+      {
+        type: "element",
+        tagName: "span",
+        properties: {
+          ariaHidden: "true",
+          className: ["post-thumb-preview"],
+          style: `background-image:url("${resolved.placeholderUrl}")`,
+        },
+        children: [],
+      },
+      item.node,
+    ],
+  };
+}
+
 function rehypeEnhanceImages() {
-  return (tree: HastRoot) => {
+  return async (tree: HastRoot, file: { data: Record<string, unknown> }) => {
+    // Pass 1: Collect unique non-badge <img> src URLs across the HAST tree.
+    const urls = new Set<string>();
+    const collectUrls = (node: HastNode, insideBadge: boolean) => {
+      if (!("children" in node) || !Array.isArray(node.children)) {
+        return;
+      }
+
+      for (const child of node.children) {
+        if (!isHastElement(child)) continue;
+
+        if (insideBadge || isInlineBadgeContainer(child)) {
+          continue;
+        }
+
+        if (child.tagName === "img") {
+          if (!isSkippedBadgeImage(child, false)) {
+            const src = getImageSrc(child);
+            if (src) {
+              urls.add(src);
+            }
+          }
+          continue;
+        }
+
+        collectUrls(child, false);
+      }
+    };
+
+    collectUrls(tree, false);
+
+    // Pass 2: Look up stored ThumbHash assets (or use injected map for tests).
+    let assetMap: ReadonlyMap<string, MediaAsset>;
+    const injected = file.data.mediaAssets;
+    if (
+      injected &&
+      typeof injected === "object" &&
+      typeof (injected as ReadonlyMap<string, MediaAsset>).get === "function"
+    ) {
+      assetMap = injected as ReadonlyMap<string, MediaAsset>;
+    } else if (urls.size > 0) {
+      try {
+        assetMap = await getMediaAssetsByUrls([...urls]);
+      } catch {
+        assetMap = new Map();
+      }
+    } else {
+      assetMap = new Map();
+    }
+
+    const resolvedCache = new Map<string, ResolvedThumbData | null>();
+
+    // Pass 3: Perform figure / multi-image grid / default-attrs transforms and ThumbHash wrapping.
     const walk = (node: HastNode, insideBadge: boolean) => {
       if (!("children" in node) || !Array.isArray(node.children)) {
         return;
       }
 
       for (let i = 0; i < node.children.length; i++) {
-        const child = node.children[i];
+        const child: HastNode = node.children[i];
         if (!isHastElement(child)) continue;
 
         if (insideBadge || isInlineBadgeContainer(child)) {
@@ -320,12 +528,13 @@ function rehypeEnhanceImages() {
               const caption = getTrimmedImageTitle(only.img);
               if (caption) {
                 transferTitleToCaption(only.img, caption);
+                const wrapped = wrapImageItemWithThumbFrame(only, assetMap, resolvedCache, false);
                 node.children[i] = {
                   type: "element",
                   tagName: "figure",
                   properties: { className: ["post-figure"] },
                   children: [
-                    only.node,
+                    wrapped,
                     {
                       type: "element",
                       tagName: "figcaption",
@@ -334,19 +543,34 @@ function rehypeEnhanceImages() {
                     },
                   ],
                 };
+              } else {
+                const wrapped = wrapImageItemWithThumbFrame(only, assetMap, resolvedCache, false);
+                if (wrapped !== only.node && Array.isArray(child.children)) {
+                  const idx = child.children.indexOf(only.node);
+                  if (idx !== -1) {
+                    child.children[idx] = wrapped;
+                  }
+                }
               }
               continue;
             }
 
             const count = imageItems.length;
             const cols = count === 2 || count === 4 ? "2" : "3";
-            for (const item of imageItems) {
+            const gridChildren: HastElement[] = imageItems.map((item) => {
               applyDefaultImageAttrs(item.img);
               const caption = getTrimmedImageTitle(item.img);
               if (caption) {
                 transferTitleToCaption(item.img, caption);
               }
-            }
+              const wrapped = wrapImageItemWithThumbFrame(item, assetMap, resolvedCache, true);
+              return {
+                type: "element",
+                tagName: "div",
+                properties: { className: ["post-img-grid__item"] },
+                children: [wrapped],
+              };
+            });
             node.children[i] = {
               type: "element",
               tagName: "div",
@@ -355,13 +579,30 @@ function rehypeEnhanceImages() {
                 "data-img-count": String(count),
                 "data-img-cols": cols,
               },
-              children: imageItems.map((item) => ({
-                type: "element",
-                tagName: "div",
-                properties: { className: ["post-img-grid__item"] },
-                children: [item.node],
-              })),
+              children: gridChildren,
             };
+            continue;
+          }
+        }
+
+        if (child.tagName === "a") {
+          const linkedItem = extractImageItem(child, false);
+          if (linkedItem) {
+            applyDefaultImageAttrs(linkedItem.img);
+            const caption = getTrimmedImageTitle(linkedItem.img);
+            if (
+              caption &&
+              linkedItem.img.properties &&
+              linkedItem.img.properties["data-caption"] === undefined
+            ) {
+              linkedItem.img.properties["data-caption"] = caption;
+            }
+            node.children[i] = wrapImageItemWithThumbFrame(
+              linkedItem,
+              assetMap,
+              resolvedCache,
+              false,
+            );
             continue;
           }
         }
@@ -373,6 +614,12 @@ function rehypeEnhanceImages() {
             if (caption && child.properties && child.properties["data-caption"] === undefined) {
               child.properties["data-caption"] = caption;
             }
+            node.children[i] = wrapImageItemWithThumbFrame(
+              { node: child, img: child },
+              assetMap,
+              resolvedCache,
+              false,
+            );
           }
           continue;
         }
@@ -805,8 +1052,17 @@ const processor = unified()
   .use(rehypeEnhanceImages)
   .use(rehypeStringify);
 
-export async function renderPostMarkdown(markdown: string): Promise<RenderedMarkdown> {
-  const file = await processor.process(markdown);
+export async function renderPostMarkdown(
+  markdown: string,
+  options?: RenderPostMarkdownOptions,
+): Promise<RenderedMarkdown> {
+  const file =
+    options?.mediaAssets !== undefined
+      ? await processor.process({
+          value: markdown,
+          data: { mediaAssets: options.mediaAssets },
+        })
+      : await processor.process(markdown);
   const headings = Array.isArray(file.data.headings) ? (file.data.headings as TocHeading[]) : [];
   return {
     html: String(file),

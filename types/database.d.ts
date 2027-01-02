@@ -113,6 +113,14 @@ export interface GaNowReactions {
   created_at: Generated<Date>;
 }
 
+export interface GaMediaAssets {
+  url: string;
+  thumbhash: string;
+  width: number | null;
+  height: number | null;
+  created_at: Generated<Date>;
+}
+
 export interface DB {
   ga_projects: {
     id: Generated<number>;
@@ -132,4 +140,5 @@ export interface DB {
   ga_now_entries: GaNowEntries;
   ga_now_comments: GaNowComments;
   ga_now_reactions: GaNowReactions;
+  ga_media_assets: GaMediaAssets;
 }

@@ -26,6 +26,8 @@
 .post-prose.now-entry-prose {
   font-size: 0.9125rem;
   line-height: 1.78;
+  --prose-img-max-w: min(100%, 26rem);
+  --prose-img-max-h: 16rem;
 
   p {
     margin-block: 0.65rem;
@@ -51,11 +53,28 @@
     border-radius: 0.375rem;
   }
 
+  .post-thumb-frame {
+    margin-block: 0.85rem;
+    margin-inline: 0;
+    border-radius: 0.375rem;
+  }
+
+  .post-thumb-frame .post-thumb-original {
+    margin: 0;
+    width: 100%;
+    height: 100%;
+    max-width: none;
+    max-height: none;
+    border: 0;
+    border-radius: 0;
+  }
+
   .post-figure {
     margin-block: 0.85rem;
     align-items: flex-start;
 
-    img {
+    img,
+    .post-thumb-frame {
       margin-block: 0;
     }
   }
@@ -85,6 +104,15 @@
     aspect-ratio: 1 / 1;
     border-radius: 0.375rem;
 
+    .post-thumb-frame {
+      margin: 0;
+      width: 100%;
+      height: 100%;
+      aspect-ratio: auto !important;
+      border: 0;
+      border-radius: 0;
+    }
+
     img {
       margin: 0;
       width: 100%;
@@ -95,6 +123,14 @@
       border-radius: 0;
       object-fit: cover;
     }
+  }
+
+  > p:first-child > .post-thumb-frame:first-child {
+    margin-top: 0;
+  }
+
+  > p:last-child > .post-thumb-frame:last-child {
+    margin-bottom: 0;
   }
 
   > :first-child {
